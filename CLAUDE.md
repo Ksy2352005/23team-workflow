@@ -99,7 +99,7 @@ Use this for story videos from now on (marketing stories and reference remakes, 
   - Natural actions: a car door opens before someone gets out; people walk at a calm pace (add a pause in the voice if a walk needs time); each handout goes to a new person.
 - **Sound and captions:**
   - Voice: David at 1.15×, plus a music bed and effects on every action (footsteps, doors, cash, cheers).
-  - A character who speaks gets a slightly deeper voice: the whole voice track is pitch-shifted once and those lines are spliced in, so they all sound the same.
+  - **Dialogue (user 2026-11-29: "it was nice that sometimes there was dialogue, said in another voice"):** where the story needs it, characters speak their own short lines in quotes („Ma este nem.”) in a voice clearly different from the narrator. Each character keeps the same voice every time they speak. Way 1 (used for the doorman): pitch-shift the whole voice track once (rubberband pitch 0.8, formant kept, a little bass) and splice that character's lines in. Way 2: a different ElevenLabs voice for that character.
   - Captions word by word: at most 2–3 short words on screen, Montserrat Bold 66 px, the spoken word turquoise.
 - **Workflow:**
   1. Make a check version first (the user may ask for a Persian voice to check it).
