@@ -45,6 +45,7 @@ anything one chat makes or decides is written here, so the other chats know it.
 4. **Carousel**: typography slides (text, background, small effects), very sharp, 1080×1350, replicating the user's examples with the user's texts.
 
 ## Marketing story films (the 23motion films)
+- **New story films use the locked 2.5D story style** (section below, user 2026-11-29); the flat 2D rules here still apply to colours, captions and voice where that section does not say otherwise.
 - House style: `ANIMATION-STYLE.md` (locked end card, captions, sound). Every film folder: `story.js` (timing), `main.js` (picture), `mix.py` (sound), `captions.js`, `refs/script-hu.txt`.
 - **The dark story-film world (LOCKED by the user 2026-11-14; replaces the blue world for new and re-rendered films; test: `restaurant-dark/`):** near-black midnight backgrounds, sky and caption area (`#050710`→`#0a0f1f` with a soft `#00113F` centre glow, never flat black), very dark midnight walls and floors, warm dark browns for cosy interiors, warm light sources in every scene (lamps, candles, lit windows), blue mascots always lit (spotlight or rim light, never in a dark corner), daytime scenes stay brighter (dark-blue walls), captions white with turquoise `#2ED3C6` key words. Exact rules: `brand/23team.md` → "Story-film world". Also: big clear centred visuals, elegant soft transitions, icons that match the words, nothing in front of faces, nothing half off the edges, no thought bubbles, no brand names, animations finish before cuts, characters' heads joined to their bodies.
 - **Words drawn in the pictures (signs, billboards, tags) use Montserrat Bold, never Lilita One** (user 2026-11-15: Lilita drew the Hungarian Ő/Ű broken on story 20's billboards). Story 20's `text()` is the fix (`700 ${size*.84}px "Montserrat"`).
@@ -79,11 +80,36 @@ anything one chat makes or decides is written here, so the other chats know it.
 - No 23 end card and no call to action: the video ends where the reference ends (`start({..., ending: false})` in the film's `kit.js`).
 - On-screen text in **Montserrat Bold** (our font, has ő and ű); never Lilita One (it drew Ő/Ű wrong).
 
-## 3D remakes (user 2026-11-17, first: `nightclub-line/`, the "paid 40 people NOT to enter his nightclub" reel)
-- When the user wants a 3D reference recreated: Blender (`bpy` 5.3 in `/root/blender-venv`, CPU Cycles, no GPU), built in Python: `nightclub-line/3d/nc.py` (the 3D mascot kit), `sets.py` (sets), one script per shot.
-- Copy the reference's story, shots, camera angles, timing, accessories and clothes exactly; the characters are **our mascots in 3D** (round blue heads and bodies, glossy eyes, mitten arms; the owner white), heads a little smaller than in 2D (`R = .205 H`), dressed like the reference's characters (jackets, checked shirts, dresses, coats, hats, glasses, pearls); the doorman/security is big and funny (`bulk=1.45`: round shoulders, biceps).
-- The world is the reference's world shifted to our dark blue (dark-blue brick, night sky), with its warm lights and neon kept.
-- Render about 10–20 s per frame on this machine: render at 540×960, 8 samples with denoising, upscale to 1080×1920 with lanczos; captions are drawn afterwards at full size (sharp).
+## 2.5D story style (LOCKED by the user 2026-11-29: "it performed better than my other, more static posts"; model: `nightclub-line/`, HU 016)
+Use this for story videos from now on (marketing stories and reference remakes, both pages). It looks halfway between 2D and 3D, the camera keeps changing, and the whole video plays like a story.
+- **How it is built:**
+  - **Backgrounds:** each shot's background is a soft 3D plate rendered in Blender with no characters (`3d/plate.py`, the sets in `3d/sets.py`). Its camera is saved next to it (`2d/plates/<shot>.json`).
+  - **Characters:** our 2D mascots (`2d/toon.js`: flat fills, soft shading, thick dark outline) are drawn on top in the canvas film (`2d/main.js`). They stand exactly where they would in 3D, projected through the saved camera and sorted by depth.
+  - **Props in front of people:** anything people stand behind (ropes, counters, tables) is drawn in 2D or clipped, so nobody looks mixed into it.
+- **Camera:**
+  - A new angle every 1–3 s, like a cut-together story: wide shots, mediums, close-ups, an over-the-shoulder, a low angle, an aerial, a pan that follows people walking.
+  - Every shot moves a little (slow push-in or pan).
+  - Never too close: whole bodies or at least half bodies with room around them (the user said "bring the camera further" several times).
+- **World:**
+  - Brand blue (blue brick, navy night sky) with warm lights and neon accents.
+  - Real-looking places: lit windows, street lamps, bottles on lit shelves, a glossy taxi.
+- **Characters:**
+  - Our blue mascots, dressed for their role, with funny exaggeration. Example: the gym-bulky doorman with big biceps.
+  - Luxury people really look luxury: suits, gowns, pearls, blonde hair, closed red lips.
+  - Natural actions: a car door opens before someone gets out; people walk at a calm pace (add a pause in the voice if a walk needs time); each handout goes to a new person.
+- **Sound and captions:**
+  - Voice: David at 1.15×, plus a music bed and effects on every action (footsteps, doors, cash, cheers).
+  - A character who speaks gets a slightly deeper voice: the whole voice track is pitch-shifted once and those lines are spliced in, so they all sound the same.
+  - Captions word by word: at most 2–3 short words on screen, Montserrat Bold 66 px, the spoken word turquoise.
+- **Workflow:**
+  1. Make a check version first (the user may ask for a Persian voice to check it).
+  2. Final: `sh 2d/build.sh hu` (drawn at 4K, scaled down, CRF 10, −14 LUFS).
+  3. If only the sound changes, re-mix (`mix.py`) and put the new audio on the existing master with `-c:v copy`.
+- **Tools:**
+  - Blender `bpy` in `/root/blender-venv`, CPU Cycles, 32 samples with denoising, about 1–2 min per plate.
+  - The page renderer `tools/master-frames.mjs` (needs the Lemo-Opuscar library in `/root/lemo-opuscar`).
+  - Plates are gitignored (only the camera JSONs are committed), so a new container must re-render them: `W=1080 H=1920 SPP=32 python plate.py ALL`.
+  - The pure-3D version (Blender characters) was rejected ("very bad"); never go back to it.
 
 ## One-scene stories (user's name for the format, 2026-11-14; HU 011 boss video: 50% retention to the end, the page's best)
 - One split-screen scene comparing a bad and a good way of doing business (top: the bad one, bottom: the good one), our mascot world in the brand palette, a clear lesson, funny moments, counters that race (readable steps), a mid-video twist, a funny villain, no voice, no end card, ends where it loops. 15–22 s.
