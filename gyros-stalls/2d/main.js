@@ -19,11 +19,11 @@ function str(i) {
   return p;
 }
 const TOP = 1.07;
-const owner = (put, X, o = {}) => put([-1.35, .55, .05], OWNER.H, { ...OWNER, clip: X([-1.35, 0, TOP])[1], ...o });
-const chef = (put, X, o = {}) => put([1.15, .6, .05], CHEF.H, { ...CHEF, clip: X([1.15, 0, TOP])[1], ...o });
+const owner = (put, X, o = {}) => put([-1.35, .55, .4], OWNER.H, { ...OWNER, clip: X([-1.35, 0, TOP])[1], ...o });
+const chef = (put, X, o = {}) => put([1.15, .6, .4], CHEF.H, { ...CHEF, clip: X([1.15, 0, TOP])[1], ...o });
 function mob(put, t, n = 18, wild = 1) {   // the crowd mobbing the cheap stall: arms up, cash waving, jostling
   for (let i = 0; i < n; i++) {
-    const r = i % 3, x = -2.4 + ((i * 37) % 23) / 23 * 2.3 + .12 * sin(t * 3 + i), y = -.65 - r * .55 - ((i * 13) % 7) * .05, j = abs(sin(t * (6 + i % 3) + i));
+    const r = i % 3, x = -2.4 + ((i * 37) % 23) / 23 * 2.3 + .12 * sin(t * 3 + i), y = -1.0 - r * .7 - ((i * 13) % 7) * .06, j = abs(sin(t * (6 + i % 3) + i));
     put([x, y, .05], str(i).H, { ...str(i), back: r === 0 && i % 2 === 0, f: .3 * sin(i), handL: [-.25, -.8 - .12 * j * wild], handR: [.27, -.86 - .1 * (1 - j) * wild], cash: i % 3 === 0 ? 'R' : undefined, bob: .03 * j * wild, tilt: .1 * sin(t * 5 + i) * wild });
   }
 }
@@ -43,12 +43,12 @@ shot('wide', 0, { push: .05, cast: wideCast(1) });
 shot('cheap', 1.5, { push: .05, cast(t, put, X) {   // the owner shoves wraps at grabbing hands
   const a = abs(sin((t - 1.5) * 6));
   owner(put, X, { eyes: 'wide', brows: 'raised', mouth: 'teeth', handL: [-.3, -.6], handR: [.2 + .2 * a, -.62 + .05 * a], id: 'wrapR', sweat: true });
-  for (let i = 0; i < 4; i++) put([[-2.35, -2.05, -.65, -.35][i], -.75 - (i % 2) * .25, .05], 1.6, { ...str(i + 2), back: true, handL: [-.2, -.92 - .06 * abs(sin(t * 8 + i))], handR: [.22, -.95 + .06 * abs(sin(t * 7 + i))] });
+  for (let i = 0; i < 2; i++) put([[-2.4, -.3][i], -.45, .05], 1.6, { ...str(i + 2), back: true, handL: [-.2, -.92 - .06 * abs(sin(t * 8 + i))], handR: [.22, -.95 + .06 * abs(sin(t * 7 + i))] });
 } });
 shot('prem', 2.5, { push: .05, cast(t, put, X) {   // the chef hands a gyros plate to a woman, who smells it with her eyes closed
   const u = ss(seg(t, 2.55, 3.0));
   chef(put, X, { handR: [lerp(.2, .42, u), lerp(-.6, -.66, u)], handL: [-.15, -.6], f: .3 });
-  put([2.15, -.35, .05], LADYC.H, { ...LADYC, f: -.6, eyes: t > 2.95 ? 'shut' : 'happy', mouth: 'smile', handL: [-.38, -.62] });
+  put([2.3, -.15, .05], LADYC.H, { ...LADYC, f: -.6, eyes: t > 2.95 ? 'shut' : 'happy', mouth: 'smile', handL: [-.38, -.62] });
 }, over(c, t, X) { const u = ss(seg(t, 2.55, 3.0)), a = X([lerp(1.45, 1.8, u), -.1, 1.2]), s = X([1.6, -.1, 1.2])[1] - X([1.6, -.1, 1.45])[1]; plateProp(c, a[0], a[1], s); if (t > 2.9) steam(c, a[0], a[1] - s * .4, s, t); } });
 shot('wide2', 3.5, { plate: 'wide', push: .05, cast: wideCast(1) });
 shot('cheapface', 4.5, { push: .06, cast(t, put, X) {   // close: the owner angrily mashing wraps
@@ -56,7 +56,7 @@ shot('cheapface', 4.5, { push: .06, cast(t, put, X) {   // close: the owner angr
   owner(put, X, { eyes: 'squint', brows: 'angry', mouth: 'teeth', handL: [-.22, -.5 + .06 * a], handR: [.22, -.5 + .06 * (1 - a)], sweat: true, sq: .05 * a });
 }, over(c, t, X) { for (let k = 0; k < 3; k++) { const a = X([-1.6 + k * .25, -.15, TOP]); wrapProp(c, a[0], a[1], (X([-1.3, -.15, TOP])[1] - X([-1.3, -.15, TOP + .25])[1]), -1.4 + k * .1, true); } } });
 shot('spit', 5.5, { push: .05, cast(t, put, X) {   // the chef carves the spit, calm
-  put([1.55, .55, .05], CHEF.H, { ...CHEF, clip: X([1.55, 0, TOP])[1], f: .6, handR: [.34, -.72 + .08 * abs(sin(t * 5))], handL: [.25, -.6], id: 'knife' });
+  put([1.55, .55, .4], CHEF.H, { ...CHEF, clip: X([1.55, 0, TOP])[1], f: .6, handR: [.34, -.72 + .08 * abs(sin(t * 5))], handL: [.25, -.6], id: 'knife' });
 }, over(c, t) { for (let k = 0; k < 6; k++) { const u = ((t * 1.2 + k / 6) % 1); c.fillStyle = '#9a5a2a'; c.beginPath(); c.ellipse(720 + 30 * sin(k * 2), 900 + u * 260, 9, 5, k, 0, 7); c.fill(); } } });
 shot('chaos', 6.5, { push: .04, cast(t, put, X) {   // chaos: one customer runs off with a stack of boxes, cash flying
   mob(put, t, 12, 1.3);
@@ -74,12 +74,12 @@ shot('sweat', 9.5, { plate: 'cheapface', push: .05, cast(t, put, X) {   // the o
 } });
 shot('premwipe', 10.5, { push: .05, cast(t, put, X) {   // the chef calmly wipes the counter
   const a = sin((t - 10.5) * 5);
-  put([1.3, .6, .05], CHEF.H, { ...CHEF, clip: X([1.3, 0, TOP])[1], eyes: 'happy', mouth: 'smile', handR: [.15 + .12 * a, -.55], handL: [-.2, -.55], id: 'towel' });
+  put([1.3, .6, .4], CHEF.H, { ...CHEF, clip: X([1.3, 0, TOP])[1], eyes: 'happy', mouth: 'smile', handR: [.15 + .12 * a, -.55], handL: [-.2, -.55], id: 'towel' });
 } });
 shot('night', 11.5, { push: .03, over(c, t, X) { const q = [[-1.6, -.9, 0], [-.9, -.9, 0], [-.9, -.9, .62], [-1.6, -.9, .62]].map(X); c.beginPath(); q.forEach((p, k) => k ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); c.fillStyle = '#7a4e28'; c.fill(); c.lineWidth = 3; c.strokeStyle = '#1a1220'; c.stroke(); for (let k = 1; k < 3; k++) { const a = X([-1.6, -.9, k * .2]), b = X([-.9, -.9, k * .2]); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); } }, cast(t, put, X) {   // day end: the cheap stall shut, its owner slumped on a crate; the chef stretches, then strolls off
   put([-1.25, -.62, .3], OWNER.H, { ...OWNER, clip: X([-1.25, -.85, .62])[1], eyes: 'shut', brows: 'worried', mouth: 'frown', handL: [-.05, -.95], handR: [.28, -.45], tilt: -.15, sq: .12, lean: -.06 });
   const go = seg(t, 13.6, 15.1), str8 = t < 13.4;
-  put([lerp(1.25, 2.6, go), lerp(.6, -.9, go), .05], CHEF.H, { ...CHEF, eyes: 'happy', mouth: 'smile', handL: str8 ? [-.3, -1.05] : [-.2, -.42], handR: str8 ? [.3, -1.05] : [.2, -.42], f: go > 0 ? .7 : 0, walk: go > 0 && go < 1 ? 1 : 0, phi: t * 6, clip: go < .3 ? X([1.25, 0, TOP])[1] : undefined });
+  put([lerp(1.4, 2.7, go), lerp(-.55, -1.2, go), .05], CHEF.H, { ...CHEF, eyes: 'happy', mouth: 'smile', handL: str8 ? [-.3, -1.05] : [-.2, -.42], handR: str8 ? [.3, -1.05] : [.2, -.42], f: go > 0 ? .7 : 0, walk: go > 0 && go < 1 ? 1 : 0, phi: t * 6 });
 } });
 
 // —— props ——
