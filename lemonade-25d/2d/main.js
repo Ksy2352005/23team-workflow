@@ -79,15 +79,15 @@ shot('price', 28.05, { push: .08, over(c, t, X) { if (t > 29.3) sparkle(c, X([1.
 shot('cyclist', 30.4, { push: .04, cast(t, put, X) {
   const u = ss(seg(t, 30.5, 31.95)), x = lerp(-6.5, -1.25, u), off = t > 32.4;
   bike(put, [x, -2.15], t, u < 1);
-  put([x + (off ? .35 : 0), -2.2, off ? .05 : .42], CYC.H, { ...CYC, f: off ? -.6 : .9, eyes: 'happy', mouth: 'smile', handR: t > 33.2 ? [.05, -.78] : [.3, -.6], drink: t > 33.2 ? '#ffd84a' : undefined, sq: off ? 0 : .12 });
+  put([x + (off ? .35 : 0), -2.2, off ? .05 : .55], CYC.H, { ...CYC, f: off ? -.6 : .9, eyes: 'happy', mouth: 'smile', handR: t > 33.2 ? [.05, -.78] : [.3, -.6], drink: t > 33.2 ? '#ffd84a' : undefined, sq: off ? 0 : .12 });
   boy(put, X, { eyes: 'wide', brows: 'raised', mouth: t > 32 ? 'grin' : 'o', handL: [-.22, -.6], handR: t > 32.6 && t < 33.3 ? [.3, -.55] : [.22, -.6] });
 } });
 shot('mother', 33.6, { push: .05, cast(t, put, X) {
   const u = ss(seg(t, 33.7, 35.4));
   boy(put, X, { eyes: 'happy', mouth: 'grin', handL: [-.22, -.6], handR: [.22, -.6] });
   bike(put, [-2.6, -2.15], t, false); put([-1.95, -2.25, .05], CYC.H, { ...CYC, f: .3, eyes: 'happy', mouth: 'o', handR: [.05, -.8], drink: '#ffd84a' });
-  put([lerp(3.8, .55, u), -1.95, .05], MOM.H, { ...MOM, f: -.9, walk: u < 1 ? 1 : 0, phi: t * 7, mouth: 'smile', handR: [.24, -.42] });
-  put([lerp(4.35, 1.1, u), -2.1, .05], KID.H, { ...KID, f: -.9, walk: u < 1 ? 1 : 0, phi: t * 8 + 1, mouth: 'grin', eyes: 'happy', handL: [-.3, -.62] });
+  put([lerp(3.0, .45, u), -1.95, .05], MOM.H, { ...MOM, f: -.9, walk: u < 1 ? 1 : 0, phi: t * 7, mouth: 'smile', handR: [.24, -.42] });
+  put([lerp(3.55, 1.0, u), -2.1, .05], KID.H, { ...KID, f: -.9, walk: u < 1 ? 1 : 0, phi: t * 8 + 1, mouth: 'grin', eyes: 'happy', handL: [-.3, -.62] });
 } });
 const POUR = [36.0, 36.9];
 shot('pour', 35.6, { push: .06, cast(t, put, X) {
@@ -114,11 +114,11 @@ shot('count', 39.95, { push: .06, cast(t, put, X) {
   boy(put, X, { eyes: 'happy', mouth: 'grin', handL: [-.24, -.6], handR: [.1 + .08 * abs(sin(t * 6)), -.6] });
 }, over(c, t, X) { const n = Math.floor(seg(t, 40.5, 42.3) * 7); for (let k = 0; k < 6; k++) for (let j = 0; j < (k < n ? 4 : 0); j++) { const a = X([-1.45 + k * .11, -.75, TOP + .006 * j]); coin(c, a[0], a[1], 13); } } });
 shot('before', 42.7, { push: .04, cast(t, put, X) {
-  boy(put, X, { eyes: 'lids', mouth: 'flat', handL: [-.22, -.6], handR: [.22, -.6] }); walker(put, t, 42.6, 44.5, 2.5, -6.0, -2.5, str(5));
+  boy(put, X, { eyes: 'lids', mouth: 'flat', handL: [-.22, -.6], handR: [.22, -.6] });
 } });
 shot('after', 44.3, { push: .04, cast(t, put, X) {
   boy(put, X, { eyes: 'happy', mouth: 'grin', handL: [-.25, -.66], handR: [.25, -.66] });
-  for (let i = 0; i < 6; i++) put([-1.6 + i * .62 + (i > 2 ? .4 : 0), -1.8 - (i % 2) * .5, .05], 1.6, { ...str(i + 1), eyes: 'happy', mouth: 'smile', f: i < 3 ? .3 : -.4, drink: i % 2 ? '#ffd84a' : undefined, handR: i % 2 ? [.08, -.75] : undefined });
+  for (let i = 0; i < 6; i++) put([[-2.4, -1.0], [-2.0, -1.55], [-.45, -1.5], [.1, -1.7], [.85, -2.1], [1.45, -1.85]][i].concat(.05), 1.6, { ...str(i + 1), eyes: 'happy', mouth: 'smile', f: i < 3 ? .6 : -.6, drink: i % 2 ? '#ffd84a' : undefined, handR: i % 2 ? [.08, -.75] : undefined });
 } });
 shot('glass', 45.55, { push: .08, over(c, t, X) { glassOn(c, X, t, 0); } });
 shot('refresh', 50.2, { push: .06, over(c, t, X) { glassOn(c, X, t, 1); } });
@@ -136,13 +136,13 @@ function onQuad(c, X, tl, tr, bl, w, h, draw) {   // draw in a w×h local box ma
 const NAVY = '#1d2b62', INK = '#1a1220';
 function paperArt(c, rev = 1) {   // „Limonádé / 500 Ft” on a white sheet (760×460)
   c.fillStyle = '#fbfaf5'; c.fillRect(0, 0, 760, 460); c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 6; c.strokeRect(0, 0, 760, 460);
-  c.fillStyle = NAVY; c.textAlign = 'left'; c.textBaseline = 'middle'; c.font = '700 150px "Montserrat"';
+  c.fillStyle = NAVY; c.textAlign = 'left'; c.textBaseline = 'middle'; c.font = '700 112px "Montserrat"';
   const l1 = 'Limonádé', l2 = '500 Ft', n1 = l1.length, all = n1 + l2.length, k = Math.round(rev * all);
-  c.fillText(l1.slice(0, Math.min(n1, k)), 50, 160); c.fillText(l2.slice(0, Math.max(0, k - n1)), 180, 330);
+  c.fillText(l1.slice(0, Math.min(n1, k)), 70, 165); c.fillText(l2.slice(0, Math.max(0, k - n1)), 200, 320);
 }
 function boardArt(c, rev = 1) {   // the new board (1100×1150), its lines appearing as they are painted
   c.fillStyle = '#fbf3dc'; c.fillRect(0, 0, 1100, 1150); c.lineWidth = 44; c.strokeStyle = NAVY; c.strokeRect(22, 22, 1056, 1106);
-  const L = [['Házi limonádé', '700 128px "Montserrat"', NAVY, 250], ['friss citromból', '700 98px "Montserrat"', '#1aa89c', 410], ['a forró nyári napokra', '700 70px "Montserrat"', NAVY, 540]];
+  const L = [['Házi limonádé', '700 112px "Montserrat"', NAVY, 250], ['friss citromból', '700 98px "Montserrat"', '#1aa89c', 410], ['a forró nyári napokra', '700 70px "Montserrat"', NAVY, 540]];
   c.textAlign = 'center'; c.textBaseline = 'middle';
   L.forEach(([s, f, col, y], i) => { const r = clamp(rev * 4 - i); if (r <= 0) return; c.font = f; c.fillStyle = col; c.save(); c.beginPath(); c.rect(0, y - 90, 70 + 960 * r, 180); c.clip(); c.fillText(s, 550, y); c.restore(); });
   if (rev > .74) { const r = clamp((rev - .74) * 4); c.globalAlpha = r;
@@ -233,7 +233,7 @@ function project(cam, p) {
 }
 function endCard(c, t) {   // the locked 23 end card: the logo on dark blue, 30% of the width, 75% opacity
   c.fillStyle = '#00113F'; c.fillRect(0, 0, 1080, 1920);
-  if (LOGO) { c.globalAlpha = .75 * ss(seg(t, STORY, STORY + .25)); c.drawImage(LOGO, 540 - 162, 960 - 88.5, 324, 177); c.globalAlpha = 1; }
+  if (LOGO) { c.globalAlpha = .75 * ss(seg(t, STORY, STORY + .25)); c.drawImage(LOGO, 540 - 162, 960 - 88.5, 324, 177); c.globalAlpha = 1; }   // LOGO is tinted white at load
 }
 function drawShot(c, s, t) {
   if (s.end) return endCard(c, t);
@@ -278,7 +278,7 @@ function capHU(c, t) {
     try { const cam = await (await fetch(`plates/${s.name}.json`)).json(), img = new Image(); img.src = `plates/${s.name}.png`; await img.decode(); plates[s.name] = { cam, img }; }
     catch (e) { plates[s.name] = null; }
   }));
-  try { LOGO = new Image(); LOGO.src = 'logo-23.png'; await LOGO.decode(); } catch (e) { LOGO = null; }
+  try { const im = new Image(); im.src = 'logo-23.png'; await im.decode(); const o = document.createElement('canvas'); o.width = im.width; o.height = im.height; const oc = o.getContext('2d'); oc.drawImage(im, 0, 0); oc.globalCompositeOperation = 'source-in'; oc.fillStyle = '#F4F7FF'; oc.fillRect(0, 0, o.width, o.height); LOGO = o; } catch (e) { LOGO = null; }
   const cv = document.getElementById('c'); cv.width = W; cv.height = H; const ctx = cv.getContext('2d');
   window.DUR = +(new URLSearchParams(location.search).get('dur') || END);
   window.render = t => { const c = ctx; c.setTransform(K, 0, 0, K, 0, 0); c.fillStyle = '#05081a'; c.fillRect(0, 0, 1080, 1920);
