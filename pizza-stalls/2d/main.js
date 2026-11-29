@@ -53,12 +53,16 @@ shot('prem', 2.5, { push: .05, cast(t, put, X) {   // the chef hands a pizza on 
 shot('wide2', 3.5, { plate: 'wide', push: .05, cast: wideCast(1) });
 shot('cheapface', 4.5, { push: .06, cast(t, put, X) {   // close: the owner angrily jamming a pizza into its box
   const a = abs(sin((t - 4.5) * 7));
-  owner(put, X, { eyes: 'squint', brows: 'angry', mouth: 'teeth', handL: [-.13, -.36 + .03 * a], handR: [.13, -.36 + .03 * (1 - a)], sweat: true, sq: .05 * a, clip: undefined });
-}, under(c, t, X) { openBox(c, X, [-1.35, -.12, TOP], .36, 'cheap'); } });
+  owner(put, X, { eyes: 'squint', brows: 'angry', mouth: 'teeth', handL: [-.08, -.4], handR: [.08, -.4], sweat: true, sq: .05 * a });
+}, over(c, t, X) {   // the box on the counter in front of him, his two mitts pressing the pizza down into it
+  openBox(c, X, [-1.35, -.14, TOP], .44, 'cheap'); const a = abs(sin((t - 4.5) * 7));
+  for (const [dx, ph] of [[-.07, 0], [.07, 1]]) { const p = X([-1.35 + dx, -.14, TOP + .05 + .025 * abs(sin((t - 4.5) * 7 + ph))]), r = X([-1.35, -.14, TOP])[1] - X([-1.35, -.14, TOP + .07])[1]; c.save(); c.fillStyle = '#4f7bf0'; c.strokeStyle = '#1a1220'; c.lineWidth = 3; c.beginPath(); c.ellipse(p[0], p[1], r * 1.1, r * .8, 0, 0, 7); c.fill(); c.stroke(); c.restore(); }
+} });
 shot('spit', 5.5, { push: .05, cast(t, put, X) {   // the chef slides a finished pizza out of the wood oven on a long peel, calm
   const u = ss(seg(t, 5.6, 6.4));
-  put([1.15, .2, .4], CHEF.H, { ...CHEF, clip: X([1.15, -.2, TOP])[1], f: .7, eyes: 'happy', mouth: 'smile', handR: [lerp(.38, .3, u), -.48], handL: [lerp(.22, .14, u), -.47] });
-}, over(c, t, X) { const u = ss(seg(t, 5.6, 6.4)), mouth = [1.8, .5, 1.36], blade = [lerp(1.8, 1.55, u), lerp(.48, .3, u), TOP + .04], grip = [lerp(1.42, 1.32, u), lerp(.18, .1, u), TOP + .3]; peel(c, X, grip, blade, true); } });
+  put([1.0, .2, .4], CHEF.H, { ...CHEF, clip: X([1.0, -.2, TOP])[1], f: .7, eyes: 'happy', mouth: 'smile', handR: [lerp(.38, .3, u), -.48], handL: [lerp(.22, .14, u), -.47] });
+}, over(c, t, X) { const u = ss(seg(t, 5.6, 6.4)), mouth = [1.8, .5, 1.36], blade = [lerp(1.8, 1.55, u), lerp(.5, .3, u), lerp(1.37, TOP + .05, u)], f0 = X([1.0, .2, .4]), f1 = X([1.0, .2, .4 + CHEF.H]), h = (f0[1] - f1[1]) * .94, hand = [f0[0] + lerp(.38, .3, u) * h, f0[1] - .48 * h * 0 + (-.48) * h];
+  peel(c, X, null, blade, true, hand); } });
 shot('chaos', 6.5, { push: .04, cast(t, put, X) {   // chaos: one customer runs off with a stack of boxes, cash flying
   mob(put, t, 12, 1.3);
   owner(put, X, { eyes: 'wide', brows: 'worried', mouth: 'open', handL: [-.45, -.8], handR: [.45, -.75], sweat: true });
@@ -66,8 +70,8 @@ shot('chaos', 6.5, { push: .04, cast(t, put, X) {   // chaos: one customer runs 
 }, over(c, t) { bills(c, t, 6.5); } });
 shot('couple', 7.5, { push: .05, cast(t, put) {   // a couple at the café table, eating pizza slices, delighted
   const a = abs(sin((t - 7.5) * 3));
-  put([2.55, -2.0, .05], BEARD.H, { ...BEARD, f: .6, eyes: 'shut', mouth: 'grin', handR: [.12, -.74 - .04 * a], id: 'sliceR' });
-  put([3.25, -2.15, .05], LADYC.H, { ...LADYC, hair: { type: 'pony', col: '#7a4a2a' }, f: -.6, eyes: 'shut', mouth: 'smile', handL: [-.12, -.74 + .04 * a], id: 'sliceL' });
+  put([2.55, -2.0, .05], BEARD.H, { ...BEARD, f: .6, eyes: 'shut', mouth: 'grin', handR: [.14, -.56 - .03 * a], id: 'sliceR' });
+  put([3.25, -2.15, .05], LADYC.H, { ...LADYC, hair: { type: 'pony', col: '#7a4a2a' }, f: -.6, eyes: 'shut', mouth: 'smile', handL: [-.14, -.56 + .03 * a], id: 'sliceL' });
 }, over(c, t, X) { const a = X([2.9, -2.1, .8]), s = X([2.9, -2.1, .8])[1] - X([2.9, -2.1, 1.0])[1]; boardPizza(c, a[0], a[1], s * 1.1, true); } });
 shot('wide3', 8.5, { plate: 'wide', push: .05, cast: wideCast(1.4) });
 shot('sweat', 9.5, { plate: 'cheapface', push: .05, cast(t, put, X) {   // the owner wipes his forehead with his arm, worn out
@@ -127,12 +131,12 @@ function slice(c, x, y, s, rot) {   // a slice in a hand, with a cheese pull
 function openBox(c, X, pos, w, kind) {   // an open kraft pizza box on the counter with a pizza in it, the lid standing up behind
   const [x0, y0, z0] = pos, P = (dx, dy, dz = 0) => X([x0 + dx, y0 + dy, z0 + dz]);
   const quad = (pts, fill) => { c.beginPath(); pts.forEach((p, k) => k ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); c.fillStyle = fill; c.fill(); c.lineWidth = 2.5; c.strokeStyle = INK; c.stroke(); };
-  const h = w / 2; quad([P(-h, h, 0), P(h, h, 0), P(h, h, w * .95), P(-h, h, w * .95)], '#b88a52');
+  const h = w / 2; quad([P(-h, h, 0), P(h, h, 0), P(h, h + w * .3, w * .35), P(-h, h + w * .3, w * .35)], '#b88a52');
   quad([P(-h, -h), P(h, -h), P(h, h), P(-h, h)], '#c9a06a'); quad([P(-h, -h), P(h, -h), P(h, -h, .04), P(-h, -h, .04)], '#a87a42');
   const ctr = P(0, 0, .02), rx = (P(h, 0, .02)[0] - P(-h, 0, .02)[0]) * .44, ry = (P(0, -h, .02)[1] - P(0, h, .02)[1]) * .44; pizzaTop(c, ctr[0], ctr[1], rx, Math.max(ry, rx * .25), kind);
 }
-function peel(c, X, grip, blade, withPizza) {   // a long wooden pizza peel from the hand (grip) to its blade, with a pizza on it
-  const a = X(grip), b = X(blade), s = X([blade[0], blade[1], blade[2]])[1] - X([blade[0], blade[1], blade[2] + .3])[1];
+function peel(c, X, grip, blade, withPizza, hand) {   // a long wooden pizza peel from the hand (grip, or a screen point) to its blade, with a pizza on it
+  const a = hand || X(grip), b = X(blade), s = X([blade[0], blade[1], blade[2]])[1] - X([blade[0], blade[1], blade[2] + .42])[1];
   c.save(); c.lineCap = 'round'; c.strokeStyle = INK; c.lineWidth = s * .14; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); c.strokeStyle = '#c8955a'; c.lineWidth = s * .09; c.stroke();
   c.fillStyle = '#c8955a'; c.strokeStyle = INK; c.lineWidth = 2.5; c.beginPath(); c.ellipse(b[0], b[1], s * .62, s * .2, 0, 0, 7); c.fill(); c.stroke(); c.restore();
   if (withPizza) pizzaTop(c, b[0], b[1] - s * .03, s * .55, s * .17, 'prem');
