@@ -1,6 +1,6 @@
 """The gyros-stalls remake (user 2026-11-29: "remake this exactly, with our mascots, chicken gyros instead of pizza"), 2.5D style:
 the reference's old-town square at sunset with two stalls side by side, shifted to our blue world with its warm lights kept.
-Both stalls face -y with their counter fronts at y 0: the cheap red stall at x -1.35 („1500 Ft GYROS”), the premium wooden kiosk at x +1.35 („6000 Ft GYROS”).
+Both stalls face -y with their counter fronts at y 0: the cheap red stall at x -1.35 („900 Ft PIZZA”), the premium wooden kiosk at x +1.35 („3000 Ft PIZZA”).
 Counter tops at z 1.05. A café table for the couple at (2.9, -2.1). kind: 'day' (sunset) or 'night' (the cheap stall's shutter down)."""
 import bpy, math, random, os
 from nc import box, cyl, sphere, mat, emissive, light, world, hexc, cobble_mat
@@ -43,17 +43,17 @@ def cheap(night=False):
     box('cback', (x0, 1.3, 1.6), (2.4, .1, 3.2), mat('cbackm', '#5a2a2a', rough=.8))
     box('ccanopy', (x0, .25, 3.3), (2.7, 1.9, .08), red, rot=(math.radians(-8), 0, 0)); box('cvalance', (x0, -.62, 3.05), (2.7, .04, .36), red)
     box('csign', (x0, -.66, 2.62), (2.1, .06, .55), mat('csignm', '#f6eedc', rough=.6)); box('csignf', (x0, -.64, 2.62), (2.2, .04, .63), redd)
-    text('csignt', '1500 Ft GYROS', (x0, -.7, 2.62), .32, mat('ctext', '#c8323a', rough=.5))
+    text('csignt', '900 Ft PIZZA', (x0, -.7, 2.62), .32, mat('ctext', '#c8323a', rough=.5))
     for k in range(9): sphere(f'cbulb{k}', (x0 - 1.1 + k * .275, -.6, 2.3 - .08 * math.sin(k / 8 * math.pi)), .045, m=emissive('bulbm', '#ffe2a0', 12. if not night else 16.))
-    # stacks of takeaway boxes, the spit with its glowing heater behind
+    # stacks of pizza boxes, the oven behind
     card = mat('card', '#c9a06a', rough=.8)
     for (bx, by, n) in ((x0 - .95, .9, 12), (x0 + .95, .95, 14), (x0 + .7, .95, 9), (x0 - .7, .9, 7)):
-        for j in range(n): box(f'cb{bx}{j}', (bx, by, 1.12 + j * .09), (.32, .3, .08), card)
+        for j in range(n): box(f'cb{bx}{j}', (bx, by, 1.12 + j * .055), (.38, .38, .05), card)
     if not night:
-        cyl('cspit', (x0 - .15, .95, 1.75), .015, 1.3, mat('steel', '#c8ccd8', metal=1., rough=.25))
-        bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=.11, radius2=.17, depth=.55, location=(x0 - .15, .95, 1.5)); o = bpy.context.object; o.data.materials.append(mat('meat', '#6e3a1a', rough=.85))
-        for k in range(6): cyl(f'cring{k}', (x0 - .15, .95, 1.27 + k * .09), .115 + k * .011, .015, mat('meatd', '#4a2410', rough=.9))
-        box('cheat', (x0 - .15, 1.25, 1.55), (.5, .06, .8), emissive('heat', '#ff7a2a', .5))
+        # a steel deck oven at the back with a glowing window (the cheap stall's quick pizzas)
+        box('coven', (x0 - .15, 1.0, 1.55), (.95, .55, .62), mat('steelo', '#9aa0b0', rough=.35, metal=.7), bevel=.02)
+        box('cowin', (x0 - .15, .72, 1.55), (.6, .02, .26), emissive('ovenwin', '#d8501a', .8)); box('cohand', (x0 - .15, .7, 1.75), (.5, .03, .03), mat('steel', '#c8ccd8', metal=1., rough=.25))
+        for k in range(3): box(f'cpz{k}', (x0 - .65 + k * .02, .3, 1.11 + k * .012), (.36, .36, .01), mat('pzbox', '#c9a06a', rough=.8))
         light('POINT', (x0, .1, 2.0), 90, '#ffd0a0', .4, name='cstall')
     else:   # day end: the shutter is down
         box('cshutter', (x0, .02, 1.65), (2.36, .05, 3.0), mat('shutterm', '#a02a30', rough=.55))
@@ -69,7 +69,7 @@ def premium(night=False):
     for sx in (-1, 1): box(f'ppost{sx}', (x0 + sx * 1.18, .35, 1.65), (.14, .14, 3.3), wood)
     box('pback', (x0, 1.35, 1.65), (2.4, .1, 3.3), mat('pbackm', '#3a2418', rough=.8))
     box('pboard', (x0, -.05, 2.95), (2.6, .2, .85), wood, bevel=.04); box('pboardin', (x0, -.16, 2.95), (2.2, .02, .55), mat('pboardm', '#2a1810', rough=.6))
-    text('psignt', '6000 Ft GYROS', (x0, -.19, 2.95), .3, gold)
+    text('psignt', '3000 Ft PIZZA', (x0, -.19, 2.95), .3, gold)
     for k in range(10): sphere(f'plant{k}', (x0 - 1.0 + k * .22, .0, 3.45 + .1 * math.sin(k)), .2, m=mat('plantm', '#3f7a4a', rough=.9), sub=1)
     box('pplanter', (x0 + .3, .05, 3.42), (1.2, .3, .2), mat('terra', '#a8583a', rough=.8))
     for sx in (-1, 1):
@@ -77,11 +77,14 @@ def premium(night=False):
         light('POINT', (x0 + sx * 1.32, -.4, 2.4), 70, '#ffc77a', .2, name=f'plantl{sx}')
     for k in range(3): cyl(f'pend{k}', (x0 - .7 + k * .7, .5, 2.35), .12, .1, mat('brass', '#c8a04a')); sphere(f'pendb{k}', (x0 - .7 + k * .7, .5, 2.28), .05, m=emissive('lantern', '#ffcf86', 18.))
     # the back: a glowing charcoal grill and the premium spit, shelves with jars, a basil pot and tomatoes on the counter
-    cyl('pspit', (x0 + .45, 1.0, 1.85), .015, 1.4, mat('steel', '#c8ccd8', metal=1., rough=.25))
-    bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=.12, radius2=.18, depth=.6, location=(x0 + .45, 1.0, 1.55)); o = bpy.context.object; o.data.materials.append(mat('meatp', '#7a4220', rough=.8))
-    for k in range(6): cyl(f'pring{k}', (x0 + .45, 1.0, 1.3 + k * .1), .125 + k * .011, .015, mat('meatd', '#4a2410', rough=.9))
-    box('pgrill', (x0 + .45, 1.3, 1.6), (.6, .08, .95), emissive('ember', '#ff6a1a', .6))
-    light('POINT', (x0 + .45, .7, 1.7), 40, '#ff9a4a', .3, name='pember')
+    # the wood-fired brick oven: a dome with an arched glowing mouth and a fire inside (the premium stall's slow pizzas)
+    from nc import brick_mat
+    brick = brick_mat('ovenbrick', c1='#a8502f', c2='#8e3f24', mortar='#5a2a18', scale=9.)
+    sphere('pdome', (x0 + .45, 1.05, 1.35), .62, scale=(1, .85, .75), m=brick); box('pobase', (x0 + .45, 1.05, 1.15), (1.3, 1.0, .1), mat('stone', '#8a8078', rough=.8))
+    box('pomouth', (x0 + .45, .5, 1.42), (.42, .06, .26), mat('mouthd', '#1a0c08', rough=.9))
+    for k in range(5): sphere(f'flame{k}', (x0 + .3 + k * .07, .56, 1.34 + (k % 2) * .04), .07, scale=(1, 1, 1.6), m=emissive('fire', '#ff5a0a', 2.5)); box('poarch', (x0 + .45, .48, 1.58), (.5, .06, .08), brick)
+    light('POINT', (x0 + .45, .3, 1.45), 35, '#ff9a4a', .3, name='pfire')
+    for k in range(5): box(f'plog{k}', (x0 + 1.05, .6 + k * .07, 1.25 + (k % 2) * .08), (.08, .5, .08), mat('log', '#6a4428', rough=.9), rot=(0, 0, 1.57))
     for j in range(2):
         box(f'shelf{j}', (x0 - .55, 1.25, 1.6 + j * .45), (1.0, .2, .03), woodl)
         for k in range(5): cyl(f'jar{j}{k}', (x0 - .95 + k * .2, 1.22, 1.68 + j * .45), .05, .14, mat('jarm' + str(k % 3), ['#d8b060', '#9a3a2a', '#3a6a3a'][k % 3], rough=.3))
