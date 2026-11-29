@@ -51,8 +51,9 @@ def cheap(night=False):
         for j in range(n): box(f'cb{bx}{j}', (bx, by, 1.12 + j * .09), (.32, .3, .08), card)
     if not night:
         cyl('cspit', (x0 - .15, .95, 1.75), .015, 1.3, mat('steel', '#c8ccd8', metal=1., rough=.25))
-        bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=.2, radius2=.3, depth=.65, location=(x0 - .15, .95, 1.55)); o = bpy.context.object; o.data.materials.append(mat('meat', '#8a5228', rough=.75))
-        box('cheat', (x0 - .15, 1.25, 1.55), (.5, .06, .8), emissive('heat', '#ff7a2a', 1.2))
+        bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=.11, radius2=.17, depth=.55, location=(x0 - .15, .95, 1.5)); o = bpy.context.object; o.data.materials.append(mat('meat', '#6e3a1a', rough=.85))
+        for k in range(6): cyl(f'cring{k}', (x0 - .15, .95, 1.27 + k * .09), .115 + k * .011, .015, mat('meatd', '#4a2410', rough=.9))
+        box('cheat', (x0 - .15, 1.25, 1.55), (.5, .06, .8), emissive('heat', '#ff7a2a', .5))
         light('POINT', (x0, .1, 2.0), 90, '#ffd0a0', .4, name='cstall')
     else:   # day end: the shutter is down
         box('cshutter', (x0, .02, 1.65), (2.36, .05, 3.0), mat('shutterm', '#a02a30', rough=.55))
@@ -77,9 +78,10 @@ def premium(night=False):
     for k in range(3): cyl(f'pend{k}', (x0 - .7 + k * .7, .5, 2.35), .12, .1, mat('brass', '#c8a04a')); sphere(f'pendb{k}', (x0 - .7 + k * .7, .5, 2.28), .05, m=emissive('lantern', '#ffcf86', 18.))
     # the back: a glowing charcoal grill and the premium spit, shelves with jars, a basil pot and tomatoes on the counter
     cyl('pspit', (x0 + .45, 1.0, 1.85), .015, 1.4, mat('steel', '#c8ccd8', metal=1., rough=.25))
-    bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=.22, radius2=.32, depth=.7, location=(x0 + .45, 1.0, 1.6)); o = bpy.context.object; o.data.materials.append(mat('meatp', '#9a5a2a', rough=.65))
-    box('pgrill', (x0 + .45, 1.3, 1.6), (.6, .08, .95), emissive('ember', '#ff6a1a', 1.6 if not night else 1.2))
-    light('POINT', (x0 + .45, .7, 1.7), 120, '#ff9a4a', .3, name='pember')
+    bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=.12, radius2=.18, depth=.6, location=(x0 + .45, 1.0, 1.55)); o = bpy.context.object; o.data.materials.append(mat('meatp', '#7a4220', rough=.8))
+    for k in range(6): cyl(f'pring{k}', (x0 + .45, 1.0, 1.3 + k * .1), .125 + k * .011, .015, mat('meatd', '#4a2410', rough=.9))
+    box('pgrill', (x0 + .45, 1.3, 1.6), (.6, .08, .95), emissive('ember', '#ff6a1a', .6))
+    light('POINT', (x0 + .45, .7, 1.7), 40, '#ff9a4a', .3, name='pember')
     for j in range(2):
         box(f'shelf{j}', (x0 - .55, 1.25, 1.6 + j * .45), (1.0, .2, .03), woodl)
         for k in range(5): cyl(f'jar{j}{k}', (x0 - .95 + k * .2, 1.22, 1.68 + j * .45), .05, .14, mat('jarm' + str(k % 3), ['#d8b060', '#9a3a2a', '#3a6a3a'][k % 3], rough=.3))

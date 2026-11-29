@@ -43,7 +43,7 @@ shot('wide', 0, { push: .05, cast: wideCast(1) });
 shot('cheap', 1.5, { push: .05, cast(t, put, X) {   // the owner shoves wraps at grabbing hands
   const a = abs(sin((t - 1.5) * 6));
   owner(put, X, { eyes: 'wide', brows: 'raised', mouth: 'teeth', handL: [-.3, -.6], handR: [.2 + .2 * a, -.62 + .05 * a], id: 'wrapR', sweat: true });
-  for (let i = 0; i < 5; i++) put([-2.2 + i * .45, -1.05 - (i % 2) * .3, .05], 1.6, { ...str(i + 2), back: true, handL: [-.2, -.92 - .06 * abs(sin(t * 8 + i))], handR: [.22, -.95 + .06 * abs(sin(t * 7 + i))] });
+  for (let i = 0; i < 4; i++) put([[-2.35, -2.05, -.65, -.35][i], -.75 - (i % 2) * .25, .05], 1.6, { ...str(i + 2), back: true, handL: [-.2, -.92 - .06 * abs(sin(t * 8 + i))], handR: [.22, -.95 + .06 * abs(sin(t * 7 + i))] });
 } });
 shot('prem', 2.5, { push: .05, cast(t, put, X) {   // the chef hands a gyros plate to a woman, who smells it with her eyes closed
   const u = ss(seg(t, 2.55, 3.0));
@@ -76,8 +76,8 @@ shot('premwipe', 10.5, { push: .05, cast(t, put, X) {   // the chef calmly wipes
   const a = sin((t - 10.5) * 5);
   put([1.3, .6, .05], CHEF.H, { ...CHEF, clip: X([1.3, 0, TOP])[1], eyes: 'happy', mouth: 'smile', handR: [.15 + .12 * a, -.55], handL: [-.2, -.55], id: 'towel' });
 } });
-shot('night', 11.5, { push: .03, cast(t, put, X) {   // day end: the cheap stall shut, its owner slumped on a crate; the chef stretches, then strolls off
-  put([-1.25, -.6, .4], OWNER.H, { ...OWNER, eyes: 'shut', brows: 'worried', mouth: 'frown', handL: [-.05, -.95], handR: [.28, -.45], tilt: -.15, sq: .12, lean: -.06 });
+shot('night', 11.5, { push: .03, over(c, t, X) { const q = [[-1.6, -.9, 0], [-.9, -.9, 0], [-.9, -.9, .62], [-1.6, -.9, .62]].map(X); c.beginPath(); q.forEach((p, k) => k ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); c.fillStyle = '#7a4e28'; c.fill(); c.lineWidth = 3; c.strokeStyle = '#1a1220'; c.stroke(); for (let k = 1; k < 3; k++) { const a = X([-1.6, -.9, k * .2]), b = X([-.9, -.9, k * .2]); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); } }, cast(t, put, X) {   // day end: the cheap stall shut, its owner slumped on a crate; the chef stretches, then strolls off
+  put([-1.25, -.62, .3], OWNER.H, { ...OWNER, clip: X([-1.25, -.85, .62])[1], eyes: 'shut', brows: 'worried', mouth: 'frown', handL: [-.05, -.95], handR: [.28, -.45], tilt: -.15, sq: .12, lean: -.06 });
   const go = seg(t, 13.6, 15.1), str8 = t < 13.4;
   put([lerp(1.25, 2.6, go), lerp(.6, -.9, go), .05], CHEF.H, { ...CHEF, eyes: 'happy', mouth: 'smile', handL: str8 ? [-.3, -1.05] : [-.2, -.42], handR: str8 ? [.3, -1.05] : [.2, -.42], f: go > 0 ? .7 : 0, walk: go > 0 && go < 1 ? 1 : 0, phi: t * 6, clip: go < .3 ? X([1.25, 0, TOP])[1] : undefined });
 } });
@@ -124,15 +124,15 @@ function panel(c, x, tag, tagCol, tagInk, border, sold, profit, profCol, note) {
   c.font = '700 34px "Montserrat"'; const tw = c.measureText(tag).width + 44; rr(c, x + w / 2 - tw / 2, y - 26, tw, 52, 14); c.fillStyle = tagCol; c.fill(); c.fillStyle = tagInk; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(tag, x + w / 2, y + 1);
   c.font = '700 22px "Montserrat"'; c.fillStyle = '#b8b4b0'; c.fillText('ELADVA', x + 100, y + 52); c.fillText('PROFIT', x + 310, y + 52);
   c.font = '700 70px "Montserrat"'; c.fillStyle = '#ffffff'; c.fillText(String(sold), x + 100, y + 112);
-  if (profit) { c.font = '700 46px "Montserrat"'; c.fillStyle = profCol; c.fillText(profit, x + 310, y + 112); } else { c.font = '700 66px "Montserrat"'; c.fillStyle = '#8a8680'; c.fillText('???', x + 310, y + 112); }
+  if (profit) { c.font = '700 38px "Montserrat"'; c.fillStyle = profCol; c.fillText(profit, x + 310, y + 112); } else { c.font = '700 66px "Montserrat"'; c.fillStyle = '#8a8680'; c.fillText('???', x + 310, y + 112); }
   if (note) { c.font = '700 22px "Montserrat"'; c.fillStyle = '#e8e4e0'; c.fillText(note, x + w / 2, y + 158); }
   c.restore();
 }
 function hud(c, t) {
   const rev = t >= 12.3, pop = rev ? 1 + .12 * (1 - ss(seg(t, 12.3, 12.55))) : 1;
-  panel(c, 70, 'OLCSÓ 1500 Ft', '#e0362e', '#ffffff', '#e0362e', count(CHEAP, t), rev ? '90e Ft' : null, '#f2c230', rev ? '× 300 Ft profit / db' : null);
+  panel(c, 70, 'OLCSÓ 1500 Ft', '#e0362e', '#ffffff', '#e0362e', count(CHEAP, t), rev ? '90 000 Ft' : null, '#f2c230', rev ? '× 300 Ft profit / db' : null);
   c.save(); if (rev) { c.translate(790, 185); c.scale(pop, pop); c.translate(-790, -185); }
-  panel(c, 570, 'PRÉMIUM 6000 Ft', '#f2c230', '#1a1220', rev ? '#3ad06a' : '#f2c230', count(PREM, t), rev ? '108e Ft' : null, '#4ae07a', rev ? '× 2400 Ft profit / db' : null); c.restore();
+  panel(c, 570, 'PRÉMIUM 6000 Ft', '#f2c230', '#1a1220', rev ? '#3ad06a' : '#f2c230', count(PREM, t), rev ? '108 000 Ft' : null, '#4ae07a', rev ? '× 2400 Ft profit / db' : null); c.restore();
   c.save(); c.textAlign = 'center'; c.textBaseline = 'middle';
   if (t < 11.5) { const s = CLOCK[Math.min(CLOCK.length - 1, Math.floor(t / .5))]; c.font = '700 30px "Montserrat"'; const w = c.measureText(s).width + 40; rr(c, 540 - w / 2, 318, w, 46, 12); c.fillStyle = 'rgba(30,26,30,.88)'; c.fill(); c.fillStyle = '#fff'; c.fillText(s, 540, 342); }
   else { c.font = '700 38px "Montserrat"'; const s = 'NAP VÉGE', w = c.measureText(s).width + 70; rr(c, 540 - w / 2, 316, w, 62, 14); c.fillStyle = '#e0362e'; c.fill(); c.fillStyle = '#fff'; c.fillText(s, 540, 348); }
