@@ -1,0 +1,3 @@
+out/
+*.mp4
+!refs/reference.mp4
