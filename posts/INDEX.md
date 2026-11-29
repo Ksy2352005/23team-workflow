@@ -20,5 +20,6 @@
 | HU 014 | HU | Motion reel M04 (black + turquoise, orb style, visual hook, CTA 3, HQ) | „Marketingmix” (the four P's) | 2026-11-15 | — | `posts/HU/014-m04-marketingmix/` (source: `m04-marketing-mix/`) |
 | HU 015 | HU | Motion reel M05 v3 (black + turquoise, orb style, one big drawing at a time; sales-bars hook, CTA 1 in the script's own voice, 60 fps HQ) | „Kölcsönösség” (reciprocity) | 2026-11-16 | — | `posts/HU/015-m05-kolcsonosseg/` (source: `m05-reciprocity/`) |
 | HU 016 | HU | 2.5D exact remake (3D Blender backgrounds + our 2D mascots, blue world; reference's story and timing; word-by-word captions; voice David 1.15×, jazz + effects; remade 2026-11-19/20 after the user's notes) | „Fizetett 40 embernek, hogy NE menjenek be” (the nightclub line) | 2026-11-20 | — | `posts/HU/016-nightclub-line/` (source: `nightclub-line/`) |
+| HU 017 | HU | Marketing story in the 2.5D style (story 02 The Lemonade Sign remade: 3D backgrounds + 2D mascots, camera changes every 1.5–3 s, dad's line in a deeper voice, word-by-word captions, summer music + effects, end card + CTA 4) | „Limonádé” (the lemonade sign) | 2026-11-29 | — | `posts/HU/017-limonade-25d/` (source: `lemonade-25d/`) |
 
 New posts get a row each, newest at the bottom. "Send me post 1" on the Hungarian page = HU 001.
