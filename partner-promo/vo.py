@@ -1,5 +1,5 @@
 """The partner-promo voiceover (user 2026-11-30): the approved Hungarian script word for word (refs/script-hu.txt), ElevenLabs voice
-„Vera - Young, Energetic and Expressive” (xjlfQQ3ynqiEyRpArrT8, Hungarian), eleven_multilingual_v2. The numbered section titles are not read
+„Vera - Young, Energetic and Expressive” (xjlfQQ3ynqiEyRpArrT8, Hungarian), eleven_v4 (her fine-tuned model). The numbered section titles are not read
 (they are structure); every body paragraph is read exactly. Each paragraph is one request with its neighbours as context (natural flow), with
 character timestamps -> refs/vo.wav + refs/words.json ([word, start, end, section]) + refs/sections.json.
     python3 vo.py
@@ -7,6 +7,7 @@ character timestamps -> refs/vo.wav + refs/words.json ([word, start, end, sectio
 import json, os, re, base64, subprocess, urllib.request
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); SR = 48000; VOICE = 'xjlfQQ3ynqiEyRpArrT8'
+MODEL = 'eleven_v4'   # Vera is a professional voice fine-tuned only on the newer models; on eleven_multilingual_v2 she came out as a generic voice (user 2026-11-30: "not the Hungarian female voice")
 lines = [l.strip() for l in open(os.path.join(HERE, 'refs', 'script-hu.txt'), encoding='utf-8').read().split('\n')]
 items, sec = [], 0
 for l in lines[1:]:
@@ -18,8 +19,8 @@ os.makedirs(os.path.join(HERE, 'refs', 'vo'), exist_ok=True)
 def tts(k, text, prev, nxt):
     p = os.path.join(HERE, 'refs', 'vo', f'p{k:02d}.json')
     if os.path.exists(p): return json.load(open(p))
-    body = json.dumps({'text': text, 'model_id': 'eleven_multilingual_v2', 'previous_text': prev, 'next_text': nxt,
-                       'voice_settings': {'stability': .5, 'similarity_boost': .8, 'style': .25, 'use_speaker_boost': True}}).encode()
+    body = json.dumps({'text': text, 'model_id': MODEL, 'language_code': 'hu',
+                       'voice_settings': {'stability': .5, 'similarity_boost': .85}}).encode()
     req = urllib.request.Request(f'https://api.elevenlabs.io/v1/text-to-speech/{VOICE}/with-timestamps?output_format=mp3_44100_128', data=body, headers={'Content-Type': 'application/json'}, method='POST')
     d = json.loads(urllib.request.urlopen(req, timeout=300).read()); json.dump(d, open(p, 'w')); return d
 def pcm(mp3bytes):

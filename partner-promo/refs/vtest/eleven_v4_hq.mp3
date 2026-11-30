@@ -1,0 +1,1 @@
+{"detail":{"type":"authorization_error","code":"subscription_required","message":"Output format 'mp3_44100_192' is only available on the Creator tier and above.","status":"output_format_not_allowed","request_id":"c6e634db41c789c0853c3939fbebbeeb"}}
