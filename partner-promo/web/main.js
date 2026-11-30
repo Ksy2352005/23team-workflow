@@ -35,17 +35,16 @@ function poseAt(st, u) {   // the station's own slow camera move (start → end 
   const o = st.g.position, e = eio(u), p = V(st.cam[0][0]).lerp(V(st.cam[1][0]), e).add(o), q = V(st.cam[0][1]).lerp(V(st.cam[1][1]), e).add(o);
   return [p, q, lerp(st.cam[0][2] || 40, st.cam[1][2] || 40, e)];
 }
-const TR = 1.5;   // seconds of flight between stations (centred on the boundary)
+const TR = .95;   // seconds of flight between stations (centred on the boundary)
 function cameraAt(t) {
   let k = ST.findIndex((s, i) => t < (ST[i + 1] ? ST[i + 1].t0 : 1e9)); if (k < 0) k = ST.length - 1;
   const s = ST[k], n = ST[k + 1], p = ST[k - 1];
-  if (n && t > n.t0 - TR / 2) return fly(s, n, (t - (n.t0 - TR / 2)) / TR);
-  if (p && t < s.t0 + TR / 2) return fly(p, s, (t - (s.t0 - TR / 2)) / TR);
-  return [...poseAt(s, seg(t, s.t0 + TR / 2, (n ? n.t0 : s.t1) - TR / 2)), s, null];
+  if (n && t > n.t0 - TR) return fly(s, n, (t - (n.t0 - TR)) / TR);   // a quick flight that lands exactly as the next idea starts
+  return [...poseAt(s, seg(t, s.t0, (n ? n.t0 : s.t1) - TR)), s, null];
 }
 function fly(a, b, u) {   // a smooth arc from the end of station a to the start of station b
   const [p0, q0, f0] = poseAt(a, 1), [p1, q1, f1] = poseAt(b, 0), e = eio(u), mid = p0.clone().lerp(p1, .5); mid.y += 1.6; mid.x += (b.g.position.x - a.g.position.x) * .15;
-  const pa = p0.clone().lerp(mid, e), pb = mid.clone().lerp(p1, e), p = pa.lerp(pb, e), q = q0.clone().lerp(q1, ss(u));
+  const pa = p0.clone().lerp(mid, e), pb = mid.clone().lerp(p1, e), p = pa.lerp(pb, e), q = q0.clone().lerp(q1, ss(clamp(u * 1.6 - .2)));
   return [p, q, lerp(f0, f1, e), u < .5 ? a : b, { a, b, u }];
 }
 function orbAt(t, cam) {
@@ -62,7 +61,7 @@ const orbHist = [];
   window.render = t => {
     const cam = cameraAt(t), [p, q, fov] = cam; camera.position.copy(p); camera.lookAt(q); camera.fov = fov; camera.updateProjectionMatrix();
     key.position.copy(p).add(new THREE.Vector3(4, 7, 3)); key.target.position.copy(q);
-    for (const s of ST) { const on = t > s.t0 - TR - .5 && t < (s.t1 ?? 1e9) + TR + .5; s.g.visible = on; if (on) s.update(t, camera); }
+    for (const s of ST) { const on = t > s.t0 - TR - 1.2 && t < (s.t1 ?? 1e9) + TR + .5; s.g.visible = on; if (on) s.update(t, camera); }
     const o = orbAt(t, cam); orb.position.copy(o); orbLight.position.copy(o); orb.material.opacity = t > 283.6 ? 1 - ss(seg(t, 283.6, 284.4)) : 1;
     orbHist.unshift(o.clone()); if (orbHist.length > 40) orbHist.pop();
     trail.forEach((s, i) => { const h = orbHist[Math.min(orbHist.length - 1, (i + 1) * 2)]; s.position.copy(h); s.visible = !!cam[4]; });

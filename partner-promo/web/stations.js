@@ -4,7 +4,7 @@ const PI = Math.PI, sin = Math.sin, cos = Math.cos;
 let SEED = 23; const rnd = () => { SEED = (SEED * 16807) % 2147483647; return SEED / 2147483647; };   // seeded: every render worker builds the same world
 let SC;
 function station(t0, t1, k, cam, orb) {
-  const g = new THREE.Group(); g.position.set(k % 2 ? 4.5 : -4.5, 0, -k * 34); SC.add(g);
+  const g = new THREE.Group(); g.position.set(k % 2 ? 3.2 : -3.2, 0, -k * 13); SC.add(g);   // close enough that the next scene is already in view during each flight
   orb = [k % 2 ? 1.05 : -1.05, 3.25, .35];   // the orb waits beside each scene, never in front of what it shows
   const st = { t0, t1, g, cam, orb, kws: [], live: [], fx: [] };
   // a round glossy stage under every station with a turquoise rim
@@ -16,8 +16,9 @@ function station(t0, t1, k, cam, orb) {
   };
   return st;
 }
-const kw = (st, text, a, b, p, size = .3) => { const o = keyword(text, size); at(o, ...p); st.g.add(o); st.kws.push([o, a, b]); return o; };
-const show = (st, o, a, b = 1e9, d) => { st.g.add(o); st.live.push([o, a, b, d]); return o; };
+const kw = (st, text, a, b, p, size = .3) => { const o = keyword(text, size); at(o, ...p); st.g.add(o); st.kws.push([o, pre(st, a), b]); return o; };
+const pre = (st, a) => a < st.t0 + 1.2 ? st.t0 - .7 : a;   // the first things of a scene build in while the camera is still flying to it
+const show = (st, o, a, b = 1e9, d) => { st.g.add(o); st.live.push([o, pre(st, a), b, d]); return o; };
 const fx = (st, f) => st.fx.push(f);
 const live = (st, o) => { st.fx.push(t => o.visible && o.userData.update(t)); return o; };
 function star(r, m) { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = PI / 2 + i * PI / 5, rr = i % 2 ? r * .45 : r; i ? s.lineTo(cos(a) * rr, sin(a) * rr) : s.moveTo(cos(a) * rr, sin(a) * rr); } return new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: r * .25, bevelEnabled: true, bevelSize: r * .05, bevelThickness: r * .05, bevelSegments: 2 }), m); }

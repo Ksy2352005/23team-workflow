@@ -11,7 +11,7 @@ def add(name, t, g):
     x = load(os.path.join(HERE, '..', 'tools', 'sfx-lib', name + '.mp3')); x = x / (np.abs(x).max() + 1e-9); a = int(t * SR); b = min(N, a + len(x))
     if 0 <= a < N: fx[a:b] += x[:b - a] * g
 starts = [float(x) for x in re.findall(r'station\(([\d.]+),', open(os.path.join(HERE, 'web', 'stations.js')).read())][1:]
-for k, t in enumerate(starts): add('whoosh-soft-a' if k % 2 else 'whoosh-soft-b', t - .75, .22)
+for k, t in enumerate(starts): add('whoosh-soft-a' if k % 2 else 'whoosh-soft-b', t - .8, .22)
 add('reveal-shimmer', 17.4, .25); add('reveal-shimmer', 283.8, .3); add('swell-glow', 277.3, .2)
 m = load(os.path.join(HERE, 'refs', 'music.mp3')); m = m / (np.abs(m).max() + 1e-9); mus = np.zeros(N); mus[:min(N, len(m))] = m[:N]
 env = np.convolve(np.abs(vo), np.ones(int(.3 * SR)) / int(.3 * SR), 'same'); duck = 1 - .5 * np.clip(env / (env.max() * .2), 0, 1)
