@@ -7,8 +7,8 @@ const cv = document.getElementById('c'); cv.width = W; cv.height = H; const c = 
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), lerp = (a, b, u) => a + (b - a) * u, seg = (t, a, b) => clamp((t - a) / (b - a));
 const eOut = u => u >= 1 ? 1 : 1 - Math.pow(2, -10 * clamp(u)), eInOut = u => { u = clamp(u); return u < .5 ? 16 * u ** 5 : 1 - Math.pow(-2 * u + 2, 5) / 2; };
 const eIn = u => clamp(u) ** 3;
-const spring = (t, t0, d = .6) => { const u = (t - t0) / d; if (u <= 0) return 0; if (u > 3) return 1; return 1 - Math.exp(-6 * u) * Math.cos(5.2 * u); };   // gentle: one soft overshoot
-const pop = (t, a, b = 1e9, d = .6) => spring(t, a, d) * (1 - eIn(seg(t, b - .32, b)));
+const spring = (t, t0, d = .6) => { const u = (t - t0) / d; if (window.CUE && u > -.2 && u < 1) window.CUE.add('in ' + t0.toFixed(2)); if (u <= 0) return 0; if (u > 3) return 1; return 1 - Math.exp(-6 * u) * Math.cos(5.2 * u); };   // gentle: one soft overshoot
+const pop = (t, a, b = 1e9, d = .6) => { if (window.CUE && b < 1e8 && t > b - .6 && t < b) window.CUE.add('out ' + (b - .32).toFixed(2)); return spring(t, a, d) * (1 - eIn(seg(t, b - .32, b))); };
 const mixc = (a, b, u) => { const p = x => [1, 3, 5].map(i => parseInt(x.slice(i, i + 2), 16)), A = p(a), B = p(b); return `rgb(${A.map((v, i) => Math.round(lerp(v, B[i], u))).join(',')})`; };
 const NAVY = '#00113F', BLUE = '#1550b8', BLUE2 = '#082c78', TURQ = '#2ED3C6', WHITE = '#F4F7FF', PAPER = '#F4F7FF';
 const PW = { fg: NAVY, acc: TURQ, bg: '#ffffff' }, PN = { fg: WHITE, acc: TURQ, bg: NAVY };
@@ -92,7 +92,8 @@ function scene3(t, under) {
 }
 
 // ======================= sections 3–9 (the same language: one hero, shared-element morphs, few elements) =======================
-const Q = (w, after = 0) => { for (const x of WORDS) if (x[1] >= after && x[0].replace(/[^\wáéíóöőúüű%]/gi, '').toLowerCase().startsWith(w.toLowerCase())) return x[1]; throw new Error(w + '@' + after); };
+const Q = (w, after = 0) => { after /= 1.18; for (const x of WORDS) if (x[1] >= after &&   // the `after` hints were written on the 1.0x timeline; the voice is now 1.18x (user 2026-12-01)
+   x[0].replace(/[^\wáéíóöőúüű%]/gi, '').toLowerCase().startsWith(w.toLowerCase())) return x[1]; throw new Error(w + '@' + after); };
 const ROW = (n, gap, i) => (i - (n - 1) / 2) * gap;
 function card(x, y, w, h, r, fill = '#ffffff', sh = .24) { if (w < 1 || h < 1) return; c.save(); shadow(50, 22, sh); c.fillStyle = fill; rr(c, x - w / 2, y - h / 2, w, h, r); c.fill(); c.restore(); }
 function bar(x, y, w, h, col, a = 1) { if (w <= 0 || a <= 0) return; c.save(); c.globalAlpha *= a; c.fillStyle = col; rr(c, x, y, w, h, h / 2); c.fill(); c.restore(); }
@@ -344,7 +345,7 @@ function drawLater(t) {
     c.clip(); n.draw(t); c.restore(); }
 }
 
-window.DUR = +(new URLSearchParams(location.search).get('dur') || 263.6);
+window.DUR = +(new URLSearchParams(location.search).get('dur') || 223.3);
 window.EV = () => [S1, S2, ...LATER.map(s => s.t0)];
 window.render = t => {
   c.setTransform(K, 0, 0, K, 0, 0);

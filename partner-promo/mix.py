@@ -1,23 +1,48 @@
-"""Sound for the partner promo: Vera's voiceover (refs/vo.wav), an original ElevenLabs premium corporate music bed (refs/music.mp3) ducked under
-her voice, and quiet studio effects from tools/sfx-lib on the picture: a whoosh on every camera flight between stations, a shimmer when the
-23 badge appears. -> out/mix.wav"""
-import os, subprocess, re, json
+"""Sound for the partner promo (user 2026-12-01: "add an elegant minimal background music, add sound effects for visuals transitions and animations"):
+Vera's voiceover at 1.18x (refs/vo.wav), an original ElevenLabs minimal music bed (refs/music-minimal.mp3: felt piano, airy pads) ducked under her
+voice, and quiet studio effects from tools/sfx-lib on the picture:
+  - a soft whoosh on every page / wipe transition (flat/cues.json "ev"),
+  - a soft pop on every element that springs in (flat/cues.json "in ..."); a quick run of them (a staggered row) rises in pitch like a small arpeggio,
+  - a felt-soft touch when an element leaves ("out ..."),
+  - a shimmer on the first and last 23 badge, a swell on "20%", coins on the commission, a shutter on the camera flash.
+flat/cues.json comes from `node cues.mjs flat flat/cues.json` (the film reports every spring()/pop() cue while it is stepped through). -> out/mix.wav"""
+import os, subprocess, json
 import numpy as np
-HERE = os.path.dirname(os.path.abspath(__file__)); SR = 48000; END = 263.6   # the flat motion-design version (user 2026-12-01)
+HERE = os.path.dirname(os.path.abspath(__file__)); SR = 48000
+C = json.load(open(os.path.join(HERE, 'flat', 'cues.json'))); END = C['dur']
 def load(p): return np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', p, '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, np.float32).astype(np.float64)
 N = int(END * SR); vo = np.zeros(N); v = load(os.path.join(HERE, 'refs', 'vo.wav')); vo[:min(N, len(v))] = v[:N]
-fx = np.zeros(N)
-def add(name, t, g):
-    x = load(os.path.join(HERE, '..', 'tools', 'sfx-lib', name + '.mp3')); x = x / (np.abs(x).max() + 1e-9); a = int(t * SR); b = min(N, a + len(x))
+fx = np.zeros(N); LIB = {}
+def sfx(name):
+    if name not in LIB: x = load(os.path.join(HERE, '..', 'tools', 'sfx-lib', name + '.mp3')); LIB[name] = x / (np.abs(x).max() + 1e-9)
+    return LIB[name]
+def add(name, t, g, pitch=1.0):
+    x = sfx(name)
+    if pitch != 1.0: x = np.interp(np.arange(0, len(x) - 1, pitch), np.arange(len(x)), x)   # resample = pitch up (shorter)
+    a = int(t * SR); b = min(N, a + len(x))
     if 0 <= a < N: fx[a:b] += x[:b - a] * g
-starts = json.load(open(os.path.join(HERE, 'flat', 'events.json')))   # every shared-element transition (a soft whoosh peaking as the page grows)
-for k, t in enumerate(starts): add('whoosh-soft-a' if k % 2 else 'whoosh-soft-b', t - .55, .2)
-W = json.load(open(os.path.join(HERE, 'refs', 'words.json'))); t23 = [w[1] for w in W if w[0] == '23']
-add('reveal-shimmer', t23[0], .22); add('reveal-shimmer', t23[-1], .25); add('swell-glow', [w[1] for w in W if w[0].startswith('20%')][0], .18)
-m = load(os.path.join(HERE, 'refs', 'music.mp3')); m = m / (np.abs(m).max() + 1e-9); mus = np.zeros(N); mus[:min(N, len(m))] = m[:N]
-env = np.convolve(np.abs(vo), np.ones(int(.3 * SR)) / int(.3 * SR), 'same'); duck = 1 - .5 * np.clip(env / (env.max() * .2), 0, 1)
-mus *= .3 * duck; k = int(3 * SR); mus[-k:] *= np.linspace(1, 0, k)
+# transitions: the whoosh peaks as the page grows (the morph runs t0 - .45 .. t0 + .45)
+for k, t in enumerate(C['ev']): add('whoosh-soft-a' if k % 2 else 'whoosh-soft-b', t - .55, .26)
+ins = sorted(float(k.split()[1]) for k in C['cues'] if k.startswith('in ')); outs = sorted(float(k.split()[1]) for k in C['cues'] if k.startswith('out '))
+run = 0
+for i, t in enumerate(ins):
+    run = run + 1 if i and t - ins[i - 1] < .3 else 0                     # position inside a staggered row
+    if any(abs(t - e) < .25 for e in C['ev']): continue                    # the whoosh already carries it
+    add('pop-soft', t + .02, .13 * (.85 ** min(run, 4)), 1.0 + .06 * min(run, 6))
+for t in outs: add('settle-soft', t + .12, .1)
+W = json.load(open(os.path.join(HERE, 'refs', 'words.json'))); first = lambda p, after=0: next(w[1] for w in W if w[0].lower().startswith(p) and w[1] >= after)
+t23 = [w[1] for w in W if w[0] == '23']
+add('reveal-shimmer', t23[0], .24); add('reveal-shimmer', t23[-1], .28)
+t20 = first('20%'); add('swell-glow', t20, .2); [add('coin-clink', t20 + .5 + .32 * k, .09, 1 + .04 * k) for k in range(3)]
+add('camera-shutter', first('fotókat') - .05, .12)
+# music: the track's own outro ends ~213 s; repeat a 12 s phrase in the middle (1 s crossfade) so the outro lands on the closing badge
+m = load(os.path.join(HERE, 'refs', 'music-minimal.mp3')); m = m / (np.abs(m).max() + 1e-9)
+a, b, xf = int(100 * SR), int(88 * SR), int(1 * SR); ramp = np.linspace(0, 1, xf)
+m = np.concatenate([m[:a], m[a:a + xf] * (1 - ramp) + m[b:b + xf] * ramp, m[b + xf:]])
+mus = np.zeros(N); mus[:min(N, len(m))] = m[:N]
+env = np.convolve(np.abs(vo), np.ones(int(.4 * SR)) / int(.4 * SR), 'same'); duck = 1 - .45 * np.clip(env / (env.max() * .2), 0, 1)
+mus *= .42 * duck; k = int(2.5 * SR); mus[-k:] *= np.linspace(1, 0, k); mus[:int(.4 * SR)] *= np.linspace(0, 1, int(.4 * SR))
 mix = vo * 1.0 + fx + mus; mix = mix / np.abs(mix).max() * .9
 os.makedirs(os.path.join(HERE, 'out'), exist_ok=True)
 subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f64le', '-ar', str(SR), '-ac', '1', '-i', '-', '-ac', '2', os.path.join(HERE, 'out', 'mix.wav')], input=mix.tobytes(), check=True)
-print('mix.wav', END, 's;', len(starts), 'whooshes')
+print('mix.wav', END, 's;', len(C['ev']), 'whooshes,', len(ins), 'pops,', len(outs), 'outs')
