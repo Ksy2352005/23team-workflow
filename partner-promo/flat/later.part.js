@@ -1,0 +1,253 @@
+
+// ======================= sections 3–9 (the same language: one hero, shared-element morphs, few elements) =======================
+const Q = (w, n) => T(w, n);
+const ROW = (n, gap, i) => (i - (n - 1) / 2) * gap;
+function card(x, y, w, h, r, fill = '#ffffff', sh = .24) { if (w < 1 || h < 1) return; c.save(); shadow(50, 22, sh); c.fillStyle = fill; rr(c, x - w / 2, y - h / 2, w, h, r); c.fill(); c.restore(); }
+function bar(x, y, w, h, col, a = 1) { if (w <= 0 || a <= 0) return; c.save(); c.globalAlpha *= a; c.fillStyle = col; rr(c, x, y, w, h, h / 2); c.fill(); c.restore(); }
+function dot(x, y, r, col, a = 1) { if (r <= 0 || a <= 0) return; c.save(); c.globalAlpha *= a; c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); c.restore(); }
+function ring(x, y, r, col, w, a) { if (a <= 0) return; c.save(); c.globalAlpha = a; c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.stroke(); c.restore(); }
+function arcDraw(x, y, r, col, w, u, a = 1) { if (u <= 0) return; c.save(); c.globalAlpha = a; c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); c.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + u * Math.PI * 2); c.stroke(); c.restore(); }
+function pathDraw(pts, col, w, u, a = 1) { if (u <= 0) return; let L = 0; const seglen = []; for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seglen.push(d); L += d; }
+  let left = L * clamp(u); c.save(); c.globalAlpha = a; c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath(); c.moveTo(...pts[0]);
+  for (let i = 1; i < pts.length && left > 0; i++) { const d = seglen[i - 1], k = Math.min(1, left / d); c.lineTo(lerp(pts[i - 1][0], pts[i][0], k), lerp(pts[i - 1][1], pts[i][1], k)); left -= d; } c.stroke(); c.restore(); }
+function imgCard(x, y, w, h, r, s, P = PW, tone = '#e8edf7') {   // a picture: sky, a sun, two hills
+  if (s <= .01) return; c.save(); c.translate(x, y); c.scale(s, s); card(0, 0, w, h, r, '#ffffff', .2); c.save(); rr(c, -w / 2 + 12, -h / 2 + 12, w - 24, h - 24, r * .7); c.clip();
+  c.fillStyle = tone; c.fillRect(-w / 2, -h / 2, w, h); dot(w * .2, -h * .18, Math.min(w, h) * .1, TURQ);
+  c.fillStyle = NAVY; c.beginPath(); c.moveTo(-w / 2, h / 2); c.lineTo(-w * .15, -h * .02); c.lineTo(w * .1, h * .2); c.lineTo(w * .28, h * .05); c.lineTo(w / 2, h * .3); c.lineTo(w / 2, h / 2); c.closePath(); c.fill(); c.restore(); c.restore();
+}
+function counter(x, y, v, size, col) { c.save(); c.font = `900 ${size}px MBlack`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = col; c.fillText(v, x, y); c.restore(); }
+const PB = { fg: WHITE, acc: TURQ, bg: BLUE };
+
+// —— scene list: [start, draw, bed, transition from the previous scene: {type:'page', rect:(t)=>[x,y,w,h,r]} | {type:'wipe', at:[x,y]}] ——
+const LATER = [];
+const scene = (t0, draw, enter) => LATER.push({ t0, draw, enter });
+
+// 3. brand identity (blue): the badge becomes a brand card; the mark is constructed on it; the palette slides out; materials fan behind it
+const BR = { st: Q('márkastratégiától'), lg: Q('logótól'), vz: Q('vizuális'), gr: Q('grafikai'), end: Q('Étlapokat') - .45 };
+scene(S3, t => {
+  bgRadial(BLUE, BLUE2); drift(t, 'rgba(46,211,198,.10)', 1);
+  const m = eInOut(seg(t, S3, S3 + .8)), w = lerp(442, 560, m), h = lerp(442, 720, m), r = lerp(221, 56, m), y = lerp(960, 900, m);
+  // graphic materials fan out behind
+  [[-1, -.16], [1, .16]].forEach(([s, rot], i) => { const k = eInOut(seg(t, BR.gr + i * .12, BR.gr + .8 + i * .12)); if (k <= 0) return; c.save(); c.translate(540 + s * 250 * k, y + 40 * k); c.rotate(rot * k); card(0, 0, 400, 520, 44, '#ffffff', .2);
+    bar(-150, -200, 300 * .5, 26, NAVY); bar(-150, -150, 300 * .8, 14, '#c9d1e2'); bar(-150, -120, 300 * .65, 14, '#c9d1e2'); c.fillStyle = i ? TURQ : NAVY; rr(c, -150, -70, 300, 200, 22); c.fill(); bar(-150, 160, 120, 34, i ? NAVY : TURQ); c.restore(); });
+  card(540, y, w, h, r, '#ffffff', .3);
+  if (m < .3) { const lw = 442 * 1.1 * .92, lh = lw * LOGO.height / LOGO.width; c.save(); c.globalAlpha = 1 - m / .3; c.drawImage(LOGO_N, 540 - lw / 2, 960 - lh / 2, lw, lh); c.restore(); }
+  // strategy: a target in the corner
+  glyph(c, 'target', 540 + 190, y - 270, 46 * pop(t, BR.st, 1e9, .5), PW);
+  // logo construction: circles draw on, then the mark fills
+  const k = seg(t, BR.lg - .4, BR.lg + 1.0); [[0, -40, 170], [-95, -80, 92], [95, -80, 92], [0, 50, 60]].forEach(([dx, dy, R], i) => arcDraw(540 + dx, y + dy, R, 'rgba(0,17,63,.22)', 4, clamp(k * 1.6 - i * .2)));
+  const f = eOut(seg(t, BR.lg + .5, BR.lg + 1.1)); if (f > 0) { dot(540, y - 40, 120 * f, NAVY); dot(540 + 70, y - 95, 52 * f, TURQ); }
+  // visual concept: four colour chips slide out below; a bold Aa
+  [NAVY, BLUE, TURQ, '#dfe5f1'].forEach((col, i) => { const s = pop(t, BR.vz + i * .1, 1e9, .55); dot(540 + ROW(4, 108, i), y + 200, 38 * s, col); });
+  const ty = eOut(seg(t, BR.vz + .5, BR.vz + 1.1)); if (ty > 0) { c.save(); c.globalAlpha = ty; counter(540, y + 290, 'Aa', 64, NAVY); c.restore(); }
+});
+// 4. graphic materials (white): menu, ad, banner, promo, social posts glide through a carousel; then all line up and wear one identity
+const GM = [['menu', 'Étlapokat'], ['ad', 'hirdetéseket'], ['banner', 'bannereket'], ['promo', 'promóciós'], ['social', 'közösségi']];
+const gmA = GM.map(([, w]) => Q(w)), UNI = Q('egységes');
+function material(kind, x, y, s, uni, accent) {   // a designed piece: a header bar (turquoise once the identity is unified), content blocks
+  if (s <= .01) return; const W0 = kind === 'banner' ? 230 : 300, H0 = kind === 'banner' ? 520 : kind === 'social' ? 300 : 420; c.save(); c.translate(x, y); c.scale(s, s);
+  card(0, 0, W0, H0, 30, '#ffffff', .22); const hd = mixc(['#c9d1e2', '#9fb0d4', '#dfe5f1', '#b9c4dd', '#c9d1e2'][accent], TURQ, uni);
+  c.fillStyle = hd; rr(c, -W0 / 2 + 16, -H0 / 2 + 16, W0 - 32, kind === 'social' ? 110 : 70, 16); c.fill();
+  if (kind === 'menu') for (let i = 0; i < 5; i++) { bar(-110, -95 + i * 52, 150, 14, NAVY, .85); bar(70, -95 + i * 52, 40, 14, TURQ); }
+  if (kind === 'ad') { dot(0, 10, 70, NAVY); counter(0, 14, '%', 70, '#ffffff'); bar(-80, 120, 160, 28, TURQ); }
+  if (kind === 'banner') { bar(-80, -150, 160, 16, NAVY); bar(-80, -118, 120, 12, '#c9d1e2'); c.fillStyle = NAVY; rr(c, -85, -80, 170, 230, 20); c.fill(); bar(-60, 190, 120, 30, TURQ); }
+  if (kind === 'promo') { glyph(c, 'star', 0, -10, 60, PW); bar(-100, 90, 200, 16, NAVY); bar(-70, 122, 140, 12, '#c9d1e2'); }
+  if (kind === 'social') { glyph(c, 'heart', -80, 50, 30, PW); bar(-30, 40, 110, 14, NAVY); bar(-30, 66, 80, 12, '#c9d1e2'); }
+  c.restore();
+}
+scene(Q('Étlapokat') - .35, t => {
+  c.fillStyle = '#ffffff'; c.fillRect(0, 0, 1080, 1920); { const g = c.createRadialGradient(540, 900, 100, 540, 960, 1200); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,17,63,.07)'); c.fillStyle = g; c.fillRect(0, 0, 1080, 1920); }
+  const lineUp = eInOut(seg(t, UNI - .5, UNI + .4)), uni = eInOut(seg(t, UNI + .2, Q('felismerhető') + .3)), out = eIn(seg(t, Q('Emellett') - .7, Q('Emellett') - .3));
+  // carousel: the newest piece sits large in the centre, earlier ones step back to the left; then all five line up small in a row
+  let cur = 0; gmA.forEach((a, i) => { if (t > a - .2) cur = i; });
+  GM.forEach(([kind], i) => { const a = gmA[i] - .2, s0 = spring(t, a, .7); if (s0 <= .01) return;
+    const d = cur - i, slide = eInOut(seg(t, (gmA[cur] || a) - .2, (gmA[cur] || a) + .4)), back = d > 0 ? (d - 1 + slide) : 0;
+    const cx = 540 - back * 210 - (d > 0 ? 0 : 0), cy = 930 + back * 30, cs = (d > 0 ? lerp(1.25, .7, Math.min(1, back)) * Math.pow(.85, Math.max(0, back - 1)) : 1.25) * s0;
+    const ax = 540 + ROW(5, 196, i), ay = 960, as = .58;
+    material(kind, lerp(cx, ax, lineUp), lerp(cy, ay, lineUp), lerp(cs, as, lineUp) * (1 - out), uni, i);
+  });
+  const ck = pop(t, Q('felismerhető') + .1, Q('Emellett') - .3, .55); if (ck > .01) { dot(540, 1220, 60 * ck, TURQ); pathDraw([[515, 1222], [534, 1240], [568, 1204]], '#ffffff', 12, seg(t, Q('felismerhető') + .3, Q('felismerhető') + .7)); }
+}, { type: 'page', rect: t => { const y = 900, k = 1; return [540, y, 560, 720, 56]; } });
+// 5. websites, booking, web shop (blue): a browser builds; its content becomes a calendar with a booked slot, then a shop with a cart that counts
+const WB = { web: Q('weboldalakat'), book: Q('foglalási'), shop: Q('webáruházakat'), mob: Q('bemutathassák'), sell: Q('értékesíthessék') };
+scene(Q('Emellett') - .35, t => {
+  bgRadial(BLUE, BLUE2); drift(t, 'rgba(46,211,198,.10)', 1);
+  const s = spring(t, WB.web - .6, .8), bw = 760 * s, bh = 560 * s, x = 540 - lerp(0, 90, eInOut(seg(t, WB.mob - .3, WB.mob + .5))), y = 900; if (s < .01) return;
+  card(x, y, bw, bh, 40, '#ffffff', .3); c.save(); c.translate(x, y); c.scale(s, s);
+  bar(-340, -250, 680, 34, '#eef2f9'); [-318, -290, -262].forEach(dx => dot(dx, -233, 7, '#c9d1e2'));
+  const mode = t < WB.book - .1 ? 0 : t < WB.shop - .1 ? 1 : 2, mk = m => eInOut(seg(t, [WB.web, WB.book, WB.shop][m] - .1, [WB.web, WB.book, WB.shop][m] + .5)), mo = m => mode === m ? mk(m) : 0;
+  // website: hero + three cards build on
+  const a0 = mo(0) || (mode === 0 ? 0 : 0), w0 = mode === 0 ? eOut(seg(t, WB.web, WB.web + .9)) : 0;
+  if (mode === 0) { c.save(); c.globalAlpha = 1; c.fillStyle = NAVY; rr(c, -320, -190, 640 * w0, 200, 22); c.fill(); bar(-290, -120, 260 * w0, 26, '#ffffff'); bar(-290, -76, 120 * w0, 30, TURQ); for (let i = 0; i < 3; i++) { const k = eOut(seg(t, WB.web + .3 + i * .15, WB.web + .9 + i * .15)); c.fillStyle = '#eef2f9'; rr(c, -320 + i * 220, 40 + 30 * (1 - k), 200, 180, 22); c.globalAlpha = k; c.fill(); c.globalAlpha = 1; } c.restore(); }
+  if (mode === 1) { const k = mk(1); for (let i = 0; i < 15; i++) { const cx = -300 + (i % 5) * 150, cy = -170 + Math.floor(i / 5) * 130, kk = eOut(clamp(k * 1.6 - i * .03)); c.fillStyle = i === 8 && t > WB.book + .9 ? TURQ : '#eef2f9'; c.globalAlpha = kk; rr(c, cx - 58, cy - 48, 116, 96, 18); c.fill(); c.globalAlpha = 1; }
+    if (t > WB.book + .9) pathDraw([[-20, 92], [-2, 110], [32, 74]], '#ffffff', 10, seg(t, WB.book + 1.0, WB.book + 1.3)); }
+  if (mode === 2) { const k = mk(2); for (let i = 0; i < 6; i++) { const cx = -220 + (i % 3) * 220, cy = -120 + Math.floor(i / 3) * 210, kk = eOut(clamp(k * 1.6 - i * .06)); c.globalAlpha = kk; c.fillStyle = '#eef2f9'; rr(c, cx - 95, cy - 90, 190, 180, 22); c.fill(); dot(cx, cy - 20, 40, [NAVY, TURQ, BLUE][i % 3]); bar(cx - 60, cy + 46, 120, 14, NAVY, .7); c.globalAlpha = 1; } }
+  c.restore();
+  // the cart and its counter
+  const cs = pop(t, WB.shop + .3, 1e9, .6); if (cs > .01) { card(x + 300, y - 330, 150 * cs, 150 * cs, 44 * cs, NAVY, .3); glyph(c, 'cart', x + 300, y - 330, 46 * cs, PN); const n = t < WB.sell ? 0 : Math.min(9, 1 + Math.floor((t - WB.sell) / .5)); if (n) { const b = 1 + .25 * Math.exp(-((t - WB.sell) % .5) * 8); dot(x + 360, y - 390, 34 * b, TURQ); counter(x + 360, y - 388, String(n), 34, NAVY); } }
+  // a phone beside it: the same site on mobile
+  const ps = spring(t, WB.mob - .2, .7); if (ps > .01) { const px = 540 + 330, py = 1060; card(px, py, 220 * ps, 420 * ps, 40 * ps, '#ffffff', .3); c.save(); c.translate(px, py); c.scale(ps, ps); c.fillStyle = NAVY; rr(c, -90, -170, 180, 120, 18); c.fill(); for (let i = 0; i < 3; i++) { c.fillStyle = '#eef2f9'; rr(c, -90, -30 + i * 64, 180, 52, 14); c.fill(); } c.restore(); }
+}, { type: 'wipe', at: [540, 1220] });
+// 6. photo & video (white): a camera flashes, photos fan out; the frame becomes a product shot, an ad video, a vertical reel; then the production line
+const PV = { ph: Q('fotókat'), vid: Q('videókat'), prod: Q('termékfotózástól'), ad: Q('reklámvideóktól'), reel: Q('Reels-videókon'), pro: Q('professzionális', 4), full: Q('teljes', 2) };
+scene(Q('Professzionális', 0) - .35, t => {
+  c.fillStyle = '#ffffff'; c.fillRect(0, 0, 1080, 1920); { const g = c.createRadialGradient(540, 900, 100, 540, 960, 1200); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,17,63,.07)'); c.fillStyle = g; c.fillRect(0, 0, 1080, 1920); }
+  const out1 = eIn(seg(t, PV.prod - .6, PV.prod - .2));
+  const cs = spring(t, PV.ph - .9, .8) * (1 - out1); if (cs > .01) { card(540, 980, 330 * cs, 330 * cs, 84 * cs, NAVY, .3); glyph(c, 'camera', 540, 985, 120 * cs, PN); }
+  const fl = Math.exp(-Math.pow((t - PV.ph) / .09, 2)) + Math.exp(-Math.pow((t - PV.pro) / .09, 2)); if (fl > .01) { c.save(); c.globalAlpha = fl * .8; c.fillStyle = '#ffffff'; c.fillRect(0, 0, 1080, 1920); c.restore(); }
+  // photos and a video card fan out above the camera
+  [[-1, PV.ph + .1, 'img'], [0, PV.vid, 'vid'], [1, PV.ph + .35, 'img']].forEach(([s, a, k], i) => { const u = eOut(seg(t, a, a + .8)), sc = spring(t, a, .6) * (1 - out1); if (sc < .01) return; const x = 540 + s * 290 * u, y = 980 - 470 * u;
+    c.save(); c.translate(x, y); c.rotate(s * .12 * u); if (k === 'img') imgCard(0, 0, 260, 220, 28, sc); else { card(0, 0, 260 * sc, 220 * sc, 28 * sc, NAVY, .25); glyph(c, 'play', 0, 0, 0, PN); c.fillStyle = TURQ; c.beginPath(); c.moveTo(-26 * sc, -36 * sc); c.lineTo(40 * sc, 0); c.lineTo(-26 * sc, 36 * sc); c.closePath(); c.fill(); } c.restore(); });
+  // the frame: product shot → ad video (16:9) → reel (9:16)
+  const f0 = spring(t, PV.prod - .2, .7); if (f0 < .01) return;
+  const toAd = eInOut(seg(t, PV.ad - .1, PV.ad + .5)), toReel = eInOut(seg(t, PV.reel - .1, PV.reel + .5)), out2 = eIn(seg(t, PV.full - .5, PV.full - .1));
+  const fw = lerp(lerp(560, 760, toAd), 400, toReel) * f0 * (1 - out2), fh = lerp(lerp(560, 430, toAd), 700, toReel) * f0 * (1 - out2), fx = 540, fy = 930;
+  if (fw > 1) { card(fx, fy, fw, fh, 40, toAd > .5 ? NAVY : '#eef2f9', .25);
+    if (toAd < .5) { const k = 1 - toAd * 2; dot(fx, fy + 120, 150 * k, '#dfe5f1'); c.save(); c.globalAlpha = k; c.fillStyle = NAVY; rr(c, fx - 55, fy - 110, 110, 220, 30); c.fill(); c.fillStyle = TURQ; rr(c, fx - 30, fy - 150, 60, 50, 12); c.fill(); c.restore();
+      const br = 1 - toAd; c.save(); c.globalAlpha = br; c.strokeStyle = TURQ; c.lineWidth = 10; c.lineCap = 'round'; const bx = fw / 2 - 40, by = fh / 2 - 40, L = 60; [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy]) => { c.beginPath(); c.moveTo(fx + sx * bx, fy + sy * (by - L)); c.lineTo(fx + sx * bx, fy + sy * by); c.lineTo(fx + sx * (bx - L), fy + sy * by); c.stroke(); }); c.restore(); }
+    else { const k = (toAd - .5) * 2; c.save(); c.globalAlpha = k; c.fillStyle = TURQ; c.beginPath(); c.moveTo(fx - 40, fy - 56); c.lineTo(fx + 60, fy); c.lineTo(fx - 40, fy + 56); c.closePath(); c.fill(); bar(fx - fw / 2 + 50, fy + fh / 2 - 50, (fw - 100), 10, 'rgba(255,255,255,.25)'); bar(fx - fw / 2 + 50, fy + fh / 2 - 50, (fw - 100) * ((t * .2) % 1), 10, TURQ); c.restore();
+      if (toReel > .3) for (let i = 0; i < 4; i++) { const u = ((t - PV.reel) * .45 + i / 4) % 1; glyph(c, 'heart', fx + fw / 2 - 60 + 20 * Math.sin(u * 6 + i), fy + fh / 2 - 90 - u * 380, 28 * (1 - u * .4), PW, 1, (1 - u) * (toReel - .3)); } } }
+  // the whole production: idea → shoot → edit → publish, a line that runs through them
+  const pp = ['bulb', 'camera', 'play', 'heart'], pa = PV.full - .1; if (t > pa) { const u = seg(t, pa, pa + 1.6); pathDraw([[540 - 330, 960], [540 + 330, 960]], NAVY, 6, u, .25);
+    pp.forEach((g, i) => { const s = pop(t, pa + i * .25, 1e9, .55); const x = 540 + ROW(4, 220, i); card(x, 960, 150 * s, 150 * s, 42 * s, i === 3 ? TURQ : NAVY, .25); glyph(c, g, x, 960, 46 * s, i === 3 ? { fg: NAVY, acc: '#ffffff', bg: TURQ } : PN); }); }
+}, { type: 'page', rect: t => [540, 960, 1400, 2400, 0] });
+// 7. social media management (blue): one phone; plan → publish; the calendar fills, posts fly in, people react, followers grow
+const SM = { plan: Q('tervezéstől'), pub: Q('publikálásig'), idea: Q('Kitaláljuk'), cal: Q('tartalomnaptárat'), make: Q('fotókat', 1), txt: Q('megírjuk'), post: Q('publikáljuk'), page: Q('oldalakat'), fol: Q('követőkkel'), grow: Q('növeljük') };
+scene(Q('A', 4) > 0 ? Q('közösségi', 1) - .55 : 0, t => {
+  bgRadial(BLUE, BLUE2); drift(t, 'rgba(46,211,198,.10)', 1);
+  const ps = spring(t, Q('közösségi', 1) - .3, .8); if (ps < .01) return; const px = 540, py = 980, pw = 420 * ps, ph = 820 * ps;
+  card(px, py, pw, ph, 64 * ps, '#ffffff', .32); c.save(); c.translate(px, py); c.scale(ps, ps);
+  const view = t < SM.cal - .1 ? 0 : t < SM.post - .1 ? 1 : 2;
+  if (view === 0) { const k = eOut(seg(t, SM.plan - .2, SM.pub + .6)); bar(-150, -40, 300, 16, '#eef2f9'); bar(-150, -40, 300 * k, 16, TURQ); glyph(c, 'calendar', -150, -120, 44, PW); glyph(c, 'heart', 150, -120, 44 * eOut(seg(t, SM.pub, SM.pub + .4)), PW); }
+  if (view === 1) { const k = seg(t, SM.cal, SM.cal + 2.2); for (let i = 0; i < 20; i++) { const x = -150 + (i % 4) * 100, y = -260 + Math.floor(i / 4) * 100; c.fillStyle = '#eef2f9'; rr(c, x - 40, y - 40, 80, 80, 16); c.fill(); if (i < k * 20) { const g = eOut(clamp(k * 20 - i)); c.fillStyle = [NAVY, TURQ, BLUE][i % 3]; c.globalAlpha = g; rr(c, x - 40 * g, y - 40 * g, 80 * g, 80 * g, 16); c.fill(); c.globalAlpha = 1; } }
+    const tx = seg(t, SM.txt, SM.txt + 1.0); if (tx > 0) { c.fillStyle = '#ffffff'; c.save(); shadow(30, 12, .2); rr(c, -170, 240, 340, 110, 22); c.fill(); c.restore(); bar(-140, 266, 270 * tx, 14, NAVY); bar(-140, 296, 200 * clamp(tx * 1.5 - .5), 14, '#c9d1e2'); } }
+  if (view === 2) { const k = seg(t, SM.post, SM.post + 1.6); for (let i = 0; i < 5; i++) { dot(-150 + i * 75, -310, 30, i < k * 6 ? TURQ : '#eef2f9'); ring(-150 + i * 75, -310, 36, TURQ, 4, i < k * 6 ? 1 : 0); }
+    for (let i = 0; i < 9; i++) { const x = -125 + (i % 3) * 125, y = -180 + Math.floor(i / 3) * 125, g = eOut(clamp(k * 9 - i)); c.fillStyle = '#eef2f9'; rr(c, x - 55, y - 55, 110, 110, 14); c.fill(); c.fillStyle = [NAVY, TURQ, BLUE][i % 3]; c.globalAlpha = g; rr(c, x - 55, y - 55, 110, 110, 14); c.fill(); c.globalAlpha = 1; }
+    const fk = eInOut(seg(t, SM.grow, SM.grow + 1.8)), n = Math.round(lerp(1240, 12400, fk)); counter(0, 250, n.toLocaleString('hu-HU'), 52, NAVY); pathDraw([[-140, 340], [-60, 320], [20, 300], [80, 270], [140, 220]], TURQ, 10, fk); }
+  c.restore();
+  // ideas, photos / videos / graphics around the phone (they fly into it when the posts go out)
+  const fly = eIn(seg(t, SM.post - .2, SM.post + .4));
+  glyph(c, 'bulb', px - 330, py - 420, 70 * pop(t, SM.idea - .1, SM.cal + .2, .55), PB);
+  [['camera', -1], ['play', 0], ['palette', 1]].forEach(([g, s], i) => { const a = SM.make + i * .7, k = pop(t, a, 1e9, .55) * (1 - fly); if (k < .01) return; const x = lerp(px + 340, px, fly), y = lerp(py - 220 + i * 220, py, fly); card(x, y, 150 * k, 150 * k, 42 * k, '#ffffff', .25); glyph(c, g, x, y, 46 * k, PW); });
+  // community: hearts and chat dots rise beside the phone
+  if (t > SM.fol - .3) for (let i = 0; i < 6; i++) { const u = ((t - SM.fol) * .4 + i / 6) % 1, side = i % 2 ? 1 : -1; glyph(c, i % 2 ? 'heart' : 'personA', px + side * (300 + 30 * Math.sin(u * 5 + i)), py + 300 - u * 700, 34, { fg: WHITE, acc: TURQ, bg: BLUE }, 1, Math.sin(u * Math.PI)); }
+}, { type: 'wipe', at: [540, 960] });
+// 8. ads (white): a megaphone; five platform chips; budget dial; the best creatives are picked; one ad reshapes for each platform; reach ripples through a crowd
+const AD = { meta: Q('Meta'), ig: Q('Instagram'), fb: Q('Facebook'), tt: Q('TikTok'), yt: Q('YouTube'), bud: Q('reklámköltségkeretet'), str: Q('stratégiát'), pick: Q('leghatékonyabb'), fit: Q('platformokhoz'), aw: Q('ismertségének'), keep: Q('kapcsolattartásban') };
+const PLAT = [['meta', '#2f6fe4', AD.meta], ['ig', '#d6407a', AD.ig], ['fb', '#1f5fd0', AD.fb], ['tt', '#111318', AD.tt], ['yt', '#e2283a', AD.yt]];
+function platGlyph(k, x, y, s) { c.save(); c.translate(x, y); c.scale(s, s); c.strokeStyle = '#ffffff'; c.fillStyle = '#ffffff'; c.lineWidth = 10; c.lineCap = 'round';
+  if (k === 'meta') { c.beginPath(); for (let i = 0; i <= 60; i++) { const a = i / 60 * Math.PI * 2, x2 = 34 * Math.sin(a), y2 = 18 * Math.sin(a) * Math.cos(a); i ? c.lineTo(x2, y2) : c.moveTo(x2, y2); } c.stroke(); }
+  if (k === 'ig') { rr(c, -30, -30, 60, 60, 18); c.stroke(); c.beginPath(); c.arc(0, 0, 13, 0, 7); c.stroke(); dot(19, -19, 5, '#ffffff'); }
+  if (k === 'fb') { c.font = '900 72px MBlack'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('f', 2, 6); }
+  if (k === 'tt') { c.beginPath(); c.moveTo(6, -32); c.lineTo(6, 16); c.stroke(); c.beginPath(); c.arc(-8, 18, 14, 0, 7); c.fill(); c.beginPath(); c.moveTo(6, -32); c.quadraticCurveTo(14, -16, 30, -14); c.stroke(); }
+  if (k === 'yt') { c.beginPath(); c.moveTo(-14, -18); c.lineTo(20, 0); c.lineTo(-14, 18); c.closePath(); c.fill(); }
+  c.restore(); }
+scene(Q('Reklámkampányokat') - .35, t => {
+  c.fillStyle = '#ffffff'; c.fillRect(0, 0, 1080, 1920); { const g = c.createRadialGradient(540, 900, 100, 540, 960, 1200); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,17,63,.07)'); c.fillStyle = g; c.fillRect(0, 0, 1080, 1920); }
+  const ms = spring(t, Q('Reklámkampányokat') - .1, .8), shrink = eInOut(seg(t, AD.bud - .5, AD.bud)), my = lerp(960, 560, shrink), msz = lerp(330, 200, shrink), out = eIn(seg(t, AD.aw - .7, AD.aw - .3));
+  card(540, my, msz * ms * (1 - out), msz * ms * (1 - out), msz * .26, NAVY, .28); glyph(c, 'megaphone', 540, my, msz * .34 * ms * (1 - out), PN);
+  PLAT.forEach(([k, col, a], i) => { const s = pop(t, a - .05, AD.bud - .3, .55), ang = Math.PI + (i + .5) / 5 * Math.PI, R = 360; const x = 540 + Math.cos(ang) * R * 1.02, y = 960 + Math.sin(ang) * R * -1 * -1 + 60; card(x, y + 380, 130 * s, 130 * s, 36 * s, col, .25); platGlyph(k, x, y + 380, s); });
+  // budget dial + strategy target
+  const bs = pop(t, AD.bud - .1, AD.pick - .3, .6); if (bs > .01) { card(380, 1060, 260 * bs, 260 * bs, 60 * bs, '#ffffff', .22); c.save(); c.translate(380, 1080); c.scale(bs, bs); c.lineWidth = 22; c.lineCap = 'round'; c.strokeStyle = '#eef2f9'; c.beginPath(); c.arc(0, 0, 80, Math.PI, 0); c.stroke(); c.strokeStyle = TURQ; c.beginPath(); c.arc(0, 0, 80, Math.PI, Math.PI + Math.PI * .7 * eOut(seg(t, AD.bud + .2, AD.bud + 1.3))); c.stroke(); c.restore(); }
+  const ts = pop(t, AD.str - .1, AD.pick - .3, .6); if (ts > .01) { card(700, 1060, 260 * ts, 260 * ts, 60 * ts, '#ffffff', .22); glyph(c, 'target', 700, 1060, 80 * ts, PW); }
+  // creatives: six cards, two are picked (they lift, turn turquoise-framed, get a check); then one becomes three formats
+  const fit = eInOut(seg(t, AD.fit - .2, AD.fit + .6));
+  for (let i = 0; i < 6; i++) { const a = AD.pick - .3 + i * .08, s = pop(t, a, AD.aw - .3, .55); if (s < .01) continue; const best = i === 1 || i === 4, lift = best ? eOut(seg(t, AD.pick + .6, AD.pick + 1.1)) : 0, dim = best ? 1 : 1 - .6 * eOut(seg(t, AD.pick + .6, AD.pick + 1.1));
+    const x = 540 + ROW(3, 220, i % 3), y = 1050 + Math.floor(i / 3) * 250 - 30 * lift; const fx = best ? 0 : 1; const gone = (1 - fit * fx);
+    c.save(); c.globalAlpha = dim * gone; imgCard(x, y, 190, 210, 24, s * (1 + .08 * lift) * (best ? 1 : gone)); c.restore(); if (best && lift > .01 && fit < .3) { dot(x + 80, y - 90, 26 * lift, TURQ); pathDraw([[x + 68, y - 90], [x + 77, y - 81], [x + 93, y - 99]], '#ffffff', 6, lift); } }
+  // formats: square, story, landscape
+  if (fit > .01) [[300, 300, 'feed'], [220, 390, 'story'], [380, 214, 'wide']].forEach(([w, h], i) => { const s = pop(t, AD.fit + i * .12, AD.aw - .3, .55); imgCard(540 + ROW(3, 300, i), 1120, w * .85, h * .85, 24, s); });
+  // reach: a brand dot sends rings over a crowd; people light up as a ring passes; small hearts rise (staying in touch)
+  if (t > AD.aw - .5) { const k = seg(t, AD.aw - .5, AD.aw + .2); dot(540, 960, 60 * eOut(k), NAVY); glyph(c, 'heart', 540, 960, 26 * eOut(k), { fg: NAVY, acc: TURQ });
+    for (let n = 0; n < 3; n++) { const u = ((t - AD.aw) / 2 + n / 3) % 1; if (t > AD.aw) ring(540, 960, 80 + u * 520, TURQ, 6, (1 - u) * .6); }
+    for (let i = 0; i < 24; i++) { const a = i * 2.399, R = 200 + (i % 6) * 70, x = 540 + Math.cos(a) * R, y = 960 + Math.sin(a) * R * 1.25, d = Math.hypot(x - 540, y - 960), lit = t > AD.aw + d / 260; glyph(c, lit ? 'personA' : 'person', x, y, 34 * eOut(seg(t, AD.aw - .4 + i * .02, AD.aw + i * .02)), { fg: '#c9d1e2', acc: TURQ }); }
+    if (t > AD.keep) for (let i = 0; i < 5; i++) { const u = ((t - AD.keep) * .5 + i / 5) % 1; glyph(c, 'heart', 540 + ROW(5, 150, i), 1500 - u * 380, 30, PW, 1, Math.sin(u * Math.PI)); } }
+}, { type: 'page', rect: t => [540, 980, 420, 820, 64] });
+// 9. TikTok & YouTube (blue): a phone scrolling short videos; young people light up; new leads count; the phone turns into a TV-like screen; the ad meets the viewer again and again
+const TY = { tt: Q('TikTok', 1), young: Q('fiatalabb'), show: Q('bemutathatjuk'), lead: Q('érdeklődőket'), yt: Q('YouTube', 1), tv: Q('televíziós'), again: Q('többször') };
+scene(TY.tt - .35, t => {
+  bgRadial(BLUE, BLUE2); drift(t, 'rgba(46,211,198,.10)', 1);
+  const ps = spring(t, TY.tt - .1, .8), rot = eInOut(seg(t, TY.yt - .2, TY.yt + .6)); if (ps < .01) return;
+  const w = lerp(400, 860, rot) * ps, h = lerp(780, 500, rot) * ps, x = 540, y = lerp(960, 900, rot);
+  card(x, y, w, h, lerp(60, 40, rot), rot > .5 ? NAVY : '#111318', .32); c.save(); c.beginPath(); rr(c, x - w / 2 + 14, y - h / 2 + 14, w - 28, h - 28, 40); c.clip();
+  if (rot < .5) { const off = ((t - TY.tt) * .55) % 1; for (let k = -1; k < 2; k++) { const yy = y - h / 2 + (k + 1 - off) * (h - 28); c.fillStyle = [NAVY, BLUE, '#0b2f7a'][(k + 3 + Math.floor((t - TY.tt) * .55)) % 3]; c.fillRect(x - w / 2, yy, w, h - 30); dot(x, yy + (h - 28) / 2, 70, TURQ); } glyph(c, 'heart', x + w / 2 - 60, y + 60, 26, PW); }
+  else { c.fillStyle = TURQ; c.beginPath(); c.moveTo(x - 40, y - 60); c.lineTo(x + 66, y); c.lineTo(x - 40, y + 60); c.closePath(); c.fill(); bar(x - w / 2 + 50, y + h / 2 - 50, w - 100, 10, 'rgba(255,255,255,.25)'); bar(x - w / 2 + 50, y + h / 2 - 50, (w - 100) * ((t * .12) % 1), 10, '#e2283a'); }
+  c.restore();
+  // young audience lights up
+  for (let i = 0; i < 6; i++) { const s = pop(t, TY.young + i * .08, TY.yt - .3, .55), x2 = 540 + ROW(6, 150, i), y2 = 1560 + (i % 2) * 40; glyph(c, 'personA', x2, y2, 52 * s, { fg: WHITE, acc: TURQ }); }
+  const ls = pop(t, TY.lead - .1, TY.yt - .3, .6); if (ls > .01) { card(540 + 300, 440, 220 * ls, 120 * ls, 40 * ls, TURQ, .25); counter(540 + 300, 444, '+' + Math.max(0, Math.floor((t - TY.lead) * 9)), 50 * ls, NAVY); }
+  // again and again: the same ad shows up around one viewer
+  if (t > TY.again - .3) { glyph(c, 'person', 540, 1500, 70 * pop(t, TY.again - .3, 1e9, .5), { fg: WHITE }); for (let i = 0; i < 4; i++) { const s = pop(t, TY.again + i * .22, 1e9, .5), a = -Math.PI / 2 + (i - 1.5) * .55, R = 250; card(540 + Math.cos(a) * R, 1500 + Math.sin(a) * R + 30, 150 * s, 90 * s, 18 * s, NAVY, .25); dot(540 + Math.cos(a) * R, 1500 + Math.sin(a) * R + 30, 16 * s, TURQ); } }
+}, { type: 'wipe', at: [540, 960] });
+// 10. managing, optimising weekly, monitoring; monthly reports (white): a dashboard; weeks tick; an eye watches; it folds into a report that rises
+const MG = { run: Q('reklámkampányok', 1), wk: Q('heti'), mon: Q('felügyeletét'), rep: Q('riportokat'), res: Q('eredményeket'), imp: Q('javítsuk') };
+scene(Q('fizetett') - .5, t => {
+  c.fillStyle = '#ffffff'; c.fillRect(0, 0, 1080, 1920); { const g = c.createRadialGradient(540, 900, 100, 540, 960, 1200); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,17,63,.07)'); c.fillStyle = g; c.fillRect(0, 0, 1080, 1920); }
+  const ds = spring(t, MG.run - .5, .8), fold = eInOut(seg(t, MG.rep - .3, MG.rep + .5)), w = lerp(820, 560, fold) * ds, h = lerp(620, 760, fold) * ds, x = 540, y = 930; if (ds < .01) return;
+  card(x, y, w, h, 48, fold > .5 ? '#ffffff' : NAVY, .3); c.save(); c.translate(x, y); c.scale(ds, ds);
+  if (fold < .5) { const a = 1 - fold * 2; c.globalAlpha = a;
+    for (let i = 0; i < 4; i++) { const on = t > MG.wk + i * .35; c.fillStyle = on ? TURQ : 'rgba(255,255,255,.12)'; rr(c, -360 + i * 185, -270, 160, 70, 20); c.fill(); dot(-280 + i * 185, -235, 12, on ? NAVY : 'rgba(255,255,255,.3)'); }
+    for (let i = 0; i < 4; i++) { const v = .35 + .5 * ((Math.sin(t * 1.4 + i * 2) + 1) / 2) * eOut(seg(t, MG.wk, MG.wk + 1)); bar(-360, -140 + i * 72, 340, 18, 'rgba(255,255,255,.14)'); bar(-360, -140 + i * 72, 340 * v, 18, TURQ); }
+    pathDraw([[40, 180], [120, 130], [200, 150], [280, 60], [360, -40]], TURQ, 10, eOut(seg(t, MG.wk + .4, MG.mon + 1))); c.globalAlpha = 1; }
+  else { const a = (fold - .5) * 2, g = eOut(seg(t, MG.res - .3, MG.res + .9)); c.globalAlpha = a; bar(-210, -310, 220, 26, NAVY); bar(-210, -270, 140, 16, '#c9d1e2');
+    [.3, .45, .4, .62, .75, 1].forEach((v, i) => { const bh = 300 * v * g; c.fillStyle = i === 5 ? TURQ : NAVY; rr(c, -210 + i * 74, 120 - bh, 52, bh, 12); c.fill(); });
+    for (let i = 0; i < 3; i++) bar(-210, 170 + i * 40, 420 - i * 90, 14, '#e3e8f2'); const up = eOut(seg(t, MG.imp, MG.imp + .8)); if (up > 0) { c.globalAlpha = a * up; counter(150, -280, '+38%', 52, TURQ); } c.globalAlpha = 1; }
+  c.restore();
+  const es = pop(t, MG.mon - .1, MG.rep - .3, .55); if (es > .01) { card(540, 470, 180 * es, 180 * es, 52 * es, TURQ, .25); c.save(); c.translate(540, 470); c.scale(es, es); c.fillStyle = NAVY; c.beginPath(); c.ellipse(0, 0, 54, 32, 0, 0, 7); c.fill(); dot(0, 0, 20 + 4 * Math.sin(t * 3), TURQ); dot(0, 0, 9, NAVY); c.restore(); }
+}, { type: 'page', rect: t => [540, 900, 860, 500, 40] });
+// 11. the partnership (blue): models, three ways; find weak businesses; introduce them; content days; you, the client and 23 Team as one team
+const PT = { mod: Q('Profi'), three: Q('három'), first: Q('Először'), weak: Q('gyenge'), pro: Q('profi', 1), second: Q('Másodszor'), intro: Q('23', 1), third: Q('Harmadszor'), mgmt: Q('modelljeinek'), team: Q('Te'), you: Q('hozod'), t23: Q('23', 3), together: Q('közös', 1), grow: Q('fejlődni') };
+function node(x, y, s, kind, hl) { if (s < .01) return; const R = 118 * s * (1 + .12 * hl); card(x, y, R * 2, R * 2, R, kind === 't23' ? '#ffffff' : kind === 'you' ? TURQ : '#ffffff', .3);
+  if (kind === 't23') { const lw = R * 1.15, lh = lw * LOGO.height / LOGO.width; c.drawImage(LOGO_N, x - lw / 2, y - lh / 2, lw, lh); } else glyph(c, kind === 'you' ? 'person' : 'shop', x, y + (kind === 'you' ? 4 : 6), R * .48, kind === 'you' ? { fg: NAVY } : PW); }
+scene(PT.mod - .45, t => {
+  bgRadial(BLUE, BLUE2); drift(t, 'rgba(46,211,198,.10)', 1);
+  // a model in a soft spotlight; three numbered chips
+  const out0 = eIn(seg(t, PT.first - .6, PT.first - .2)), ms = spring(t, PT.mod - .2, .8) * (1 - out0);
+  if (ms > .01) { c.save(); c.globalAlpha = .18 * ms; const g = c.createLinearGradient(540, 420, 540, 1300); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(255,255,255,1)'); c.fillStyle = g; c.beginPath(); c.moveTo(470, 380); c.lineTo(610, 380); c.lineTo(760, 1260); c.lineTo(320, 1260); c.closePath(); c.fill(); c.restore();
+    c.save(); c.globalAlpha = .25 * ms; c.fillStyle = '#000'; c.beginPath(); c.ellipse(540, 1250, 200 * ms, 34 * ms, 0, 0, 7); c.fill(); c.restore(); glyph(c, 'personA', 540, 1010, 260 * ms, { fg: WHITE, acc: TURQ }); }
+  [1, 2, 3].forEach((n, i) => { const s = pop(t, PT.three + i * .14, PT.first - .2, .55); if (s < .01) return; const x = 540 + ROW(3, 190, i); card(x, 1460, 140 * s, 140 * s, 70 * s, i ? '#ffffff' : TURQ, .25); counter(x, 1464, String(n), 64 * s, NAVY); });
+  // 1: a magnifier glides over a block of shops; the weak ones (grey awnings) are found
+  const b1 = spring(t, PT.first - .3, .7) * (1 - eIn(seg(t, PT.second - .6, PT.second - .2)));
+  if (b1 > .01) { for (let i = 0; i < 9; i++) { const x = 540 + ROW(3, 260, i % 3), y = 820 + Math.floor(i / 3) * 260, weak = [1, 5, 6].includes(i), found = weak && t > PT.weak; card(x, y, 190 * b1, 190 * b1, 52 * b1, '#ffffff', .22); glyph(c, 'shop', x, y + 6, 66 * b1, { fg: NAVY, acc: weak ? '#c9d1e2' : TURQ, bg: '#ffffff' }); if (found) ring(x, y, 130, TURQ, 8, eOut(seg(t, PT.weak, PT.weak + .5)) * b1); }
+    const u = seg(t, PT.first, PT.weak + .3), mx = 540 + 260 * Math.sin(u * Math.PI * 2.2), my = 820 + 260 * (1 - Math.cos(u * Math.PI)) ; if (t < PT.weak + .3) { ring(mx, my, 70, '#ffffff', 16, b1); pathDraw([[mx + 50, my + 50], [mx + 110, my + 110]], '#ffffff', 22, 1, b1); } }
+  // 2: one business is linked to 23 Team
+  const b2 = spring(t, PT.second - .2, .7) * (1 - eIn(seg(t, PT.third - .6, PT.third - .2)));
+  if (b2 > .01) { node(540 - 230, 960, b2, 'shop', 0); node(540 + 230, 960, b2 * pop(t, PT.intro - .2, 1e9, .6), 't23', 0); const lk = eInOut(seg(t, PT.intro, PT.intro + .8)); pathDraw([[540 - 100, 960], [540 + 100, 960]], TURQ, 12, lk, b2); if (lk > .9) dot(540, 960, 26 * eOut(seg(t, PT.intro + .7, PT.intro + 1.1)) * b2, TURQ); }
+  // 3: content day: a camera, a softbox, the model; a small team managed with a clipboard
+  const b3 = spring(t, PT.third - .2, .7) * (1 - eIn(seg(t, PT.team - .6, PT.team - .2)));
+  if (b3 > .01) { glyph(c, 'personA', 540, 980, 200 * b3, { fg: WHITE, acc: TURQ }); card(540 - 300, 820, 170 * b3, 170 * b3, 46 * b3, NAVY, .25); glyph(c, 'camera', 540 - 300, 820, 58 * b3, PN); c.save(); c.globalAlpha = b3; c.fillStyle = '#ffffff'; rr(c, 540 + 230, 700, 150, 190, 22); c.fill(); bar(540 + 300, 890, 10, 300, 'rgba(255,255,255,.6)'); c.restore();
+    const fl = Math.exp(-Math.pow(((t - PT.third - .9) % 1.2) / .07, 2)); if (fl > .02) { c.save(); c.globalAlpha = fl * .5 * b3; c.fillStyle = '#ffffff'; c.fillRect(0, 0, 1080, 1920); c.restore(); }
+    for (let i = 0; i < 3; i++) glyph(c, 'person', 540 + ROW(3, 140, i), 1420, 50 * pop(t, PT.mgmt + i * .1, 1e9, .5) * b3, { fg: WHITE }); }
+  // you, the client, 23 Team: three nodes on a slowly turning triangle, joined by turquoise lines; each one's part lights up
+  const b4 = spring(t, PT.team - .2, .8); if (b4 > .01) { const spin = t > PT.together ? (t - PT.together) * .35 : 0, R = 320; const P = [0, 1, 2].map(i => { const a = -Math.PI / 2 + i * 2.094 + spin; return [540 + Math.cos(a) * R, 1000 + Math.sin(a) * R]; });
+    [[0, 1], [1, 2], [2, 0]].forEach(([a, b], i) => pathDraw([P[a], P[b]], TURQ, 10, eInOut(seg(t, Q('ügyfél', 0) + i * .2, Q('ügyfél', 0) + .6 + i * .2)), b4));
+    const hYou = eInOut(seg(t, PT.you - .2, PT.you + .3)) * (1 - eInOut(seg(t, PT.t23 - .5, PT.t23))), hT = eInOut(seg(t, PT.t23 - .2, PT.t23 + .3)) * (1 - eInOut(seg(t, PT.together - .4, PT.together)));
+    node(...P[0], b4, 'you', hYou); node(...P[1], b4 * pop(t, Q('ügyfél', 0) - .1, 1e9, .6), 'shop', 0); node(...P[2], b4 * pop(t, PT.t23 - 11.5 > 0 ? Q('23', 2) - .1 : Q('23', 2), 1e9, .6), 't23', hT);
+    const g = eOut(seg(t, PT.grow - .3, PT.grow + .7)); if (g > 0) { card(540, 1000, 170 * g, 170 * g, 48 * g, TURQ, .25); glyph(c, 'chart', 540, 1000, 56 * g, { fg: NAVY, acc: '#ffffff', bg: TURQ }); } }
+}, { type: 'wipe', at: [540, 930] });
+// 12. your commission (white): a big 20 %; months tick by and a coin drops into the stack each month
+const CM = { pct: Q('20%-át'), each: Q('hónapban'), client: Q('ajánlott') };
+scene(Q('Minden', 2) - .35, t => {
+  c.fillStyle = '#ffffff'; c.fillRect(0, 0, 1080, 1920); { const g = c.createRadialGradient(540, 900, 100, 540, 960, 1200); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,17,63,.07)'); c.fillStyle = g; c.fillRect(0, 0, 1080, 1920); }
+  const cs = spring(t, CM.client - .3, .7) * (1 - eInOut(seg(t, CM.pct - .5, CM.pct - .1))); if (cs > .01) { card(540, 960, 300 * cs, 300 * cs, 80 * cs, NAVY, .28); glyph(c, 'shop', 540, 965, 110 * cs, PN); }
+  const ps = spring(t, CM.pct - .2, .8); if (ps > .01) { c.save(); c.translate(540, 820); c.scale(ps, ps); counter(0, 0, '20%', 260, NAVY); c.restore(); }
+  for (let i = 0; i < 6; i++) { const a = CM.each - .1 + i * .4, u = eOut(seg(t, a, a + .45)); if (u <= 0) continue; const y = lerp(1100, 1420 - i * 34, u); c.save(); shadow(20, 8, .2); c.fillStyle = TURQ; c.beginPath(); c.ellipse(540, y, 120, 34, 0, 0, 7); c.fill(); c.restore(); c.fillStyle = '#1fb6aa'; c.beginPath(); c.ellipse(540, y + 8, 120, 30, 0, 0, Math.PI); c.fill(); }
+  const ms = ['JAN', 'FEB', 'MÁR', 'ÁPR', 'MÁJ', 'JÚN'], k = Math.min(5, Math.max(0, Math.floor((t - CM.each + .1) / .4))); if (t > CM.each - .2) { const s = pop(t, CM.each - .2, 1e9, .5); card(540, 1660, 220 * s, 110 * s, 30 * s, NAVY, .25); c.save(); c.globalAlpha = s; counter(540, 1664, ms[k], 44, '#ffffff'); c.restore(); }
+}, { type: 'page', rect: t => [540, 1000, 236, 236, 118] });
+// 13. closing (blue): the 23 badge; it holds
+scene(Q('23', 4) - .35, t => {
+  bgRadial(BLUE, BLUE2); drift(t, 'rgba(46,211,198,.10)', 1);
+  const s = spring(t, Q('23', 4) - .1, .9), R = 250 * s; if (R < 1) return; card(540, 900, R * 2, R * 2, R, '#ffffff', .3); const lw = R * 1.15, lh = lw * LOGO.height / LOGO.width; c.drawImage(LOGO_N, 540 - lw / 2, 900 - lh / 2, lw, lh);
+  for (let n = 0; n < 2; n++) { const u = ((t - Q('23', 4)) / 2.6 + n / 2) % 1; ring(540, 900, R + 20 + u * 260, WHITE, 3, (1 - u) * .3); }
+  const k = eOut(seg(t, Q('Minden', 3) - .1, Q('Minden', 3) + .8)); if (k > 0) { c.save(); c.globalAlpha = k; c.font = '700 44px Montserrat'; c.textAlign = 'center'; c.fillStyle = WHITE; c.fillText('Minden, amire egy vállalkozásnak', 540, 1300 + 20 * (1 - k)); c.fillText('szüksége van az online fejlődéshez.', 540, 1362 + 20 * (1 - k)); c.restore(); }
+}, { type: 'wipe', at: [540, 960] });
+
+// —— the compositor for sections 3–9: transitions are a page growing out of the previous hero, or a circle wipe ——
+function drawLater(t) {
+  let k = 0; while (k + 1 < LATER.length && t >= LATER[k + 1].t0) k++;
+  const s = LATER[k], n = LATER[k + 1]; s.draw(t);
+  if (n && t > n.t0 - .45) { const u = eInOut(seg(t, n.t0 - .45, n.t0 + .45)); c.save(); c.beginPath();
+    if (n.enter.type === 'page') { const [x, y, w, h, r] = n.enter.rect(t); rr(c, lerp(x - w / 2, -20, u), lerp(y - h / 2, -20, u), lerp(w, 1120, u), lerp(h, 1960, u), lerp(r, 0, u)); }
+    else { const [x, y] = n.enter.at; c.arc(x, y, u * 1500, 0, Math.PI * 2); }
+    c.clip(); n.draw(t); c.restore(); }
+}

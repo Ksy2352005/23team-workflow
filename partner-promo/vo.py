@@ -19,6 +19,7 @@ os.makedirs(os.path.join(HERE, 'refs', 'vo'), exist_ok=True)
 def tts(k, text, prev, nxt):
     p = os.path.join(HERE, 'refs', 'vo', f'p{k:02d}.json')
     if os.path.exists(p): return json.load(open(p))
+    text = text.replace('23 Team', 'Twenty-three Team')   # user 2026-12-01: "23 Team" is always said in English (the on-screen script is unchanged)
     body = json.dumps({'text': text, 'model_id': MODEL, 'language_code': 'hu',
                        'voice_settings': {'stability': .5, 'similarity_boost': .85}}).encode()
     req = urllib.request.Request(f'https://api.elevenlabs.io/v1/text-to-speech/{VOICE}/with-timestamps?output_format=mp3_44100_128', data=body, headers={'Content-Type': 'application/json'}, method='POST')
@@ -34,11 +35,11 @@ for k, (s, text) in enumerate(items):
     w, ws = '', None
     for c, a, b in zip(ch, st, en):
         if c.isspace():
-            if w: words.append([w, round(t + ws, 3), round(t + we, 3), s]); w = ''
+            if w: words.append(['23' if w.lower().startswith('twenty') else w, round(t + ws, 3), round(t + we, 3), s]); w = ''
             continue
         if not w: ws = a
         w += c; we = b
-    if w: words.append([w, round(t + ws, 3), round(t + we, 3), s])
+    if w: words.append(['23' if w.lower().startswith('twenty') else w, round(t + ws, 3), round(t + we, 3), s])
     out.append((t, x)); t += len(x) / SR + (.8 if k + 1 < len(items) and items[k + 1][0] != s else .35)
 N = int((t + .4) * SR); vo = np.zeros(N)
 for a, x in out: i = int(a * SR); vo[i:i + len(x)] += x[:N - i]
