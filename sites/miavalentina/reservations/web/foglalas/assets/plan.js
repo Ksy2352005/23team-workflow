@@ -13,8 +13,8 @@
   }
 
   // Chair positions (table-local coordinates, origin = table centre) from the capacity.
-  function chairLayout(t) {
-    var n = t.seats, w = t.w, h = t.h, out = [], gap = 17;
+  function chairLayout(t, chairGap) {
+    var n = t.seats, w = t.w, h = t.h, out = [], gap = chairGap || 17;
     if (t.shape === 'round') {
       var r = w / 2 + gap;
       for (var i = 0; i < n; i++) {
@@ -78,7 +78,7 @@
     var dr = v.door, mid = (dr.x1 + dr.x2) / 2, r = (dr.x2 - dr.x1) / 2;
     el('path', { d: 'M' + dr.x1 + ' ' + dr.y + ' L' + dr.x1 + ' ' + (dr.y + 58) + ' M' + dr.x2 + ' ' + dr.y + ' L' + dr.x2 + ' ' + (dr.y + 58), 'class': 'door' }, g);
     el('path', { d: 'M' + dr.x1 + ' ' + (dr.y + r) + ' A' + r + ' ' + r + ' 0 0 0 ' + mid + ' ' + dr.y + ' M' + dr.x2 + ' ' + (dr.y + r) + ' A' + r + ' ' + r + ' 0 0 1 ' + mid + ' ' + dr.y, 'class': 'door' }, g);
-    el('path', { d: 'M' + (mid - 14) + ' 62 L' + (mid + 14) + ' 62 L' + mid + ' 84 Z', 'class': 'label-arrow' }, g);
+    el('path', { d: 'M' + (mid - 14) + ' ' + (dr.y - 33) + ' L' + (mid + 14) + ' ' + (dr.y - 33) + ' L' + mid + ' ' + (dr.y - 11) + ' Z', 'class': 'label-arrow' }, g);
   }
 
   function drawBar(g, v, lang, portrait) {
@@ -105,7 +105,21 @@
    * render(container, venueData, {lang, onPick(id), seatsWord, tableWord, stateWords, portrait, big})
    * returns { update(statesById, selectedId), svg }
    */
+  // Taller version of the same plan (phones): vertical distances x k, tables x s (shapes not distorted).
+  function stretch(v, k, s) {
+    var c = JSON.parse(JSON.stringify(v));
+    if (c.walls) c.walls = c.walls.map(function (p) { return [p[0], Math.round(p[1] * k)]; });
+    if (c.door) c.door.y = Math.round(c.door.y * k);
+    if (c.room) c.room = [c.room[0], Math.round(c.room[1] * k), c.room[2], Math.round((c.room[1] + c.room[3]) * k) - Math.round(c.room[1] * k)];
+    (c.labels || []).forEach(function (l) { l.y = Math.round(l.y * k); });
+    (c.decor || []).forEach(function (d) { var cy = (d.y + d.h / 2) * k; d.h = Math.round(d.h * s); d.y = Math.round(cy - d.h / 2); });
+    c.tables.forEach(function (t) { t.y = Math.round(t.y * k); t.w = Math.round(t.w * s); t.h = Math.round(t.h * s); });
+    c.view = [c.view[0], c.view[1], c.view[2], Math.round(c.view[3] * k)];
+    return c;
+  }
+
   function render(container, v, opts) {
+    if (opts.tall) v = stretch(v, (v.view[2] / 0.8) / v.view[3], v.phoneTableScale || 1.2);
     var lang = opts.lang || 'hu', P = !!opts.portrait, big = opts.big ? 1.45 : 1;
     var vb = v.view;
     var svg = el('svg', { viewBox: vb.join(' '), 'class': 'plan-svg theme-' + v.theme + (P ? ' portrait' : ''), role: 'group', 'aria-label': opts.label || '' });
@@ -123,14 +137,14 @@
       var pad = 26;
       if (t.shape === 'round') el('circle', { r: t.w / 2 + pad + 12, 'class': 'hit' }, rg);
       else el('rect', { x: -t.w / 2 - pad, y: -t.h / 2 - pad, width: t.w + pad * 2, height: t.h + pad * 2, rx: 18, 'class': 'hit' }, rg);
-      chairLayout(t).forEach(function (c) {
+      chairLayout(t, opts.tall ? 11 : 17).forEach(function (c) {
         el('rect', { x: -15, y: -10, width: 30, height: 20, rx: 7, 'class': 'chair', transform: 'translate(' + c.x.toFixed(1) + ' ' + c.y.toFixed(1) + ') rotate(' + c.rot.toFixed(1) + ')' }, rg);
       });
       if (t.shape === 'round') el('circle', { r: t.w / 2, 'class': 'top' }, rg);
       else el('rect', { x: -t.w / 2, y: -t.h / 2, width: t.w, height: t.h, rx: 9, 'class': 'top' }, rg);
       var tg = el('g', { transform: P ? 'rotate(-90)' : null }, g);   // upright labels
       var small = Math.min(t.w, t.h);
-      var fs = Math.max(26, Math.min(44, small * 0.48)) * big;
+      var fs = Math.max(26, Math.min(opts.big ? 56 : 44, small * 0.48)) * big;
       var across = t.shape === 'round' ? small : (P ? t.h : t.w);   // table width as seen on screen
       fs = Math.min(fs, across * 0.88 / Math.max(1.2, (t.label || t.id).length * 0.62));
       var subFs = Math.max(15 * big, fs * 0.44);

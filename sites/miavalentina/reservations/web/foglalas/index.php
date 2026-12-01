@@ -4,7 +4,7 @@ require __DIR__ . '/../../foglalas-app/lib.php';
 header("Content-Security-Policy: default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; script-src 'self'; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'");
 $test = !empty(MV::$cfg['test_mode']);
 if ($test) header('X-Robots-Tag: noindex, nofollow');
-$v = '4';
+$v = '5';
 ?><!doctype html>
 <html lang="hu">
 <head>

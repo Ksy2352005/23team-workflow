@@ -6,7 +6,7 @@
     hu: {
       brandSub: 'Asztalfoglalás', test: 'TESZTVERZIÓ – a foglalások nem valódiak', manage: 'Foglalásom kezelése',
       steps: ['Helyszín', 'Részletek', 'Asztal', 'Adatok', 'Összegzés'], stepOf: 'Lépés {n}/{m}',
-      h1: 'Foglalj asztalt', chooseVenue: 'Hová szeretnél jönni?', venueMeta: '{n} asztal · max. {g} fő asztalonként',
+      h1: 'Foglalj asztalt', chooseVenue: 'Hová szeretnél jönni?', venueMeta: 'Maximális létszám: {g} fő',
       details: 'Mikor és hányan jöttök?', guests: 'Vendégek száma', persons: 'fő', date: 'Dátum', time: 'Időpont',
       bigGroup: 'Nagyobb társaság? Hívj minket: {p}', otherDate: 'Másik dátum', today: 'Ma', tomorrow: 'Holnap',
       noSlots: 'Erre a napra nincs szabad időpont. Válassz másik napot.', full: 'betelt', free: '{n} szabad',
@@ -36,7 +36,7 @@
     en: {
       brandSub: 'Table reservation', test: 'TEST VERSION – reservations are not real', manage: 'Manage my booking',
       steps: ['Venue', 'Details', 'Table', 'Your details', 'Summary'], stepOf: 'Step {n} of {m}',
-      h1: 'Book a table', chooseVenue: 'Where would you like to go?', venueMeta: '{n} tables · up to {g} guests per table',
+      h1: 'Book a table', chooseVenue: 'Where would you like to go?', venueMeta: 'Maximum guests: {g}',
       details: 'When, and how many of you?', guests: 'Guests', persons: 'guests', date: 'Date', time: 'Time',
       bigGroup: 'Bigger group? Call us: {p}', otherDate: 'Other date', today: 'Today', tomorrow: 'Tomorrow',
       noSlots: 'No free times on this day. Please pick another day.', full: 'full', free: '{n} free',
@@ -333,7 +333,7 @@
     plan = MVPlan.render($('#planscroll'), v, {
       lang: S.lang, seatsWord: t('persons'), tableWord: t('tableWord'), label: vname(S.venue),
       stateWords: { available: t('legendAv'), selected: t('legendSel'), booked: t('legendBk'), unsuitable: t('legendUn') },
-      onPick: pickTable, portrait: phone.matches, big: phone.matches
+      onPick: pickTable, tall: phone.matches, big: phone.matches
     });
     S.zoom = 1; applyZoom();
     if (S.states) syncPick();
@@ -403,6 +403,7 @@
     if (!svg) return;
     var cx = (box.scrollLeft + box.clientWidth / 2) / box.scrollWidth, cy = (box.scrollTop + box.clientHeight / 2) / box.scrollHeight;
     svg.style.width = (S.zoom * 100) + '%';
+    svg.style.maxHeight = phone.matches ? 'none' : '';
     box.classList.toggle('zoomed', S.zoom > 1);
     if (keepCentre) { box.scrollLeft = cx * box.scrollWidth - box.clientWidth / 2; box.scrollTop = cy * box.scrollHeight - box.clientHeight / 2; }
     $('#zout').disabled = S.zoom <= 1; $('#zin').disabled = S.zoom >= 3;
