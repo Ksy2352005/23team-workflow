@@ -13,6 +13,7 @@ try {
         foreach (MV::$venues as $key => $v) {
             $venues[$key] = $v + [
                 'maxGuests' => MV::maxSeats($key),
+                'totalSeats' => array_sum(array_column($v['tables'], 'seats')),
                 'duration' => MV::duration($key),
             ];
         }

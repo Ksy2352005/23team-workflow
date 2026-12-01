@@ -15,6 +15,25 @@
   // Chair positions (table-local coordinates, origin = table centre) from the capacity.
   function chairLayout(t, chairGap) {
     var n = t.seats, w = t.w, h = t.h, out = [], gap = chairGap || 17;
+    if (t.chairs) {   // exactly as drawn on the owner's plan
+      var m, re = /([TBLRO])(\d+)/g;
+      while ((m = re.exec(t.chairs))) {
+        var sd = m[1], k = +m[2];
+        if (sd === 'O') {
+          for (var q = 0; q < k; q++) { var an = -Math.PI / 2 + q * 2 * Math.PI / k, rr = w / 2 + gap; out.push({ x: Math.cos(an) * rr, y: Math.sin(an) * rr, rot: an * 180 / Math.PI + 90 }); }
+          continue;
+        }
+        var alongW = sd === 'T' || sd === 'B', len = alongW ? w : h;
+        for (var c = 0; c < k; c++) {
+          var pos = k === 1 ? 0 : (-len / 2 + len * 0.16 + (len * 0.68) * c / (k - 1));
+          if (sd === 'T') out.push({ x: pos, y: -h / 2 - gap, rot: 0 });
+          if (sd === 'B') out.push({ x: pos, y: h / 2 + gap, rot: 180 });
+          if (sd === 'L') out.push({ x: -w / 2 - gap, y: pos, rot: -90 });
+          if (sd === 'R') out.push({ x: w / 2 + gap, y: pos, rot: 90 });
+        }
+      }
+      return out;
+    }
     if (t.shape === 'round') {
       var r = w / 2 + gap;
       for (var i = 0; i < n; i++) {
@@ -137,8 +156,9 @@
       var pad = 26;
       if (t.shape === 'round') el('circle', { r: t.w / 2 + pad + 12, 'class': 'hit' }, rg);
       else el('rect', { x: -t.w / 2 - pad, y: -t.h / 2 - pad, width: t.w + pad * 2, height: t.h + pad * 2, rx: 18, 'class': 'hit' }, rg);
-      chairLayout(t, opts.tall ? 11 : 17).forEach(function (c) {
-        el('rect', { x: -15, y: -10, width: 30, height: 20, rx: 7, 'class': 'chair', transform: 'translate(' + c.x.toFixed(1) + ' ' + c.y.toFixed(1) + ') rotate(' + c.rot.toFixed(1) + ')' }, rg);
+      var cs = opts.tall ? (v.phoneChairScale || 1) : 1;   // chair size (phones: bigger in the bar)
+      chairLayout(t, opts.tall ? Math.max(11, 10 * cs + 3) : 17).forEach(function (c) {
+        el('rect', { x: -15 * cs, y: -10 * cs, width: 30 * cs, height: 20 * cs, rx: 7 * cs, 'class': 'chair', transform: 'translate(' + c.x.toFixed(1) + ' ' + c.y.toFixed(1) + ') rotate(' + c.rot.toFixed(1) + ')' }, rg);
       });
       if (t.shape === 'round') el('circle', { r: t.w / 2, 'class': 'top' }, rg);
       else el('rect', { x: -t.w / 2, y: -t.h / 2, width: t.w, height: t.h, rx: 9, 'class': 'top' }, rg);

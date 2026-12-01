@@ -174,7 +174,7 @@
           var v = S.cfg.venues[k];
           return '<button type="button" class="venue ' + (k === 'bar' ? 'bar-card' : 'rest-card') + '" data-venue="' + k + '">' +
             '<span class="vname">' + esc(v.name[S.lang]) + '</span><span class="vsub">' + esc(v.sub[S.lang]) + '</span>' +
-            '<span class="vmeta">' + esc(t('venueMeta', { n: v.tables.length, g: v.maxGuests })) + '</span><span class="arrow" aria-hidden="true">→</span></button>';
+            '<span class="vmeta">' + esc(t('venueMeta', { n: v.tables.length, g: v.totalSeats })) + '</span><span class="arrow" aria-hidden="true">→</span></button>';
         }).join('') + '</div>';
     },
     details: function () {
