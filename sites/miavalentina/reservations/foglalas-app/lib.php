@@ -1,0 +1,533 @@
+<?php
+// Mia Valentina reservation system – core logic (PHP 7.4+).
+declare(strict_types=1);
+
+final class MV
+{
+    public static array $cfg;
+    public static array $venues;
+    private static ?PDO $pdo = null;
+
+    public static function boot(): void
+    {
+        $cfg = require __DIR__ . '/config.php';
+        if (is_file(__DIR__ . '/config.local.php')) {
+            $local = require __DIR__ . '/config.local.php';
+            $cfg = array_replace_recursive($cfg, $local);
+        }
+        self::$cfg = $cfg;
+        self::$venues = require __DIR__ . '/venues.php';
+        date_default_timezone_set($cfg['timezone']);
+        ini_set('display_errors', '0');
+    }
+
+    // ---------- database ----------
+    public static function db(): PDO
+    {
+        if (self::$pdo) return self::$pdo;
+        $c = self::$cfg['db'];
+        $pdo = new PDO($c['dsn'], $c['user'], $c['pass'], [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+            PDO::ATTR_EMULATE_PREPARES => false,
+            PDO::ATTR_TIMEOUT => 15,          // SQLite: wait up to 15 s for a lock
+        ]);
+        self::$pdo = $pdo;
+        if (self::isSqlite()) {
+            $pdo->exec('PRAGMA busy_timeout=15000');   // must come before anything that locks
+            if (strtolower((string)$pdo->query('PRAGMA journal_mode')->fetchColumn()) !== 'wal') {
+                $pdo->exec('PRAGMA journal_mode=WAL');
+            }
+            $has = $pdo->query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='rate_hits'")->fetchColumn();
+            if (!$has) self::migrate();
+        } else {
+            self::migrate();
+        }
+        return $pdo;
+    }
+
+    private static function isSqlite(): bool
+    {
+        return strpos(self::$cfg['db']['dsn'], 'sqlite:') === 0;
+    }
+
+    private static function migrate(): void
+    {
+        $pdo = self::$pdo;
+        $pk = self::isSqlite() ? 'INTEGER PRIMARY KEY AUTOINCREMENT' : 'INT AUTO_INCREMENT PRIMARY KEY';
+        $pdo->exec("CREATE TABLE IF NOT EXISTS reservations (
+            id $pk,
+            code VARCHAR(16) NOT NULL UNIQUE,
+            venue VARCHAR(20) NOT NULL,
+            table_id VARCHAR(10) NOT NULL,
+            guests INT NOT NULL,
+            res_date VARCHAR(10) NOT NULL,
+            start_min INT NOT NULL,
+            end_min INT NOT NULL,
+            name VARCHAR(100) NOT NULL,
+            phone VARCHAR(20) NOT NULL,
+            status VARCHAR(20) NOT NULL DEFAULT 'confirmed',
+            source VARCHAR(20) NOT NULL DEFAULT 'web',
+            is_test INT NOT NULL DEFAULT 0,
+            lang VARCHAR(2) NOT NULL DEFAULT 'hu',
+            notes VARCHAR(500) NULL,
+            created_at VARCHAR(25) NOT NULL,
+            updated_at VARCHAR(25) NOT NULL,
+            cancelled_at VARCHAR(25) NULL,
+            anonymized_at VARCHAR(25) NULL
+        )");
+        $pdo->exec('CREATE INDEX IF NOT EXISTS idx_res_slot ON reservations (venue, res_date, table_id, status)');
+        $pdo->exec("CREATE TABLE IF NOT EXISTS reservation_log (
+            id $pk,
+            reservation_id INT NOT NULL,
+            action VARCHAR(20) NOT NULL,
+            actor VARCHAR(20) NOT NULL,
+            details TEXT NULL,
+            at VARCHAR(25) NOT NULL
+        )");
+        $pdo->exec("CREATE TABLE IF NOT EXISTS rate_hits (
+            bucket VARCHAR(80) NOT NULL,
+            at INT NOT NULL
+        )");
+        $pdo->exec('CREATE INDEX IF NOT EXISTS idx_rate ON rate_hits (bucket, at)');
+    }
+
+    public static function now(): string
+    {
+        return date('Y-m-d H:i:s');
+    }
+
+    // ---------- helpers ----------
+    public static function toMin(string $hhmm): int
+    {
+        [$h, $m] = array_map('intval', explode(':', $hhmm));
+        return $h * 60 + $m;
+    }
+
+    public static function toHHMM(int $min): string
+    {
+        return sprintf('%02d:%02d', intdiv($min, 60), $min % 60);
+    }
+
+    public static function venue(string $v): array
+    {
+        if (!isset(self::$venues[$v], self::$cfg['venues'][$v])) throw new UserError('bad_venue');
+        return self::$venues[$v];
+    }
+
+    public static function table(string $venue, string $tableId): array
+    {
+        foreach (self::venue($venue)['tables'] as $t) {
+            if ($t['id'] === $tableId) return $t;
+        }
+        throw new UserError('bad_table');
+    }
+
+    public static function maxSeats(string $venue): int
+    {
+        return max(array_column(self::venue($venue)['tables'], 'seats'));
+    }
+
+    public static function suitable(array $t, int $guests): bool
+    {
+        if ($guests < 1 || $guests > $t['seats']) return false;
+        $me = self::$cfg['max_empty_seats'];
+        return $me === null || ($t['seats'] - $guests) <= (int)$me;
+    }
+
+    /** Valid start times (minutes) for a venue/date, honouring hours, lead time and closed dates. */
+    public static function slots(string $venue, string $date, bool $ignoreLead = false): array
+    {
+        self::venue($venue);
+        $vc = self::$cfg['venues'][$venue];
+        $d = self::parseDate($date);
+        if (in_array($date, $vc['closed_dates'], true)) return [];
+        $today = new DateTimeImmutable('today');
+        if (!$ignoreLead) {
+            if ($d < $today) return [];
+            if ($d > $today->modify('+' . (int)self::$cfg['max_days_ahead'] . ' days')) return [];
+        }
+        $h = $vc['hours'][(int)$d->format('N')] ?? null;
+        if (!$h) return [];
+        $open = self::toMin($h[0]);
+        $close = self::toMin($h[1]);
+        $last = $close - (int)$vc['last_start_before_close_min'];
+        $step = (int)self::$cfg['slot_interval_min'];
+        $earliest = -1;
+        if (!$ignoreLead && $d == $today) {
+            $earliest = (int)date('G') * 60 + (int)date('i') + (int)self::$cfg['min_lead_min'];
+        }
+        $out = [];
+        for ($m = $open; $m <= $last; $m += $step) {
+            if ($m >= $earliest) $out[] = $m;
+        }
+        return $out;
+    }
+
+    public static function parseDate(string $date): DateTimeImmutable
+    {
+        $d = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+        if (!$d || $d->format('Y-m-d') !== $date) throw new UserError('bad_date');
+        return $d;
+    }
+
+    public static function duration(string $venue): int
+    {
+        return (int)self::$cfg['venues'][$venue]['duration_min'];
+    }
+
+    /** Table ids already booked for an overlapping period. */
+    public static function bookedTables(string $venue, string $date, int $start, int $end, ?int $excludeId = null): array
+    {
+        $sql = "SELECT DISTINCT table_id FROM reservations
+                WHERE venue = ? AND res_date = ? AND status = 'confirmed'
+                AND start_min < ? AND end_min > ?";
+        $args = [$venue, $date, $end, $start];
+        if ($excludeId !== null) {
+            $sql .= ' AND id <> ?';
+            $args[] = $excludeId;
+        }
+        $st = self::db()->prepare($sql);
+        $st->execute($args);
+        return array_column($st->fetchAll(), 'table_id');
+    }
+
+    /** State of every table for venue/date/time/guests: available | booked | unsuitable. */
+    public static function tableStates(string $venue, string $date, int $start, int $guests, ?int $excludeId = null): array
+    {
+        $end = $start + self::duration($venue);
+        $booked = array_flip(self::bookedTables($venue, $date, $start, $end, $excludeId));
+        $out = [];
+        foreach (self::venue($venue)['tables'] as $t) {
+            $state = isset($booked[$t['id']]) ? 'booked' : (self::suitable($t, $guests) ? 'available' : 'unsuitable');
+            $out[] = ['id' => $t['id'], 'seats' => $t['seats'], 'state' => $state];
+        }
+        return $out;
+    }
+
+    /** Slots for a day with the number of suitable free tables at each time. */
+    public static function daySlots(string $venue, string $date, int $guests, ?int $excludeId = null, bool $ignoreLead = false): array
+    {
+        $out = [];
+        foreach (self::slots($venue, $date, $ignoreLead) as $m) {
+            $free = 0;
+            foreach (self::tableStates($venue, $date, $m, $guests, $excludeId) as $s) {
+                if ($s['state'] === 'available') $free++;
+            }
+            $out[] = ['time' => self::toHHMM($m), 'free' => $free];
+        }
+        return $out;
+    }
+
+    // ---------- validation ----------
+    public static function cleanName($v): string
+    {
+        $v = is_string($v) ? trim(preg_replace('/\s+/u', ' ', $v)) : '';
+        $len = mb_strlen($v);
+        if ($len < 2 || $len > 80 || preg_match('/[<>{}\[\]\\\\\/=;@#$%^*_|~`"]|\p{C}/u', $v)) throw new UserError('bad_name');
+        return $v;
+    }
+
+    public static function cleanPhone($v): string
+    {
+        $v = is_string($v) ? trim($v) : '';
+        if (!preg_match('/^\+?[0-9 ()\-.\/]{7,24}$/', $v)) throw new UserError('bad_phone');
+        $digits = preg_replace('/\D/', '', $v);
+        if (strpos($v, '+') === 0) $n = '+' . $digits;
+        elseif (strpos($digits, '00') === 0) $n = '+' . substr($digits, 2);
+        elseif (strpos($digits, '06') === 0) $n = '+36' . substr($digits, 2);   // Hungarian 06 prefix
+        elseif (strpos($digits, '36') === 0 && strlen($digits) >= 10) $n = '+' . $digits;
+        else $n = '+36' . $digits;
+        $len = strlen($n) - 1;
+        if ($len < 8 || $len > 15) throw new UserError('bad_phone');
+        return $n;
+    }
+
+    public static function cleanGuests($v, string $venue): int
+    {
+        if (!is_int($v) && !(is_string($v) && ctype_digit($v))) throw new UserError('bad_guests');
+        $g = (int)$v;
+        if ($g < 1 || $g > self::maxSeats($venue)) throw new UserError('bad_guests');
+        return $g;
+    }
+
+    public static function cleanTime($v, string $venue, string $date, bool $ignoreLead = false): int
+    {
+        if (!is_string($v) || !preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $v)) throw new UserError('bad_time');
+        $m = self::toMin($v);
+        if (!in_array($m, self::slots($venue, $date, $ignoreLead), true)) throw new UserError('time_unavailable');
+        return $m;
+    }
+
+    public static function newCode(): string
+    {
+        $alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        do {
+            $c = 'MV-';
+            for ($i = 0; $i < 7; $i++) $c .= $alphabet[random_int(0, strlen($alphabet) - 1)];
+            $st = self::db()->prepare('SELECT 1 FROM reservations WHERE code = ?');
+            $st->execute([$c]);
+            $exists = $st->fetchColumn();
+            $st->closeCursor();
+        } while ($exists);
+        return $c;
+    }
+
+    // ---------- writes (double-booking safe) ----------
+    private static function begin(): void
+    {
+        if (self::isSqlite()) self::db()->exec('BEGIN IMMEDIATE');   // one writer at a time
+        else self::db()->beginTransaction();
+    }
+
+    private static function commit(): void
+    {
+        if (self::isSqlite()) self::db()->exec('COMMIT');
+        else self::db()->commit();
+    }
+
+    private static function rollback(): void
+    {
+        try {
+            if (self::isSqlite()) self::db()->exec('ROLLBACK');
+            elseif (self::db()->inTransaction()) self::db()->rollBack();
+        } catch (Throwable $e) {
+        }
+    }
+
+    /** Re-checks availability inside a write lock, so the same table can never be booked twice. */
+    private static function assertFree(string $venue, string $date, int $start, string $tableId, int $guests, ?int $excludeId): void
+    {
+        $t = self::table($venue, $tableId);
+        if (!self::suitable($t, $guests)) throw new UserError('table_unsuitable');
+        if (!self::isSqlite()) {
+            // MySQL: lock the rows of that table/day
+            $st = self::db()->prepare("SELECT id FROM reservations WHERE venue=? AND res_date=? AND table_id=? FOR UPDATE");
+            $st->execute([$venue, $date, $tableId]);
+        }
+        $booked = self::bookedTables($venue, $date, $start, $start + self::duration($venue), $excludeId);
+        if (in_array($tableId, $booked, true)) throw new UserError('table_taken');
+    }
+
+    public static function create(array $in, string $source = 'web', bool $staff = false): array
+    {
+        $venue = is_string($in['venue'] ?? null) ? $in['venue'] : '';
+        self::venue($venue);
+        $date = is_string($in['date'] ?? null) ? $in['date'] : '';
+        self::parseDate($date);
+        $guests = self::cleanGuests($in['guests'] ?? null, $venue);
+        $start = self::cleanTime($in['time'] ?? null, $venue, $date, $staff);
+        $tableId = is_string($in['table'] ?? null) ? $in['table'] : '';
+        $name = self::cleanName($in['name'] ?? null);
+        $phone = self::cleanPhone($in['phone'] ?? null);
+        $lang = ($in['lang'] ?? 'hu') === 'en' ? 'en' : 'hu';
+        $isTest = !empty(self::$cfg['test_mode']) ? 1 : 0;
+
+        self::begin();
+        try {
+            self::assertFree($venue, $date, $start, $tableId, $guests, null);
+            $code = self::newCode();
+            $now = self::now();
+            $st = self::db()->prepare('INSERT INTO reservations
+                (code, venue, table_id, guests, res_date, start_min, end_min, name, phone, status, source, is_test, lang, created_at, updated_at)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
+            $st->execute([$code, $venue, $tableId, $guests, $date, $start, $start + self::duration($venue),
+                $name, $phone, 'confirmed', $source, $isTest, $lang, $now, $now]);
+            $id = (int)self::db()->lastInsertId();
+            self::log($id, 'create', $source, null);
+            self::commit();
+        } catch (Throwable $e) {
+            self::rollback();
+            throw $e;
+        }
+        return self::get($id);
+    }
+
+    public static function modify(int $id, array $in, string $actor, bool $staff = false): array
+    {
+        $r = self::getRow($id);
+        if ($r['status'] !== 'confirmed') throw new UserError('not_active');
+        $venue = $r['venue'];
+        $date = is_string($in['date'] ?? null) ? $in['date'] : $r['res_date'];
+        self::parseDate($date);
+        $guests = isset($in['guests']) ? self::cleanGuests($in['guests'], $venue) : (int)$r['guests'];
+        $time = $in['time'] ?? self::toHHMM((int)$r['start_min']);
+        $start = self::cleanTime($time, $venue, $date, $staff);
+        $tableId = is_string($in['table'] ?? null) ? $in['table'] : $r['table_id'];
+        $name = isset($in['name']) ? self::cleanName($in['name']) : $r['name'];
+        $phone = isset($in['phone']) ? self::cleanPhone($in['phone']) : $r['phone'];
+
+        self::begin();
+        try {
+            self::assertFree($venue, $date, $start, $tableId, $guests, $id);
+            $st = self::db()->prepare('UPDATE reservations SET table_id=?, guests=?, res_date=?, start_min=?, end_min=?, name=?, phone=?, updated_at=? WHERE id=?');
+            $st->execute([$tableId, $guests, $date, $start, $start + self::duration($venue), $name, $phone, self::now(), $id]);
+            $changes = [];
+            foreach (['table_id' => $tableId, 'guests' => $guests, 'res_date' => $date, 'start_min' => $start] as $k => $v) {
+                if ((string)$r[$k] !== (string)$v) $changes[$k] = [$r[$k], $v];
+            }
+            self::log($id, 'modify', $actor, $changes);
+            self::commit();
+        } catch (Throwable $e) {
+            self::rollback();
+            throw $e;
+        }
+        return self::get($id);
+    }
+
+    public static function cancel(int $id, string $actor): array
+    {
+        $r = self::getRow($id);
+        if ($r['status'] !== 'confirmed') throw new UserError('not_active');
+        $now = self::now();
+        $st = self::db()->prepare("UPDATE reservations SET status='cancelled', cancelled_at=?, updated_at=? WHERE id=? AND status='confirmed'");
+        $st->execute([$now, $now, $id]);
+        self::log($id, 'cancel', $actor, null);
+        return self::get($id);
+    }
+
+    private static function log(int $id, string $action, string $actor, ?array $details): void
+    {
+        $st = self::db()->prepare('INSERT INTO reservation_log (reservation_id, action, actor, details, at) VALUES (?,?,?,?,?)');
+        $st->execute([$id, $action, $actor, $details ? json_encode($details) : null, self::now()]);
+    }
+
+    // ---------- reads ----------
+    public static function getRow(int $id): array
+    {
+        $st = self::db()->prepare('SELECT * FROM reservations WHERE id = ?');
+        $st->execute([$id]);
+        $r = $st->fetch();
+        if (!$r) throw new UserError('not_found');
+        return $r;
+    }
+
+    public static function get(int $id): array
+    {
+        return self::present(self::getRow($id));
+    }
+
+    /** Customer lookup: reservation code + phone must both match. */
+    public static function findByCodePhone($code, $phone): array
+    {
+        $code = is_string($code) ? strtoupper(trim($code)) : '';
+        if (strpos($code, 'MV-') !== 0) $code = 'MV-' . $code;
+        if (!preg_match('/^MV-[A-Z0-9]{7}$/', $code)) throw new UserError('not_found');
+        try {
+            $phone = self::cleanPhone($phone);
+        } catch (UserError $e) {
+            throw new UserError('not_found');
+        }
+        $st = self::db()->prepare('SELECT * FROM reservations WHERE code = ?');
+        $st->execute([$code]);
+        $r = $st->fetch();
+        if (!$r || !hash_equals($r['phone'], $phone)) throw new UserError('not_found');
+        return $r;
+    }
+
+    public static function present(array $r): array
+    {
+        return [
+            'id' => (int)$r['id'],
+            'code' => $r['code'],
+            'venue' => $r['venue'],
+            'table' => $r['table_id'],
+            'guests' => (int)$r['guests'],
+            'date' => $r['res_date'],
+            'time' => self::toHHMM((int)$r['start_min']),
+            'end' => self::toHHMM((int)$r['end_min']),
+            'name' => $r['name'],
+            'phone' => $r['phone'],
+            'status' => $r['status'],
+            'source' => $r['source'],
+            'is_test' => (int)$r['is_test'],
+            'created_at' => $r['created_at'],
+            'updated_at' => $r['updated_at'],
+            'cancelled_at' => $r['cancelled_at'],
+        ];
+    }
+
+    public static function listDay(string $venue, string $date, bool $withCancelled): array
+    {
+        self::venue($venue);
+        self::parseDate($date);
+        $sql = 'SELECT * FROM reservations WHERE venue = ? AND res_date = ?' . ($withCancelled ? '' : " AND status = 'confirmed'") . ' ORDER BY start_min, table_id';
+        $st = self::db()->prepare($sql);
+        $st->execute([$venue, $date]);
+        return array_map([self::class, 'present'], $st->fetchAll());
+    }
+
+    // ---------- abuse protection & retention ----------
+    public static function clientKey(): string
+    {
+        $ip = $_SERVER['REMOTE_ADDR'] ?? 'cli';
+        return substr(hash('sha256', $ip . '|' . __DIR__), 0, 24);   // no raw IPs stored
+    }
+
+    public static function rateLimit(string $action): void
+    {
+        $limit = (int)(self::$cfg['rate_limits'][$action] ?? 0);
+        if ($limit <= 0) return;
+        $bucket = $action . ':' . self::clientKey();
+        $now = time();
+        $db = self::db();
+        self::begin();   // one write lock for read-count-then-insert
+        try {
+            $db->prepare('DELETE FROM rate_hits WHERE at < ?')->execute([$now - 3600]);
+            $st = $db->prepare('SELECT COUNT(*) FROM rate_hits WHERE bucket = ? AND at >= ?');
+            $st->execute([$bucket, $now - 3600]);
+            $n = (int)$st->fetchColumn();
+            $st->closeCursor();
+            if ($n >= $limit) throw new UserError('rate_limited', 429);
+            $db->prepare('INSERT INTO rate_hits (bucket, at) VALUES (?, ?)')->execute([$bucket, $now]);
+            self::commit();
+        } catch (Throwable $e) {
+            self::rollback();
+            throw $e;
+        }
+    }
+
+    /** Erase name and phone of reservations older than retention_days (runs now and then). */
+    public static function purgeOld(): int
+    {
+        $days = (int)self::$cfg['retention_days'];
+        if ($days <= 0) return 0;
+        $cut = (new DateTimeImmutable('today'))->modify("-$days days")->format('Y-m-d');
+        $st = self::db()->prepare("UPDATE reservations SET name='(törölve)', phone='', anonymized_at=? WHERE res_date < ? AND anonymized_at IS NULL");
+        $st->execute([self::now(), $cut]);
+        return $st->rowCount();
+    }
+}
+
+final class UserError extends Exception
+{
+    public int $http;
+
+    public function __construct(string $code, int $http = 400)
+    {
+        parent::__construct($code);
+        $this->http = $http;
+    }
+}
+
+function mv_json($data, int $code = 200): void
+{
+    http_response_code($code);
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    header('X-Content-Type-Options: nosniff');
+    header('X-Robots-Tag: noindex, nofollow');
+    echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    exit;
+}
+
+function mv_body(): array
+{
+    if (stripos($_SERVER['CONTENT_TYPE'] ?? '', 'application/json') !== 0) throw new UserError('bad_request', 415);
+    $raw = file_get_contents('php://input', false, null, 0, 20000);
+    $j = json_decode((string)$raw, true);
+    if (!is_array($j) || array_values($j) === $j && $j !== []) throw new UserError('bad_request');
+    return $j;
+}
+
+MV::boot();
