@@ -117,6 +117,9 @@ Use this for story videos from now on (marketing stories and reference remakes, 
 - Sound: an original ElevenLabs music track made for the video (loopable), cartoon effects from `tools/sfx-lib/` a bit under the music.
 - Model: `brand-difference/` (HU 013, „Ugyanaz a termék. Más márka.”). Ideas list: cheap logo vs real brand, posts once a year vs every day, ignores reviews vs listens, copycat vs original, shouting ads vs stories.
 
+## Client websites
+- **MiaValentina's Website** (miavalentina.hu): `sites/miavalentina/README.md` (access, hosting, how to deploy). Its chats run on the "MiaValentina's Website" environment, which holds the login.
+
 ## Transcribing
 Skill `.claude/skills/transcribe`: `/root/lemo-opuscar/.venv/bin/python tools/transcribe.py <video/audio> --out transcripts`. Videos must be uploaded as files (Instagram/TikTok links can't be downloaded here).
 
