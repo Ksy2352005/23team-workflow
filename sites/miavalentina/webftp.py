@@ -18,3 +18,14 @@ if __name__=="__main__":
     if isinstance(j,dict) and isinstance(j.get("data"),list):
         for f in j["data"]: print(("d " if f.get("isDirectory") else "f ")+f"{f.get('size',''):>10} {f.get('modificationDate','')} {f['name']}")
     else: print(json.dumps(j)[:800] if not isinstance(j,str) else j)
+
+def download_zip(base, items, out):
+    c,j=call("downloadMultipleFiles",{"baseDirectory":base,"items":items})
+    d=j.get("data") if isinstance(j,dict) else None
+    if not isinstance(d,dict): raise SystemExit(f"{c} {j}")
+    k,v=("downloadToken",d["downloadToken"]) if d.get("downloadToken") else ("fileKey",d["fileKey"])
+    r=s.get(B+"application/api/download.php",params={k:v},headers={"X-CSRF-TOKEN":tok},stream=True,timeout=600)
+    r.raise_for_status()
+    with open(out,"wb") as f:
+        for ch in r.iter_content(1<<16): f.write(ch)
+    return r.headers.get("content-type")
