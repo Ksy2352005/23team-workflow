@@ -11,6 +11,7 @@ def call(action, ctx):
         try: j=r.json()
         except Exception: return r.status_code, r.text[:500]
         if r.status_code==403 and isinstance(j,dict) and j.get("csrfToken"): tok=j["csrfToken"]; continue
+        if isinstance(j,dict) and j.get("csrfToken"): tok=j["csrfToken"]
         return r.status_code, j
 if __name__=="__main__":
     code,j=call("listDirectory",{"path":sys.argv[1] if len(sys.argv)>1 else "/","showHidden":True})
@@ -29,3 +30,21 @@ def download_zip(base, items, out):
     with open(out,"wb") as f:
         for ch in r.iter_content(1<<16): f.write(ch)
     return r.headers.get("content-type")
+
+import base64
+def upload(local, remote):
+    body={"connectionType":"sftp","configuration":cfg,"actionName":"uploadFileToNewDirectory","context":{"remotePath":remote}}
+    hdr={"X-Monsta":base64.b64encode(json.dumps(body).encode()).decode(),"Content-Type":"application/octet-stream","X-CSRF-TOKEN":tok}
+    r=s.post(B+"application/api/upload.php",data=open(local,"rb").read(),headers=hdr,timeout=300)
+    try: j=r.json()
+    except Exception: j=r.text[:300]
+    if isinstance(j,dict) and j.get("csrfToken"): globals()['tok']=j["csrfToken"]
+    if r.status_code!=200 or (isinstance(j,dict) and j.get("success") is False): raise SystemExit(f"upload {remote}: {r.status_code} {j}")
+    return j
+
+def delete(paths):  # list of (path, isDirectory)
+    return call("deleteMultiple",{"pathsAndTypes":[[p,d] for p,d in paths]})
+
+def login():
+    c,j=call("testConnectAndAuthenticate",{"getServerCapabilities":True,"rememberLogin":False})
+    if c!=200 or not j.get("success"): raise SystemExit(f"login failed {c}")
