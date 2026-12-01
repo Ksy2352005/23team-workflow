@@ -148,7 +148,7 @@ input[type=date].input::-webkit-date-and-time-value{text-align:left}
 .plan-svg .stool{fill:#26301a;stroke:#5d7030;stroke-width:2}
 .plan-svg .barbody{fill:#3a2412;stroke:#c98a3a;stroke-width:2}
 .plan-svg .bartop{fill:#d9d4c8}
-.plan-svg .bar-label{fill:#f3d9a0;font-size:52px;font-style:italic;font-weight:700}
+.plan-svg .bar-label{fill:#f7e6c2;font-weight:700;letter-spacing:.28em;text-anchor:middle;dominant-baseline:middle}
 .plan-svg .hatch-bg{fill:#3d0a16}
 .plan-svg .hatch-ln{fill:#6a1428}
 .plan-svg .hit{fill:transparent}

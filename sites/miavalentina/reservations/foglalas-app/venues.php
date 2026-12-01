@@ -58,7 +58,7 @@ return [
     // Not bookable (not on the capacity sheet): the long counter with 10 stools and the bar.
     'decor' => [
       ['type' => 'counter', 'x' => 442, 'y' => 158, 'w' => 740, 'h' => 60, 'stools' => 10],
-      ['type' => 'bar', 'x' => 325, 'y' => 790, 'w' => 853, 'h' => 125, 'text' => ['hu' => 'Bár', 'en' => 'Bar']],
+      ['type' => 'bar', 'x' => 325, 'y' => 790, 'w' => 853, 'h' => 125, 'text' => ['hu' => 'BAR', 'en' => 'BAR']],
     ],
     'tables' => [
       ['id'=>'F7',  'seats'=>2, 'x'=>218,  'y'=>148, 'w'=>152, 'h'=>118, 'rot'=>0, 'chairs'=>'T2B2L1R1'],

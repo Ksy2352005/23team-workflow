@@ -1,0 +1,86 @@
+<?php
+// Mia Valentina – staff bookings page (miavalentina.hu/bookings). Read-only view of confirmed bookings.
+// Login id + password hash live in foglalas-app/config.local.php on the server (never in git).
+declare(strict_types=1);
+require __DIR__ . '/../../foglalas-app/lib.php';
+
+session_name('mv_bookings');
+session_set_cookie_params(['lifetime' => 0, 'path' => '/bookings', 'secure' => !empty($_SERVER['HTTPS']), 'httponly' => true, 'samesite' => 'Strict']);
+session_start();
+
+header('X-Robots-Tag: noindex, nofollow, noarchive');
+header('Cache-Control: no-store');
+header('X-Frame-Options: DENY');
+header('Referrer-Policy: no-referrer');
+header("Content-Security-Policy: default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
+
+$authed = !empty($_SESSION['staff_bk']) && ($_SESSION['exp'] ?? 0) > time();
+if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(32));
+$a = is_string($_GET['a'] ?? null) ? $_GET['a'] : '';
+
+if ($a !== '') {
+    try {
+        if ($a === 'login') {
+            MV::rateLimit('staff_login');   // max 10 tries per hour per address
+            $in = mv_body();
+            $user = MV::$cfg['staff_user'];
+            $hash = MV::$cfg['staff_password_hash'];
+            $okUser = is_string($in['user'] ?? null) && is_string($user) && hash_equals(strtolower($user), strtolower(trim($in['user'])));
+            $okPass = is_string($in['password'] ?? null) && is_string($hash) && password_verify($in['password'], $hash);
+            if (!$okUser || !$okPass) {
+                usleep(600000);
+                throw new UserError('bad_login', 403);
+            }
+            session_regenerate_id(true);
+            $_SESSION['staff_bk'] = 1;
+            $_SESSION['exp'] = time() + 12 * 3600;
+            $_SESSION['csrf'] = bin2hex(random_bytes(32));
+            mv_json(['ok' => true, 'csrf' => $_SESSION['csrf']]);
+        }
+        if (!$authed) throw new UserError('auth', 401);
+        if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && !hash_equals($_SESSION['csrf'], (string)($_SERVER['HTTP_X_CSRF'] ?? ''))) {
+            throw new UserError('csrf', 403);
+        }
+        if ($a === 'logout') {
+            $_SESSION = [];
+            session_destroy();
+            mv_json(['ok' => true]);
+        }
+        if ($a === 'list') {
+            $venue = (string)($_GET['venue'] ?? 'all');
+            $from = (string)($_GET['from'] ?? date('Y-m-d'));
+            $to = (string)($_GET['to'] ?? $from);
+            $rows = MV::listRange($venue === 'all' ? null : $venue, $from, $to, (string)($_GET['q'] ?? ''));
+            $venues = [];
+            foreach (MV::$venues as $k => $v) $venues[$k] = ['name' => $v['name'], 'seats' => array_sum(array_column($v['tables'], 'seats')), 'tables' => count($v['tables'])];
+            mv_json(['bookings' => $rows, 'venues' => $venues, 'now' => date('Y-m-d H:i:s'), 'today' => date('Y-m-d'), 'test' => !empty(MV::$cfg['test_mode'])]);
+        }
+        throw new UserError('bad_request', 404);
+    } catch (UserError $e) {
+        mv_json(['error' => $e->getMessage()], $e->http);
+    } catch (Throwable $e) {
+        error_log('[bookings] ' . get_class($e) . ': ' . $e->getMessage());
+        mv_json(['error' => 'server'], 500);
+    }
+}
+$v = '1';
+?><!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#050608">
+<title>Foglalások – Mia Valentina (személyzet)</title>
+<link rel="icon" href="/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&family=Sacramento&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="bookings.css?v=<?= $v ?>">
+</head>
+<body data-authed="<?= $authed ? '1' : '0' ?>" data-csrf="<?= htmlspecialchars($_SESSION['csrf'], ENT_QUOTES) ?>">
+<div id="app"></div>
+<script src="bookings.js?v=<?= $v ?>"></script>
+</body>
+</html>

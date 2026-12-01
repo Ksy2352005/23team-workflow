@@ -26,10 +26,13 @@ return [
     ],
   ],
   'rate_limits' => [            // per IP address (hashed), per hour
-    'create' => 10, 'lookup' => 30, 'modify' => 20,
+    'create' => 10, 'lookup' => 30, 'modify' => 20, 'staff_login' => 10,
   ],
   'retention_days' => 90,       // personal data (name, phone) is erased this many days after the reservation date
   // Staff test page password: put a password_hash() in config.local.php as 'admin_password_hash'.
   'admin_password_hash' => null,
+  // Staff bookings page (/bookings): login id + password_hash() in config.local.php (never in git).
+  'staff_user' => null,
+  'staff_password_hash' => null,
   'contact_phone' => '+36 70 577 7325',
 ];

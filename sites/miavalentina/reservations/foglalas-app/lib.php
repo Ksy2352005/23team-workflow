@@ -459,6 +459,34 @@ final class MV
         return array_map([self::class, 'present'], $st->fetchAll());
     }
 
+    /** Staff list: confirmed bookings in a date range, one venue or all, optional text search. */
+    public static function listRange(?string $venue, string $from, string $to, string $q = ''): array
+    {
+        if ($venue !== null) self::venue($venue);
+        self::parseDate($from);
+        self::parseDate($to);
+        if ($to < $from) [$from, $to] = [$to, $from];
+        if ((int)self::parseDate($from)->diff(self::parseDate($to))->days > 400) throw new UserError('bad_range');
+        $sql = "SELECT * FROM reservations WHERE status = 'confirmed' AND res_date >= ? AND res_date <= ?";
+        $args = [$from, $to];
+        if ($venue !== null) { $sql .= ' AND venue = ?'; $args[] = $venue; }
+        $q = trim(mb_substr($q, 0, 60));
+        if ($q !== '') {
+            // name / booking code contain the text, the table is exactly it, or the phone contains its digits
+            $like = '%' . strtr($q, ['\\' => '\\\\', '%' => '\%', '_' => '\_']) . '%';
+            $cond = ["name LIKE ? ESCAPE '\\'", "code LIKE ? ESCAPE '\\'", 'UPPER(table_id) = ?'];
+            array_push($args, $like, $like, strtoupper($q));
+            $digits = preg_replace('/\D/', '', $q);
+            if (strpos($digits, '06') === 0) $digits = '36' . substr($digits, 2);   // 06 30… = +36 30…
+            if (strlen($digits) >= 3) { $cond[] = 'phone LIKE ?'; $args[] = '%' . $digits . '%'; }
+            $sql .= ' AND (' . implode(' OR ', $cond) . ')';
+        }
+        $sql .= ' ORDER BY res_date, start_min, venue, table_id LIMIT 2000';
+        $st = self::db()->prepare($sql);
+        $st->execute($args);
+        return array_map([self::class, 'present'], $st->fetchAll());
+    }
+
     // ---------- abuse protection & retention ----------
     public static function clientKey(): string
     {

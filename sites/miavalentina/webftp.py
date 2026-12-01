@@ -1,6 +1,9 @@
 import os, re, json, sys, requests
 B="https://webftp.miavalentina.hu/"
 s=requests.Session(); s.verify="/root/.ccr/ca-bundle.crt"
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
+s.mount("https://", HTTPAdapter(max_retries=Retry(total=5, connect=5, read=0, backoff_factor=1.5, allowed_methods=None, status_forcelist=[])))  # network hiccups only
 tok=re.search(r'name="csrf-token" content="([a-f0-9]+)"', s.get(B,timeout=30).text).group(1)
 cfg={"host":"ftp.r3.websupport.sk","port":"22","remoteUsername":os.environ["MV_FTP_USER"],"password":os.environ["MV_FTP_PASS"],"authenticationModeName":"Password","initialDirectory":"/"}
 def call(action, ctx):

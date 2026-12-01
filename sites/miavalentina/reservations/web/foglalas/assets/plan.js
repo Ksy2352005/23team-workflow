@@ -128,7 +128,7 @@
       } else if (d.type === 'bar') {
         el('rect', { x: d.x, y: d.y, width: d.w, height: d.h, rx: 4, 'class': 'barbody' }, g);
         el('rect', { x: d.x - 4, y: d.y, width: d.w + 8, height: 40, rx: 4, 'class': 'bartop' }, g);
-        text(g, d.x + d.w / 2, d.y + 84, 'bar-label', d.text[lang], 52, portrait, true);
+        text(g, d.x + d.w / 2, d.y + 40 + (d.h - 40) / 2 + 2, 'bar-label', d.text[lang], 60, portrait, true);   // centred in the bar below its marble top
       }
     });
   }
