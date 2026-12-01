@@ -12,7 +12,9 @@ return [
     'sub'  => ['hu' => 'Olasz konyha', 'en' => 'Italian kitchen'],
     'view' => [0, 0, 1448, 1086],
     'theme' => 'restaurant',
-    'phoneTableScale' => 1.2,   // phones: tables drawn 1.2x on the taller plan (18/19 limit it)
+    'floorImage' => 'assets/floor-restaurant.jpg',   // owner's tile picture (2026-12-01)
+    'tableScale' => 1.2,        // laptops: tables 1.2x around their centres
+    'phoneTableScale' => 1.25,   // phones: tables drawn 1.2x on the taller plan (18/19 limit it)
     'walls' => [[55,95],[497,95],[605,95],[1262,95],[1405,410],[1405,688],[875,688],[875,1015],[322,1015],[322,405],[55,405]],
     'door'  => ['x1' => 497, 'x2' => 605, 'y' => 95],
     'labels' => [
@@ -47,6 +49,8 @@ return [
     'sub'  => ['hu' => 'Élő sportközvetítések', 'en' => 'Live sports'],
     'view' => [0, 0, 1671, 941],
     'theme' => 'bar',
+    'floorImage' => 'assets/floor-bar.jpg',          // owner's checkerboard picture (2026-12-01)
+    'tableScale' => 1.1,
     'phoneTableScale' => 1.5,
     'phoneChairScale' => 1.4,
     'room'  => [14, 14, 1643, 913],

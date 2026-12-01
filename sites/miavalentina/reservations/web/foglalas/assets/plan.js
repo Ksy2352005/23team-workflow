@@ -87,9 +87,22 @@
     return t;
   }
 
+  // The owner's floor picture covers the room in one piece (no repeat, no seams), clipped to the room's shape.
+  function floorImage(g, v, shape, attrs) {
+    var id = 'mv-floor-' + v.theme, cp = el('clipPath', { id: id }, g);
+    el(shape, attrs, cp);
+    var xs, ys;
+    if (shape === 'rect') { xs = [attrs.x, attrs.x + attrs.width]; ys = [attrs.y, attrs.y + attrs.height]; }
+    else { xs = v.walls.map(function (p) { return p[0]; }); ys = v.walls.map(function (p) { return p[1]; }); }
+    var x0 = Math.min.apply(null, xs), y0 = Math.min.apply(null, ys);
+    el('image', { href: v.floorImage, x: x0, y: y0, width: Math.max.apply(null, xs) - x0, height: Math.max.apply(null, ys) - y0,
+      preserveAspectRatio: 'xMidYMid slice', 'clip-path': 'url(#' + id + ')', 'class': 'floor-img' }, g);
+    el(shape, Object.assign({ 'class': 'floor-tint' }, attrs), g);
+  }
+
   function drawRestaurant(g, v) {
     var pts = v.walls.map(function (p) { return p.join(','); }).join(' ');
-    el('polygon', { points: pts, fill: 'url(#mv-tile)', 'class': 'floor' }, g);
+    floorImage(g, v, 'polygon', { points: pts });
     var w = v.walls, i0 = 2, dpath = 'M' + w[i0].join(' ');
     for (var i = 1; i <= w.length - 1; i++) dpath += ' L' + w[(i0 + i) % w.length].join(' ');
     el('path', { d: dpath, 'class': 'wall-glow' }, g);
@@ -102,7 +115,7 @@
 
   function drawBar(g, v, lang, portrait) {
     var r = v.room;
-    el('rect', { x: r[0], y: r[1], width: r[2], height: r[3], fill: 'url(#mv-check)', 'class': 'floor' }, g);
+    floorImage(g, v, 'rect', { x: r[0], y: r[1], width: r[2], height: r[3] });
     el('rect', { x: r[0], y: r[1], width: r[2], height: r[3], 'class': 'wall-glow', fill: 'none' }, g);
     el('rect', { x: r[0], y: r[1], width: r[2], height: r[3], 'class': 'wall', fill: 'none' }, g);
     v.decor.forEach(function (d) {
@@ -139,6 +152,7 @@
 
   function render(container, v, opts) {
     if (opts.tall) v = stretch(v, (v.view[2] / 0.8) / v.view[3], v.phoneTableScale || 1.2);
+    else v = stretch(v, 1, v.tableScale || 1);
     var lang = opts.lang || 'hu', P = !!opts.portrait, big = opts.big ? 1.45 : 1;
     var vb = v.view;
     var svg = el('svg', { viewBox: vb.join(' '), 'class': 'plan-svg theme-' + v.theme + (P ? ' portrait' : ''), role: 'group', 'aria-label': opts.label || '' });
@@ -157,31 +171,24 @@
       if (t.shape === 'round') el('circle', { r: t.w / 2 + pad + 12, 'class': 'hit' }, rg);
       else el('rect', { x: -t.w / 2 - pad, y: -t.h / 2 - pad, width: t.w + pad * 2, height: t.h + pad * 2, rx: 18, 'class': 'hit' }, rg);
       var cs = opts.tall ? (v.phoneChairScale || 1) : 1;   // chair size (phones: bigger in the bar)
-      chairLayout(t, opts.tall ? Math.max(11, 10 * cs + 3) : 17).forEach(function (c) {
+      chairLayout(t, opts.tall ? Math.max(11, 10 * cs + 3) : 13).forEach(function (c) {
         el('rect', { x: -15 * cs, y: -10 * cs, width: 30 * cs, height: 20 * cs, rx: 7 * cs, 'class': 'chair', transform: 'translate(' + c.x.toFixed(1) + ' ' + c.y.toFixed(1) + ') rotate(' + c.rot.toFixed(1) + ')' }, rg);
       });
       if (t.shape === 'round') el('circle', { r: t.w / 2, 'class': 'top' }, rg);
       else el('rect', { x: -t.w / 2, y: -t.h / 2, width: t.w, height: t.h, rx: 9, 'class': 'top' }, rg);
       var tg = el('g', { transform: P ? 'rotate(-90)' : null }, g);   // upright labels
       var small = Math.min(t.w, t.h);
-      var fs = Math.max(26, Math.min(opts.big ? 56 : 44, small * 0.48)) * big;
       var across = t.shape === 'round' ? small : (P ? t.h : t.w);   // table width as seen on screen
-      fs = Math.min(fs, across * 0.88 / Math.max(1.2, (t.label || t.id).length * 0.62));
-      var subFs = Math.max(15 * big, fs * 0.44);
-      var name = el('text', { y: opts.big ? -subFs * 0.45 : -4, 'class': 'tname', 'font-size': fs.toFixed(0) }, tg);
+      var fs = Math.min(opts.tall ? 90 : 72, small * (opts.tall ? 0.76 : 0.64));                // number: about 2/3 of the table
+      fs = Math.min(fs, across * 0.9 / Math.max(1.2, (t.label || t.id).length * 0.62));
+      var s = Math.max(16, fs * (opts.tall ? 0.48 : 0.52));                                      // seat count under it
+      var name = el('text', { y: (-s * 0.5).toFixed(1), 'class': 'tname', 'font-size': fs.toFixed(0) }, tg);
       name.textContent = t.label || t.id;
-      var subY = opts.big ? fs * 0.42 + 2 : fs * 0.62 + 2, sub;
-      if (opts.big) {
-        // person icon + number, centred as a pair
-        var s = subFs, iw = 0.62 * s, nw = 0.58 * s * String(t.seats).length, x0 = -(iw + 0.12 * s + nw) / 2;
-        el('circle', { cx: (x0 + iw / 2).toFixed(1), cy: (subY - 0.2 * s).toFixed(1), r: (0.17 * s).toFixed(1), 'class': 'ticon' }, tg);
-        el('path', { d: 'M' + x0.toFixed(1) + ' ' + (subY + 0.32 * s).toFixed(1) + ' a' + (iw / 2).toFixed(1) + ' ' + (0.36 * s).toFixed(1) + ' 0 0 1 ' + iw.toFixed(1) + ' 0 Z', 'class': 'ticon' }, tg);
-        sub = el('text', { x: (x0 + iw + 0.12 * s + nw / 2).toFixed(1), y: subY.toFixed(1), 'class': 'tseats', 'font-size': s.toFixed(0) }, tg);
-        sub.textContent = String(t.seats);
-      } else {
-        sub = el('text', { y: subY, 'class': 'tseats', 'font-size': subFs.toFixed(0) }, tg);
-        sub.textContent = t.seats + ' ' + (opts.seatsWord || 'fő');
-      }
+      var subY = fs * 0.42 + 2, iw = 0.62 * s, nw = 0.58 * s * String(t.seats).length, x0 = -(iw + 0.12 * s + nw) / 2;
+      el('circle', { cx: (x0 + iw / 2).toFixed(1), cy: (subY - 0.2 * s).toFixed(1), r: (0.17 * s).toFixed(1), 'class': 'ticon' }, tg);
+      el('path', { d: 'M' + x0.toFixed(1) + ' ' + (subY + 0.32 * s).toFixed(1) + ' a' + (iw / 2).toFixed(1) + ' ' + (0.36 * s).toFixed(1) + ' 0 0 1 ' + iw.toFixed(1) + ' 0 Z', 'class': 'ticon' }, tg);
+      var sub = el('text', { x: (x0 + iw + 0.12 * s + nw / 2).toFixed(1), y: subY.toFixed(1), 'class': 'tseats', 'font-size': s.toFixed(0) }, tg);
+      sub.textContent = String(t.seats);
       nodes[t.id] = { g: g, t: t, sub: sub };
       function pick(e) {
         if (g.getAttribute('aria-disabled') === 'true') return;
@@ -209,7 +216,6 @@
         n.g.setAttribute('tabindex', clickable ? '0' : '-1');
         n.g.setAttribute('aria-pressed', st === 'selected' ? 'true' : 'false');
         var word = (opts.stateWords && opts.stateWords[st]) || '';
-        if (!opts.big) n.sub.textContent = (st === 'booked' && opts.stateWords) ? opts.stateWords.booked : n.t.seats + ' ' + (opts.seatsWord || 'fő');
         n.g.setAttribute('aria-label', (opts.tableWord || 'Asztal') + ' ' + (n.t.label || id) + ', ' + n.t.seats + ' ' + (opts.seatsWord || 'fő') + (word ? ', ' + word : ''));
       });
     }
