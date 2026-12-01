@@ -6,7 +6,8 @@ character timestamps -> refs/vo.wav + refs/words.json ([word, start, end, sectio
 """
 import json, os, re, base64, subprocess, urllib.request
 import numpy as np
-HERE = os.path.dirname(os.path.abspath(__file__)); SR = 48000; VOICE = 'xjlfQQ3ynqiEyRpArrT8'
+HERE = os.path.dirname(os.path.abspath(__file__)); SR = 48000; SPEED = 1.10   # user 2026-12-01: 1.18x was too fast, "bring back the speed to 1.10x" (rubberband, pitch kept)
+VOICE = 'xjlfQQ3ynqiEyRpArrT8'
 MODEL = 'eleven_v4'   # Vera is a professional voice fine-tuned only on the newer models; on eleven_multilingual_v2 she came out as a generic voice (user 2026-11-30: "not the Hungarian female voice")
 lines = [l.strip() for l in open(os.path.join(HERE, 'refs', 'script-hu.txt'), encoding='utf-8').read().split('\n')]
 items, sec = [], 0
@@ -45,12 +46,11 @@ for k, (s, text) in enumerate(items):
         if not w: ws = a
         w += c; we = b
     if w: words.append(['23' if w.lower().startswith('twenty') else w, round(t + ws, 3), round(t + we, 3), s])
-    extra = 2.0 * 1.18 if text.startswith('Emellett professzionális') else 1.2 * 1.18 if text.startswith('A közös munka') else 0   # user 2026-12-01: room for the booking / sales and the growth-chart animations
+    extra = 2.0 * SPEED if text.startswith('Emellett professzionális') else 1.2 * SPEED if text.startswith('A közös munka') else 0   # user 2026-12-01: room for the booking / sales and the growth-chart animations
     out.append((t, x)); t += len(x) / SR + (.8 if k + 1 < len(items) and items[k + 1][0] != s else .35) + extra
 N = int((t + .4) * SR); vo = np.zeros(N)
 for a, x in out: i = int(a * SR); vo[i:i + len(x)] += x[:N - i]
 vo = vo / np.abs(vo).max() * .9
-SPEED = 1.18   # user 2026-12-01: "make the speed 1.18x" (rubberband, pitch kept); every timestamp is divided by it
 subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f64le', '-ar', str(SR), '-ac', '1', '-i', '-', '-af', f'rubberband=tempo={SPEED}:pitchq=quality', os.path.join(HERE, 'refs', 'vo.wav')], input=vo.tobytes(), check=True)
 words = [[w, round(a / SPEED, 3), round(b / SPEED, 3), s] for w, a, b, s in words]; sections = {k: round(v / SPEED, 3) for k, v in sections.items()}; t = t / SPEED
 json.dump(words, open(os.path.join(HERE, 'refs', 'words.json'), 'w'), ensure_ascii=False)

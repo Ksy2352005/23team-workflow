@@ -95,7 +95,7 @@ function scene3(t, under) {
 }
 
 // ======================= sections 3–9 (the same language: one hero, shared-element morphs, few elements) =======================
-const Q = (w, after = 0) => { after /= 1.18; for (const x of WORDS) if (x[1] >= after &&   // the `after` hints were written on the 1.0x timeline; the voice is now 1.18x (user 2026-12-01)
+const Q = (w, after = 0) => { after /= 1.10; for (const x of WORDS) if (x[1] >= after &&   // the `after` hints were written on the 1.0x timeline; the voice is now 1.10x (user 2026-12-01)
    x[0].replace(/[^\wáéíóöőúüű%]/gi, '').toLowerCase().startsWith(w.toLowerCase())) return x[1]; throw new Error(w + '@' + after); };
 const ROW = (n, gap, i) => (i - (n - 1) / 2) * gap;
 function card(x, y, w, h, r, fill = '#ffffff', sh = .24) { if (w < 1 || h < 1) return; c.save(); shadow(50, 22, sh); c.fillStyle = fill; rr(c, x - w / 2, y - h / 2, w, h, r); c.fill(); c.restore(); }
@@ -431,7 +431,7 @@ function drawLater(t) {
     c.clip(); n.draw(t); c.restore(); }
 }
 
-window.DUR = +(new URLSearchParams(location.search).get('dur') || 226.5);
+window.DUR = +(new URLSearchParams(location.search).get('dur') || 242.6);
 window.EV = () => [S1, S2, ...LATER.map(s => s.t0)];
 window.render = t => {
   c.setTransform(K, 0, 0, K, 0, 0);
