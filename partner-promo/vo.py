@@ -45,7 +45,8 @@ for k, (s, text) in enumerate(items):
         if not w: ws = a
         w += c; we = b
     if w: words.append(['23' if w.lower().startswith('twenty') else w, round(t + ws, 3), round(t + we, 3), s])
-    out.append((t, x)); t += len(x) / SR + (.8 if k + 1 < len(items) and items[k + 1][0] != s else .35)
+    extra = 2.0 * 1.18 if text.startswith('Emellett professzionális') else 1.2 * 1.18 if text.startswith('A közös munka') else 0   # user 2026-12-01: room for the booking / sales and the growth-chart animations
+    out.append((t, x)); t += len(x) / SR + (.8 if k + 1 < len(items) and items[k + 1][0] != s else .35) + extra
 N = int((t + .4) * SR); vo = np.zeros(N)
 for a, x in out: i = int(a * SR); vo[i:i + len(x)] += x[:N - i]
 vo = vo / np.abs(vo).max() * .9

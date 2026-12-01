@@ -13,6 +13,7 @@ const mixc = (a, b, u) => { const p = x => [1, 3, 5].map(i => parseInt(x.slice(i
 const NAVY = '#00113F', BLUE = '#1550b8', BLUE2 = '#082c78', TURQ = '#2ED3C6', WHITE = '#F4F7FF', PAPER = '#F4F7FF';
 const PW = { fg: NAVY, acc: TURQ, bg: '#ffffff' }, PN = { fg: WHITE, acc: TURQ, bg: NAVY };
 
+const LANG = new URLSearchParams(location.search).get('lang') || 'hu';   // 'en': the English check version (user 2026-12-01)
 const WORDS = await (await fetch('words.json')).json();
 const T = (w, n = 0) => { let k = 0; for (const x of WORDS) if (x[0].replace(/[^\wáéíóöőúüű%]/gi, '').toLowerCase().startsWith(w.toLowerCase()) && k++ === n) return x[1]; throw new Error(w); };
 const LOGO = await new Promise(res => { const im = new Image(); im.onload = () => res(im); im.src = 'logo-23.png'; });
@@ -50,10 +51,12 @@ function scene1(t) {
   const gs = Math.min(w, 430) / 430; glyph(c, 'shop', 540, y + 10, 162 * gs, PW, seg(t, .7, 1.6), 1 - eIn(seg(t, S1 - .7, S1 - .35)));
   // reputation: five stars rise into a row above the tile
   for (let i = 0; i < 5; i++) { const a = hs + i * .11, s = pop(t, a, st + .25, .55); glyph(c, 'star', 540 + (i - 2) * 128, 690 - 40 * (1 - Math.min(1, s)), 54 * s, PW); }
-  // strategy: the stars fold into a line that climbs to a target
-  const k = eInOut(seg(t, st, st + 1.0)), tg = pop(t, st + .8, S1 - .3, .6);
-  if (k > 0 && out < 1) { c.save(); c.globalAlpha = 1 - out; c.strokeStyle = WHITE; c.lineWidth = 10; c.lineCap = 'round'; c.beginPath(); const steps = 60; for (let i = 0; i <= steps * k; i++) { const u = i / steps, px = 540 + 150 * Math.sin(u * Math.PI * 1.6), py = lerp(y - 255, 420, u); i ? c.lineTo(px, py) : c.moveTo(px, py); } c.stroke(); c.restore(); }
-  glyph(c, 'target', 540 + 150 * Math.sin(Math.PI * 1.6), 420, 96 * tg, { fg: WHITE, acc: TURQ, bg: BLUE }, 1, 1 - out);
+  // strategy + growth (user 2026-12-01: "business growth, like a graph"): a trend line climbs to a target; on "fejlődéshez" bars rise under it
+  const k = eInOut(seg(t, st, st + 1.0)), tg = pop(t, st + .8, S1 - .3, .6), fj = T('fejlődéshez');
+  const TP = [[250, 760], [370, 660], [480, 700], [620, 540], [790, 400]];
+  if (out < 1) TP.forEach(([px, py], i) => { const g = eOut(seg(t, fj - .25 + i * .1, fj + .35 + i * .1)); if (g <= 0) return; const h = (800 - py) * g; c.save(); c.globalAlpha = (1 - out) * (i === 4 ? .9 : .28); c.fillStyle = i === 4 ? TURQ : WHITE; rr(c, px - 30, 800 - h + 30, 60, Math.max(0, h - 30), 14); c.fill(); c.restore(); });
+  if (k > 0 && out < 1) pathDraw(TP, WHITE, 11, k, 1 - out);
+  glyph(c, 'target', 790, 400, 96 * tg, { fg: WHITE, acc: TURQ, bg: BLUE }, 1, 1 - out);
 }
 
 // scene 2 (white): a navy tile shows the brand online; it becomes the first of four tiles (time, creativity, expertise, a pro team);
@@ -161,25 +164,104 @@ scene(Q('Étlapokat') - .35, t => {
   });
   const ck = pop(t, Q('felismerhető') + .1, Q('Emellett') - .3, .55); if (ck > .01) { dot(540, 1220, 60 * ck, TURQ); pathDraw([[515, 1222], [534, 1240], [568, 1204]], '#ffffff', 12, seg(t, Q('felismerhető') + .3, Q('felismerhető') + .7)); }
 }, { type: 'page', rect: t => { const y = 900, k = 1; return [540, y, 560, 720, 56]; } });
-// 5. websites, booking, web shop (blue): a browser builds; its content becomes a calendar with a booked slot, then a shop with a cart that counts
-const WB = { web: Q('weboldalakat'), book: Q('foglalási'), shop: Q('webáruházakat'), mob: Q('bemutathassák'), sell: Q('értékesíthessék') };
-scene(Q('Emellett') - .35, t => {
+// 5. websites, booking, web shop (blue) — user 2026-12-01: "actual website mock-ups on phone and laptop, showing dates and booking and
+// confirmation, showing product sales increasing". A laptop builds a real-looking site; a phone shows it on mobile, then a customer books a
+// date and a time and gets a confirmation (the laptop receives the booking); then a product goes into the cart and a sales chart climbs.
+const WB = { in: Q('Emellett'), web: Q('weboldalakat'), book: Q('foglalási'), shop: Q('webáruházakat'), dev: Q('tervezünk'), mob: Q('bemutathassák'), recv: Q('foglalásokat'), sell: Q('értékesíthessék') };
+const LX = 540, LY = 760, SW = 800, SH = 500, SX = LX - SW / 2, SY = LY - 270 + 26;   // laptop: inner screen top-left (SX, SY), 800×500
+const PX = 830, PY = 1400, PSW = 238, PSH = 500;                                          // phone: centre, inner screen size
+function txt(s, x, y, size, col, al = 'center', font = 'Montserrat', wt = 700) { c.save(); c.font = `${wt} ${size}px ${font}`; c.textAlign = al; c.textBaseline = 'middle'; c.fillStyle = col; c.fillText(s, x, y); c.restore(); }
+function cursorAt(x, y, a, press = 0) { if (a <= .01) return; c.save(); c.globalAlpha = a; c.translate(x, y); const s = 1.5 * (1 - .12 * press); c.scale(s, s); shadow(10, 4, .3);
+  c.fillStyle = '#ffffff'; c.strokeStyle = NAVY; c.lineWidth = 2.4; c.lineJoin = 'round'; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, 30); c.lineTo(8, 23); c.lineTo(14, 36); c.lineTo(19, 34); c.lineTo(13, 21); c.lineTo(23, 21); c.closePath(); c.fill(); c.shadowColor = 'transparent'; c.stroke(); c.restore(); }
+function tap(x, y, t0, t) { const u = seg(t, t0, t0 + .5); if (u <= 0 || u >= 1) return; ring(x, y, 14 + 34 * eOut(u), TURQ, 5, 1 - u); dot(x, y, 16 * (1 - u), TURQ, .6 * (1 - u)); }
+function product(kind, x, y, s) {   // simple product shapes on a soft photo tile
+  c.save(); c.translate(x, y); c.scale(s, s);
+  if (kind === 0) { c.fillStyle = NAVY; rr(c, -26, -40, 52, 86, 16); c.fill(); c.fillStyle = TURQ; rr(c, -12, -58, 24, 22, 6); c.fill(); c.fillStyle = '#ffffff'; rr(c, -18, -6, 36, 26, 6); c.fill(); }          // a bottle
+  else if (kind === 1) { c.fillStyle = TURQ; rr(c, -40, -24, 80, 70, 12); c.fill(); c.strokeStyle = NAVY; c.lineWidth = 8; c.beginPath(); c.arc(0, -24, 20, Math.PI, 0); c.stroke(); }      // a bag
+  else { c.fillStyle = NAVY; rr(c, -34, -30, 60, 70, 14); c.fill(); c.strokeStyle = NAVY; c.lineWidth = 9; c.beginPath(); c.arc(28, 4, 16, -Math.PI / 2, Math.PI / 2); c.stroke(); dot(-4, -40, 9, TURQ); }   // a mug
+  c.restore(); }
+const PRICE = LANG === 'en' ? ['€24', '€39', '€18'] : ['8 990 Ft', '14 900 Ft', '6 490 Ft'];
+scene(WB.in - .35, t => {
   bgRadial(BLUE, BLUE2); drift(t, 'rgba(46,211,198,.10)', 1);
-  const s = spring(t, Q('Emellett') - .1, .8), bw = 760 * s, bh = 560 * s, x = 540 - lerp(0, 90, eInOut(seg(t, WB.mob - .3, WB.mob + .5))), y = 900; if (s < .01) return;
-  card(x, y, bw, bh, 40, '#ffffff', .3); c.save(); c.translate(x, y); c.scale(s, s);
-  bar(-340, -250, 680, 34, '#eef2f9'); [-318, -290, -262].forEach(dx => dot(dx, -233, 7, '#c9d1e2'));
-  const mode = t < WB.book - .1 ? 0 : t < WB.shop - .1 ? 1 : 2, mk = m => eInOut(seg(t, [WB.web, WB.book, WB.shop][m] - .1, [WB.web, WB.book, WB.shop][m] + .5)), mo = m => mode === m ? mk(m) : 0;
-  // website: hero + three cards build on
-  const a0 = mo(0) || (mode === 0 ? 0 : 0), w0 = mode === 0 ? eOut(seg(t, WB.web, WB.web + .9)) : 0;
-  if (mode === 0) { c.save(); c.globalAlpha = 1; c.fillStyle = NAVY; rr(c, -320, -190, 640 * w0, 200, 22); c.fill(); bar(-290, -120, 260 * w0, 26, '#ffffff'); bar(-290, -76, 120 * w0, 30, TURQ); for (let i = 0; i < 3; i++) { const k = eOut(seg(t, WB.web + .3 + i * .15, WB.web + .9 + i * .15)); c.fillStyle = '#eef2f9'; rr(c, -320 + i * 220, 40 + 30 * (1 - k), 200, 180, 22); c.globalAlpha = k; c.fill(); c.globalAlpha = 1; } c.restore(); }
-  if (mode === 1) { const k = mk(1); for (let i = 0; i < 15; i++) { const cx = -300 + (i % 5) * 150, cy = -170 + Math.floor(i / 5) * 130, kk = eOut(clamp(k * 1.6 - i * .03)); c.fillStyle = i === 8 && t > WB.book + .9 ? TURQ : '#eef2f9'; c.globalAlpha = kk; rr(c, cx - 58, cy - 48, 116, 96, 18); c.fill(); c.globalAlpha = 1; }
-    if (t > WB.book + .9) pathDraw([[-20, 92], [-2, 110], [32, 74]], '#ffffff', 10, seg(t, WB.book + 1.0, WB.book + 1.3)); }
-  if (mode === 2) { const k = mk(2); for (let i = 0; i < 6; i++) { const cx = -220 + (i % 3) * 220, cy = -120 + Math.floor(i / 3) * 210, kk = eOut(clamp(k * 1.6 - i * .06)); c.globalAlpha = kk; c.fillStyle = '#eef2f9'; rr(c, cx - 95, cy - 90, 190, 180, 22); c.fill(); dot(cx, cy - 20, 40, [NAVY, TURQ, BLUE][i % 3]); bar(cx - 60, cy + 46, 120, 14, NAVY, .7); c.globalAlpha = 1; } }
+  const ls = spring(t, WB.in - .15, .8); if (ls < .01) return;
+  // —— the laptop ——
+  c.save(); c.translate(LX, LY); c.scale(ls, ls); c.translate(-LX, -LY);
+  card(LX, LY, SW + 44, SH + 64, 34, '#0a1745', .35);                                   // lid
+  c.fillStyle = '#dfe6f3'; c.beginPath(); c.moveTo(LX - 470, LY + 296); c.lineTo(LX + 470, LY + 296); c.lineTo(LX + 440, LY + 324); c.lineTo(LX - 440, LY + 324); c.closePath(); c.fill();   // base
+  c.fillStyle = '#c3cde0'; rr(c, LX - 470, LY + 290, 940, 12, 6); c.fill(); c.fillStyle = '#b4bfd6'; rr(c, LX - 70, LY + 290, 140, 8, 4); c.fill();
+  c.save(); rr(c, SX, SY, SW, SH, 10); c.clip(); c.fillStyle = '#ffffff'; c.fillRect(SX, SY, SW, SH);
+  // scroll: 0 = top (hero + services), 1 = the shop section
+  const sc = 430 * (eInOut(seg(t, WB.shop - .1, WB.shop + .6)) - eInOut(seg(t, WB.mob - .3, WB.mob + .3)) + eInOut(seg(t, WB.sell - .25, WB.sell + .35)));
+  const b = k => eOut(seg(t, WB.web + k, WB.web + k + .55));                               // build-on of each block
+  c.save(); c.translate(SX, SY);
+  // browser bar + nav (fixed)
+  c.fillStyle = '#eef2f9'; c.fillRect(0, 0, SW, 40); [20, 40, 60].forEach(x => dot(x, 20, 6, '#c9d1e2')); bar(200, 12, 400, 16, '#ffffff');
+  c.save(); c.globalAlpha = b(0); dot(40, 70, 15, NAVY); dot(40, 70, 6, TURQ); bar(64, 63, 90, 14, NAVY); [0, 1, 2, 3].forEach(i => bar(400 + i * 72, 64, 52, 12, '#c3cde0')); c.restore();
+  const cartPop = 1 + .3 * Math.exp(-Math.max(0, t - (WB.sell + .75)) * 7) * (t > WB.sell + .75 ? 1 : 0);
+  glyph(c, 'cart', 755, 70, 17 * b(0) * cartPop, { fg: NAVY, acc: TURQ });
+  const nCart = t < WB.sell + .75 ? 0 : Math.min(99, 1 + Math.floor(Math.max(0, t - (WB.sell + 1.6)) * 14));
+  if (nCart) { dot(774, 56, 12, TURQ); txt(String(nCart), 774, 57, 13, NAVY); }
+  c.save(); c.beginPath(); c.rect(0, 100, SW, SH - 100); c.clip(); c.translate(0, -sc);
+  // hero
+  c.save(); c.globalAlpha = b(.1); c.fillStyle = NAVY; rr(c, 20, 112 + 20 * (1 - b(.1)), 760, 214, 18); c.fill();
+  bar(56, 160, 300 * b(.25), 26, '#ffffff'); bar(56, 198, 220 * b(.3), 26, '#ffffff'); bar(56, 242, 250 * b(.35), 12, 'rgba(255,255,255,.45)'); bar(56, 270, 150 * b(.4), 36, TURQ); c.restore();
+  imgCard(590, 219, 300, 172, 16, b(.3), PW, '#dbe4f3');
+  // services: three cards (they lift when the voice says "showcase their services")
+  ['bulb', 'target', 'star'].forEach((g, i) => { const k = b(.45 + i * .1), x = 20 + i * 260, hv = eInOut(seg(t, WB.mob + .2 + i * .35, WB.mob + .45 + i * .35)) * (1 - eInOut(seg(t, WB.mob + .6 + i * .35, WB.mob + .85 + i * .35)));
+    if (k < .01) return; c.save(); c.globalAlpha = k; c.translate(0, 18 * (1 - k) - 12 * hv); if (hv > .01) shadow(30, 14, .25 * hv); c.fillStyle = hv > .5 ? '#ffffff' : '#eef2f9'; rr(c, x, 346, 240, 140, 18); c.fill(); c.restore();
+    c.save(); c.globalAlpha = k; c.translate(0, 18 * (1 - k) - 12 * hv); glyph(c, g, x + 52, 400, 26, PW); bar(x + 96, 384, 110, 14, NAVY); bar(x + 96, 410, 80, 10, '#c3cde0'); bar(x + 30, 446, 180, 10, '#dfe6f3'); c.restore(); });
+  // shop section
+  bar(20, 530, 190, 22, NAVY); bar(20, 562, 120, 10, '#c3cde0');
+  for (let i = 0; i < 3; i++) { const x = 20 + i * 260, picked = i === 1 && t > WB.sell + .2 && t < WB.sell + .9;
+    c.fillStyle = '#eef2f9'; rr(c, x, 590, 240, 300, 18); c.fill(); c.fillStyle = ['#dbe4f3', '#e6f7f5', '#e3e8f2'][i]; rr(c, x + 12, 602, 216, 170, 12); c.fill();
+    if (!(i === 1 && t > WB.sell + .25 && t < WB.sell + .8)) product(i, x + 120, 690, 1);
+    txt(PRICE[i], x + 24, 820, 24, NAVY, 'left'); const pr = i === 1 ? 1 + .25 * Math.exp(-Math.max(0, t - WB.sell - .2) * 9) * (t > WB.sell + .2 ? 1 : 0) : 1; dot(x + 200, 840, 22 * pr, picked ? NAVY : TURQ); txt('+', x + 200, 841, 30, '#ffffff'); bar(x + 24, 846, 100, 10, '#c3cde0'); }
   c.restore();
-  // the cart and its counter
-  const cs = pop(t, WB.shop + .3, 1e9, .6); if (cs > .01) { card(x + 300, y - 330, 150 * cs, 150 * cs, 44 * cs, NAVY, .3); glyph(c, 'cart', x + 300, y - 330, 46 * cs, PN); const n = t < WB.sell ? 0 : Math.min(9, 1 + Math.floor((t - WB.sell) / .5)); if (n) { const b = 1 + .25 * Math.exp(-((t - WB.sell) % .5) * 8); dot(x + 360, y - 390, 34 * b, TURQ); counter(x + 360, y - 388, String(n), 34, NAVY); } }
-  // a phone beside it: the same site on mobile
-  const ps = spring(t, WB.mob - .2, .7); if (ps > .01) { const px = 540 + 330, py = 1290; card(px, py, 220 * ps, 420 * ps, 40 * ps, '#ffffff', .3); c.save(); c.translate(px, py); c.scale(ps, ps); c.fillStyle = NAVY; rr(c, -90, -170, 180, 120, 18); c.fill(); for (let i = 0; i < 3; i++) { c.fillStyle = '#eef2f9'; rr(c, -90, -30 + i * 64, 180, 52, 14); c.fill(); } c.restore(); }
+  // the product flies into the cart
+  { const u = eInOut(seg(t, WB.sell + .25, WB.sell + .8)); if (u > 0 && u < 1) { const x = lerp(400, 755, u), y = lerp(690 - sc, 70, u) - 120 * Math.sin(Math.PI * u); product(1, x, y, lerp(1, .3, u)); } }
+  // the business receives the booking: a toast on the laptop
+  { const k = spring(t, WB.recv + 1.75, .6); if (k > .01) { const x = SW - 20 - 300 * k + 300 * 0, y = 112; c.save(); c.globalAlpha = Math.min(1, k); shadow(30, 12, .25); c.fillStyle = '#ffffff'; rr(c, lerp(SW + 10, SW - 320, Math.min(1.05, k)), y, 300, 90, 18); c.fill(); c.restore();
+    const tx = lerp(SW + 10, SW - 320, Math.min(1.05, k)); dot(tx + 46, y + 45, 26, TURQ); pathDraw([[tx + 34, y + 46], [tx + 43, y + 55], [tx + 59, y + 37]], '#ffffff', 6, seg(t, WB.recv + 1.9, WB.recv + 2.2)); txt('12 · 14:00', tx + 86, y + 34, 26, NAVY, 'left'); bar(tx + 86, y + 56, 150, 10, '#c3cde0'); } }
+  c.restore(); c.restore();
+  // the cursor (designing, then showing the services, then adding a product to the cart)
+  { const cx = track([[WB.dev - .3, 960], [WB.dev + .3, 700, eOut], [WB.mob, 640], [WB.mob + .3, SX + 140, eInOut], [WB.mob + .65, SX + 400, eInOut], [WB.mob + 1.0, SX + 660, eInOut], [WB.sell - .3, SX + 660], [WB.sell + .15, SX + 480, eInOut]]);
+    const cy = track([[WB.dev - .3, 1150], [WB.dev + .3, SY + 250, eOut], [WB.mob, SY + 250], [WB.mob + .3, SY + 430, eInOut], [WB.sell - .3, SY + 430], [WB.sell + .15, SY + 840 - 430, eInOut]]);
+    const a = eOut(seg(t, WB.dev - .3, WB.dev + .1)) * (1 - eIn(seg(t, WB.recv - .5, WB.recv - .1))) + eOut(seg(t, WB.sell - .3, WB.sell)) * (1 - eIn(seg(t, WB.sell + 1.2, WB.sell + 1.6)));
+    const press = Math.exp(-Math.pow((t - WB.sell - .2) / .08, 2)); cursorAt(cx(t), cy(t), Math.min(1, a), press); }
+  c.restore();
+  // —— the phone: the same site on mobile → booking calendar → time → confirmation ——
+  const ps = spring(t, WB.web + .5, .7); if (ps > .01) { c.save(); c.translate(PX, PY); c.scale(ps * 1.3, ps * 1.3);
+    card(0, 0, PSW + 26, PSH + 26, 46, '#0a1745', .4); c.save(); rr(c, -PSW / 2, -PSH / 2, PSW, PSH, 36); c.clip(); c.fillStyle = '#ffffff'; c.fillRect(-PSW / 2, -PSH / 2, PSW, PSH); c.translate(-PSW / 2, -PSH / 2);
+    const m1 = eInOut(seg(t, WB.book - .1, WB.book + .45)), m2 = eInOut(seg(t, WB.recv + 1.35, WB.recv + 1.75));
+    // screen 0: mobile site (slides left as the calendar comes in)
+    if (m1 < 1) { c.save(); c.translate(-PSW * m1, 0); dot(28, 46, 10, NAVY); bar(46, 40, 60, 12, NAVY); [0, 1, 2].forEach(i => bar(176, 36 + i * 8, 34, 4, NAVY)); c.fillStyle = NAVY; rr(c, 12, 72, PSW - 24, 170, 16); c.fill(); bar(28, 104, 130, 16, '#ffffff'); bar(28, 130, 90, 16, '#ffffff'); bar(28, 196, 90, 26, TURQ);
+      for (let i = 0; i < 2; i++) { c.fillStyle = '#eef2f9'; rr(c, 12, 258 + i * 110, PSW - 24, 96, 14); c.fill(); glyph(c, ['bulb', 'target'][i], 52, 306 + i * 110, 20, PW); bar(84, 290 + i * 110, 100, 12, NAVY); bar(84, 312 + i * 110, 70, 9, '#c3cde0'); } c.restore(); }
+    // screen 1: the booking calendar, then the times
+    if (m1 > 0 && m2 < 1) { c.save(); c.translate(PSW * (1 - m1) - PSW * m2, 0);
+      c.fillStyle = NAVY; c.fillRect(0, 0, PSW, 84); bar(70, 40, 98, 16, '#ffffff'); pathDraw([[34, 40], [26, 48], [34, 56]], '#ffffff', 5, 1); pathDraw([[204, 40], [212, 48], [204, 56]], '#ffffff', 5, 1);
+      const pick = t > WB.recv + .05, tm = eOut(seg(t, WB.recv + .35, WB.recv + .8));
+      for (let d = 1; d <= 28; d++) { const col = (d - 1) % 7, row = Math.floor((d - 1) / 7), x = 22 + col * 32.3, y = 112 + row * 40 - 60 * tm * 0, k = eOut(seg(t, WB.book + .1 + d * .012, WB.book + .45 + d * .012));
+        if (d === 12 && pick) dot(x, y, 16 * (1 + .2 * Math.exp(-(t - WB.recv - .05) * 9)), TURQ); c.save(); c.globalAlpha = k; txt(String(d), x, y + 1, 15, d === 12 && pick ? '#ffffff' : (col > 4 ? '#9aa6c0' : NAVY)); c.restore(); }
+      tap(22 + 4 * 32.3, 152, WB.recv, t);
+      ['10:00', '11:30', '14:00'].forEach((s, i) => { const k = eOut(seg(t, WB.recv + .35 + i * .08, WB.recv + .75 + i * .08)); if (k <= 0) return; const sel = i === 2 && t > WB.recv + .85, y = 282 + i * 52 + 30 * (1 - k);
+        c.save(); c.globalAlpha = k; c.fillStyle = sel ? TURQ : '#eef2f9'; rr(c, 16, y, PSW - 32, 42, 21); c.fill(); txt(s, PSW / 2, y + 22, 18, NAVY); c.restore(); });
+      tap(PSW / 2, 282 + 2 * 52 + 21, WB.recv + .85, t);
+      const bk = eOut(seg(t, WB.recv + .6, WB.recv + 1.0)); if (bk > 0) { const pr = Math.exp(-Math.pow((t - WB.recv - 1.2) / .07, 2)); c.save(); c.globalAlpha = bk; c.fillStyle = NAVY; rr(c, 16 + 6 * pr, 446 + 3 * pr, PSW - 32 - 12 * pr, 40, 20); c.fill(); pathDraw([[PSW / 2 - 14, 466], [PSW / 2 - 3, 476], [PSW / 2 + 15, 456]], '#ffffff', 5, 1); c.restore(); tap(PSW / 2, 466, WB.recv + 1.15, t); }
+      c.restore(); }
+    // screen 2: confirmed
+    if (m2 > 0) { c.save(); c.translate(PSW * (1 - m2), 0); const k = spring(t, WB.recv + 1.6, .7);
+      dot(PSW / 2, 170, 70 * k, TURQ); pathDraw([[PSW / 2 - 30, 172], [PSW / 2 - 8, 194], [PSW / 2 + 32, 150]], '#ffffff', 12, seg(t, WB.recv + 1.8, WB.recv + 2.15));
+      for (let n = 0; n < 2; n++) { const u = seg(t, WB.recv + 1.7 + n * .25, WB.recv + 2.6 + n * .25); if (u > 0 && u < 1) ring(PSW / 2, 170, 70 + 60 * eOut(u), TURQ, 4, (1 - u) * .7); }
+      const ck = eOut(seg(t, WB.recv + 2.0, WB.recv + 2.5)); c.save(); c.globalAlpha = ck; c.fillStyle = NAVY; rr(c, 30, 280 + 20 * (1 - ck), PSW - 60, 52, 26); c.fill(); txt('12 · 14:00', PSW / 2, 307 + 20 * (1 - ck), 20, '#ffffff'); bar(50, 360, PSW - 100, 12, '#c3cde0'); bar(70, 384, PSW - 140, 12, '#dfe6f3'); c.restore(); c.restore(); }
+    c.restore(); c.fillStyle = '#0a1745'; rr(c, -40, -PSH / 2 + 4, 80, 18, 9); c.fill(); c.restore(); }
+  // —— sales climbing: a card with a rising chart and an order counter ——
+  const ss = spring(t, WB.sell + .9, .8); if (ss > .01) { const x = 330, y = 1440; c.save(); c.translate(x, y); c.scale(ss * 1.15, ss * 1.15); card(0, 0, 440, 360, 40, '#ffffff', .3);
+    const g = eInOut(seg(t, WB.sell + 1.1, WB.sell + 3.6)), n = Math.round(248 * g);
+    glyph(c, 'cart', -150, -112, 30, { fg: NAVY, acc: TURQ }); c.fillStyle = TURQ; c.beginPath(); c.moveTo(-80, -100); c.lineTo(-62, -128); c.lineTo(-44, -100); c.closePath(); c.fill(); txt(String(n), -30, -112, 54, NAVY, 'left', 'MBlack', 900);
+    const pts = [[-170, 130], [-110, 110], [-50, 118], [10, 70], [70, 50], [130, -10], [170, -40]].map(([px, py]) => [px, lerp(130, py, eOut(seg(t, WB.sell + 1.1, WB.sell + 2.2)))]);
+    for (let i = 0; i < pts.length; i++) { const k = eOut(seg(t, WB.sell + 1.1 + i * .22, WB.sell + 1.6 + i * .22)); if (k > 0) { const h = (150 - pts[i][1]) * k; c.fillStyle = i === pts.length - 1 ? TURQ : '#e3e9f5'; rr(c, pts[i][0] - 16, 150 - h, 32, h, 8); c.fill(); } }
+    pathDraw(pts, TURQ, 8, g); const e = pts[pts.length - 1]; if (g > .98) dot(e[0], e[1], 12, NAVY);
+    c.restore(); }
 }, { type: 'wipe', at: [540, 1220] });
 // 6. photo & video (white): a camera flashes, photos fan out; the frame becomes a product shot, an ad video, a vertical reel; then the production line
 const PV = { ph: Q('fotókat'), vid: Q('videókat'), prod: Q('termékfotózástól'), ad: Q('reklámvideóktól'), reel: Q('reelsvideók'), pro: Q('professzionális', 79), full: Q('teljes', 82) };
@@ -216,7 +298,7 @@ scene(Q('közösségi', 85) - .55, t => {
     const tx = seg(t, SM.txt, SM.txt + 1.0); if (tx > 0) { c.fillStyle = '#ffffff'; c.save(); shadow(30, 12, .2); rr(c, -170, 240, 340, 110, 22); c.fill(); c.restore(); bar(-140, 266, 270 * tx, 14, NAVY); bar(-140, 296, 200 * clamp(tx * 1.5 - .5), 14, '#c9d1e2'); } }
   if (view === 2) { const k = seg(t, SM.post, SM.post + 1.6); for (let i = 0; i < 5; i++) { dot(-150 + i * 75, -310, 30, i < k * 6 ? TURQ : '#eef2f9'); ring(-150 + i * 75, -310, 36, TURQ, 4, i < k * 6 ? 1 : 0); }
     for (let i = 0; i < 9; i++) { const x = -125 + (i % 3) * 125, y = -180 + Math.floor(i / 3) * 125, g = eOut(clamp(k * 9 - i)); c.fillStyle = '#eef2f9'; rr(c, x - 55, y - 55, 110, 110, 14); c.fill(); c.fillStyle = [NAVY, TURQ, BLUE][i % 3]; c.globalAlpha = g; rr(c, x - 55, y - 55, 110, 110, 14); c.fill(); c.globalAlpha = 1; }
-    const fk = eInOut(seg(t, SM.grow, SM.grow + 1.8)), n = Math.round(lerp(1240, 12400, fk)); counter(0, 250, n.toLocaleString('hu-HU'), 52, NAVY); pathDraw([[-140, 340], [-60, 320], [20, 300], [80, 270], [140, 220]], TURQ, 10, fk); }
+    const fk = eInOut(seg(t, SM.grow, SM.grow + 1.8)), n = Math.round(lerp(1240, 12400, fk)); counter(0, 250, n.toLocaleString(LANG === 'en' ? 'en-US' : 'hu-HU'), 52, NAVY); pathDraw([[-140, 340], [-60, 320], [20, 300], [80, 270], [140, 220]], TURQ, 10, fk); }
   c.restore();
   // ideas, photos / videos / graphics around the phone (they fly into it when the posts go out)
   const fly = eIn(seg(t, SM.post - .2, SM.post + .4));
@@ -312,11 +394,15 @@ scene(PT.mod - .45, t => {
     const fl = Math.exp(-Math.pow(((t - PT.third - .9) % 1.2) / .07, 2)); if (fl > .02) { c.save(); c.globalAlpha = fl * .5 * b3; c.fillStyle = '#ffffff'; c.fillRect(0, 0, 1080, 1920); c.restore(); }
     for (let i = 0; i < 3; i++) glyph(c, 'person', 540 + ROW(3, 150, i), 1420, 72 * pop(t, PT.mgmt + i * .1, 1e9, .5) * b3, { fg: WHITE }); }
   // you, the client, 23 Team: three nodes on a slowly turning triangle, joined by turquoise lines; each one's part lights up
-  const b4 = spring(t, PT.team - .2, .8); if (b4 > .01) { const spin = t > PT.together ? (t - PT.together) * .35 : 0, R = 320; const P = [0, 1, 2].map(i => { const a = -Math.PI / 2 + i * 2.094 + spin; return [540 + Math.cos(a) * R, 1000 + Math.sin(a) * R]; });
+  const b4 = spring(t, PT.team - .2, .8); if (b4 > .01) { const spin = t > PT.together ? (t - PT.together) * .35 : 0, gUp = eInOut(seg(t, PT.grow - .6, PT.grow + .2)), R = 320 - 50 * gUp, CY = 1000 - 110 * gUp; const P = [0, 1, 2].map(i => { const a = -Math.PI / 2 + i * 2.094 + spin; return [540 + Math.cos(a) * R, CY + Math.sin(a) * R]; });
     [[0, 1], [1, 2], [2, 0]].forEach(([a, b], i) => pathDraw([P[a], P[b]], TURQ, 10, eInOut(seg(t, Q('ügyfél', 213) + i * .2, Q('ügyfél', 213) + .6 + i * .2)), b4));
     const hYou = eInOut(seg(t, PT.you - .2, PT.you + .3)) * (1 - eInOut(seg(t, PT.t23 - .5, PT.t23))), hT = eInOut(seg(t, PT.t23 - .2, PT.t23 + .3)) * (1 - eInOut(seg(t, PT.together - .4, PT.together)));
     node(...P[0], b4, 'you', hYou); node(...P[1], b4 * pop(t, Q('ügyfél', 213) - .1, 1e9, .6), 'shop', 0); node(...P[2], b4 * pop(t, Q('23', 214) - .1, 1e9, .6), 't23', hT);
-    const g = eOut(seg(t, PT.grow - .3, PT.grow + .7)); if (g > 0) { card(540, 1000, 170 * g, 170 * g, 48 * g, TURQ, .25); glyph(c, 'chart', 540, 1000, 56 * g, { fg: NAVY, acc: '#ffffff', bg: TURQ }); } }
+    const g = spring(t, PT.grow - .35, .8); if (g > .01) { c.save(); c.translate(540, 1560); c.scale(g, g); card(0, 0, 640, 300, 40, '#ffffff', .3);   // growth chart (user 2026-12-01)
+      const u = eInOut(seg(t, PT.grow - .1, PT.grow + 1.6)), GP = [[-250, 90], [-170, 60], [-90, 72], [-10, 20], [70, 0], [150, -50], [230, -95]];
+      GP.forEach(([px, py], i) => { const kk = eOut(seg(t, PT.grow - .1 + i * .16, PT.grow + .4 + i * .16)); if (kk <= 0) return; const h = (115 - py) * kk; c.fillStyle = i === GP.length - 1 ? TURQ : '#e3e9f5'; rr(c, px - 22, 115 - h, 44, h, 10); c.fill(); });
+      pathDraw(GP, NAVY, 9, u); if (u > .97) { const [ex, ey] = GP[GP.length - 1]; c.fillStyle = NAVY; c.beginPath(); c.moveTo(ex + 26, ey - 26); c.lineTo(ex - 6, ey - 20); c.lineTo(ex + 20, ey + 6); c.closePath(); c.fill(); }
+      c.restore(); } }
 }, { type: 'wipe', at: [540, 930] });
 // 12. your commission (white): a big 20 %; months tick by and a coin drops into the stack each month
 const CM = { pct: Q('20%'), each: Q('hónapban'), client: Q('ajánlott') };
@@ -325,14 +411,14 @@ scene(Q('Minden', 245) - .35, t => {
   const cs = spring(t, CM.client - .3, .7) * (1 - eInOut(seg(t, CM.pct - .5, CM.pct - .1))); if (cs > .01) { card(540, 960, 300 * cs, 300 * cs, 80 * cs, NAVY, .28); glyph(c, 'shop', 540, 965, 110 * cs, PN); }
   const ps = spring(t, CM.pct - .2, .8); if (ps > .01) { c.save(); c.translate(540, 820); c.scale(ps, ps); counter(0, 0, '20%', 260, NAVY); c.restore(); }
   for (let i = 0; i < 6; i++) { const a = CM.each - .1 + i * .4, u = eOut(seg(t, a, a + .45)); if (u <= 0) continue; const y = lerp(1100, 1420 - i * 34, u); c.save(); shadow(20, 8, .2); c.fillStyle = TURQ; c.beginPath(); c.ellipse(540, y, 120, 34, 0, 0, 7); c.fill(); c.restore(); c.fillStyle = '#1fb6aa'; c.beginPath(); c.ellipse(540, y + 8, 120, 30, 0, 0, Math.PI); c.fill(); }
-  const ms = ['JAN', 'FEB', 'MÁR', 'ÁPR', 'MÁJ', 'JÚN'], k = Math.min(5, Math.max(0, Math.floor((t - CM.each + .1) / .4))); if (t > CM.each - .2) { const s = pop(t, CM.each - .2, 1e9, .5); card(540, 1660, 220 * s, 110 * s, 30 * s, NAVY, .25); c.save(); c.globalAlpha = s; counter(540, 1664, ms[k], 44, '#ffffff'); c.restore(); }
+  const ms = LANG === 'en' ? ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN'] : ['JAN', 'FEB', 'MÁR', 'ÁPR', 'MÁJ', 'JÚN'], k = Math.min(5, Math.max(0, Math.floor((t - CM.each + .1) / .4))); if (t > CM.each - .2) { const s = pop(t, CM.each - .2, 1e9, .5); card(540, 1660, 220 * s, 110 * s, 30 * s, NAVY, .25); c.save(); c.globalAlpha = s; counter(540, 1664, ms[k], 44, '#ffffff'); c.restore(); }
 }, { type: 'page', rect: t => [540, 1000, 236, 236, 118] });
 // 13. closing (blue): the 23 badge; it holds
 scene(Q('23', 255) - .35, t => {
   bgRadial(BLUE, BLUE2); drift(t, 'rgba(46,211,198,.10)', 1);
   const s = spring(t, Q('23', 255) - .1, .9), R = 250 * s; if (R < 1) return; card(540, 900, R * 2, R * 2, R, '#ffffff', .3); const lw = R * 1.15, lh = lw * LOGO.height / LOGO.width; c.drawImage(LOGO_N, 540 - lw / 2, 900 - lh / 2, lw, lh);
   for (let n = 0; n < 2; n++) { const u = ((t - Q('23', 255)) / 2.6 + n / 2) % 1; ring(540, 900, R + 20 + u * 260, WHITE, 3, (1 - u) * .3); }
-  const k = eOut(seg(t, Q('Minden', 256) - .1, Q('Minden', 256) + .8)); if (k > 0) { c.save(); c.globalAlpha = k; c.font = '900 50px MBlack'; c.textAlign = 'center'; c.fillStyle = WHITE; c.fillText('Minden, amire egy vállalkozásnak', 540, 1300 + 20 * (1 - k)); c.fillStyle = TURQ; c.fillText('szüksége van az online fejlődéshez.', 540, 1368 + 20 * (1 - k)); c.restore(); }
+  const k = eOut(seg(t, Q('Minden', 256) - .1, Q('Minden', 256) + .8)); if (k > 0) { c.save(); c.globalAlpha = k; c.font = '900 50px MBlack'; c.textAlign = 'center'; c.fillStyle = WHITE; c.fillText(LANG === 'en' ? 'Everything a business needs' : 'Minden, amire egy vállalkozásnak', 540, 1300 + 20 * (1 - k)); c.fillStyle = TURQ; c.fillText(LANG === 'en' ? 'to grow online.' : 'szüksége van az online fejlődéshez.', 540, 1368 + 20 * (1 - k)); c.restore(); }
 }, { type: 'wipe', at: [540, 960] });
 
 // —— the compositor for sections 3–9: transitions are a page growing out of the previous hero, or a circle wipe ——
@@ -345,7 +431,7 @@ function drawLater(t) {
     c.clip(); n.draw(t); c.restore(); }
 }
 
-window.DUR = +(new URLSearchParams(location.search).get('dur') || 223.3);
+window.DUR = +(new URLSearchParams(location.search).get('dur') || 226.5);
 window.EV = () => [S1, S2, ...LATER.map(s => s.t0)];
 window.render = t => {
   c.setTransform(K, 0, 0, K, 0, 0);

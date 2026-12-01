@@ -11,7 +11,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); SR = 48000
 C = json.load(open(os.path.join(HERE, 'flat', 'cues.json'))); END = C['dur']
 def load(p): return np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', p, '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, np.float32).astype(np.float64)
-N = int(END * SR); vo = np.zeros(N); v = load(os.path.join(HERE, 'refs', 'vo.wav')); vo[:min(N, len(v))] = v[:N]
+N = int(END * SR); vo = np.zeros(N); v = load(os.path.join(HERE, os.environ.get('VO', 'refs/vo.wav'))); vo[:min(N, len(v))] = v[:N]
 fx = np.zeros(N); LIB = {}
 def sfx(name):
     if name not in LIB: x = load(os.path.join(HERE, '..', 'tools', 'sfx-lib', name + '.mp3')); LIB[name] = x / (np.abs(x).max() + 1e-9)
@@ -35,6 +35,12 @@ t23 = [w[1] for w in W if w[0] == '23']
 add('reveal-shimmer', t23[0], .24); add('reveal-shimmer', t23[-1], .28)
 t20 = first('20%'); add('swell-glow', t20, .2); [add('coin-clink', t20 + .5 + .32 * k, .09, 1 + .04 * k) for k in range(3)]
 add('camera-shutter', first('fotókat') - .05, .12)
+# the booking and the sale (user 2026-12-01 mock-ups): taps on the date, the time and the button, a sparkle on the confirmation, a clink as the product lands in the cart, a swell as sales climb
+rv, sl = first('foglalásokat'), first('értékesíthessék')
+for dt in (0, .85, 1.15): add('pop-soft', rv + dt, .12, 1.35)
+add('sparkle-soft', rv + 1.65, .16); add('pop-soft', sl + .2, .12, 1.35); add('coin-clink', sl + .75, .1); add('swell-glow', sl + 1.1, .12)
+# growth charts: a soft rising draw-on as the bars climb
+add('draw-on-a', first('fejlődéshez') - .25, .13); add('draw-on-b', first('fejlődni') - .2, .14)
 # music: the track's own outro ends ~213 s; repeat a 12 s phrase in the middle (1 s crossfade) so the outro lands on the closing badge
 m = load(os.path.join(HERE, 'refs', 'music-minimal.mp3')); m = m / (np.abs(m).max() + 1e-9)
 a, b, xf = int(100 * SR), int(88 * SR), int(1 * SR); ramp = np.linspace(0, 1, xf)
@@ -44,5 +50,5 @@ env = np.convolve(np.abs(vo), np.ones(int(.4 * SR)) / int(.4 * SR), 'same'); duc
 mus *= .42 * duck; k = int(2.5 * SR); mus[-k:] *= np.linspace(1, 0, k); mus[:int(.4 * SR)] *= np.linspace(0, 1, int(.4 * SR))
 mix = vo * 1.0 + fx + mus; mix = mix / np.abs(mix).max() * .9
 os.makedirs(os.path.join(HERE, 'out'), exist_ok=True)
-subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f64le', '-ar', str(SR), '-ac', '1', '-i', '-', '-ac', '2', os.path.join(HERE, 'out', 'mix.wav')], input=mix.tobytes(), check=True)
+subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f64le', '-ar', str(SR), '-ac', '1', '-i', '-', '-ac', '2', os.path.join(HERE, os.environ.get('OUT', 'out/mix.wav'))], input=mix.tobytes(), check=True)
 print('mix.wav', END, 's;', len(C['ev']), 'whooshes,', len(ins), 'pops,', len(outs), 'outs')
