@@ -5,7 +5,7 @@
   var T = {
     hu: {
       brandSub: 'Asztalfoglalás', test: 'TESZTVERZIÓ – a foglalások nem valódiak', manage: 'Foglalásom kezelése',
-      steps: ['Helyszín', 'Részletek', 'Asztal', 'Adatok', 'Összegzés'],
+      steps: ['Helyszín', 'Részletek', 'Asztal', 'Adatok', 'Összegzés'], stepOf: 'Lépés {n}/{m}',
       h1: 'Foglalj asztalt', chooseVenue: 'Hová szeretnél jönni?', venueMeta: '{n} asztal · max. {g} fő asztalonként',
       details: 'Mikor és hányan jöttök?', guests: 'Vendégek száma', persons: 'fő', date: 'Dátum', time: 'Időpont',
       bigGroup: 'Nagyobb társaság? Hívj minket: {p}', otherDate: 'Másik dátum', today: 'Ma', tomorrow: 'Holnap',
@@ -35,7 +35,7 @@
     },
     en: {
       brandSub: 'Table reservation', test: 'TEST VERSION – reservations are not real', manage: 'Manage my booking',
-      steps: ['Venue', 'Details', 'Table', 'Your details', 'Summary'],
+      steps: ['Venue', 'Details', 'Table', 'Your details', 'Summary'], stepOf: 'Step {n} of {m}',
       h1: 'Book a table', chooseVenue: 'Where would you like to go?', venueMeta: '{n} tables · up to {g} guests per table',
       details: 'When, and how many of you?', guests: 'Guests', persons: 'guests', date: 'Date', time: 'Time',
       bigGroup: 'Bigger group? Call us: {p}', otherDate: 'Other date', today: 'Today', tomorrow: 'Tomorrow',
@@ -72,6 +72,7 @@
   };
   var app = document.getElementById('app');
   var plan = null;
+  var phone = window.matchMedia ? window.matchMedia('(max-width: 640px)') : { matches: false };
   // Embedded in the homepage (iframe): no own logo/language switch, report height to the parent page.
   var EMBED = window.parent !== window && /[?&]embed=1/.test(location.search);
   if (EMBED) document.documentElement.classList.add('embedded');
@@ -129,11 +130,13 @@
     var stepIdx = { venue: 0, details: 1, table: 2, info: 3, review: 4, done: 5 }[S.view];
     var steps = '';
     if (stepIdx !== undefined && S.view !== 'done') {
-      steps = '<ol class="steps" aria-label="' + esc(S.lang === 'hu' ? 'Lépések' : 'Steps') + '">' + T[S.lang].steps.map(function (s, i) {
+      var names = T[S.lang].steps;
+      steps = '<nav class="progress" aria-label="' + esc(S.lang === 'hu' ? 'Foglalás lépései' : 'Booking steps') + '"><ol class="steps">' + names.map(function (s, i) {
         var cls = i < stepIdx ? 'done' : (i === stepIdx ? 'cur' : '');
-        if (S.mode === 'modify' && (i === 0 || i === 3)) cls = 'done';
-        return '<li class="' + cls + '"' + (i === stepIdx ? ' aria-current="step"' : '') + '><span class="bar"></span><span class="lbl">' + (i + 1) + '. ' + esc(s) + '</span></li>';
-      }).join('') + '</ol>';
+        if (S.mode === 'modify' && (i === 0 || i === 3) && i !== stepIdx) cls = 'done';
+        var mark = cls === 'done' ? '✓' : String(i + 1);
+        return '<li class="' + cls + '"' + (i === stepIdx ? ' aria-current="step"' : '') + '><span class="dot" aria-hidden="true">' + mark + '</span><span class="lbl">' + esc(s) + '</span></li>';
+      }).join('') + '</ol><p class="stepnow">' + esc(t('stepOf', { n: stepIdx + 1, m: names.length })) + ' · <b>' + esc(names[stepIdx]) + '</b></p></nav>';
     }
     return (S.cfg && S.cfg.test ? '<div class="testbar" role="note">' + esc(t('test')) + '</div>' : '') +
       '<div class="wrap"><div class="top"><a class="brand" href="./"><span class="script">Mia Valentina</span><span class="small">' + esc(t('brandSub')) + '</span></a>' +
@@ -267,13 +270,7 @@
       $('#next').addEventListener('click', function () { if (S.time) go('table'); });
     },
     table: function () {
-      var v = S.cfg.venues[S.venue];
-      plan = MVPlan.render($('#planscroll'), v, {
-        lang: S.lang, seatsWord: t('persons'), tableWord: t('tableWord'), label: vname(S.venue),
-        stateWords: { available: t('legendAv'), selected: t('legendSel'), booked: t('legendBk'), unsuitable: t('legendUn') },
-        onPick: pickTable
-      });
-      S.zoom = 1; applyZoom();
+      drawPlan();
       $('#zin').addEventListener('click', function () { S.zoom = Math.min(3, S.zoom + 0.6); applyZoom(true); });
       $('#zout').addEventListener('click', function () { S.zoom = Math.max(1, S.zoom - 0.6); applyZoom(true); });
       $('#zfit').addEventListener('click', function () { S.zoom = 1; applyZoom(); });
@@ -329,6 +326,19 @@
       });
     }
   };
+
+  // Phones get the portrait version of the plan (same layout, a quarter turn, bigger tables and numbers).
+  function drawPlan() {
+    var v = S.cfg.venues[S.venue];
+    plan = MVPlan.render($('#planscroll'), v, {
+      lang: S.lang, seatsWord: t('persons'), tableWord: t('tableWord'), label: vname(S.venue),
+      stateWords: { available: t('legendAv'), selected: t('legendSel'), booked: t('legendBk'), unsuitable: t('legendUn') },
+      onPick: pickTable, portrait: phone.matches, big: phone.matches
+    });
+    S.zoom = 1; applyZoom();
+    if (S.states) syncPick();
+  }
+  if (phone.addEventListener) phone.addEventListener('change', function () { if (S.view === 'table' && $('#planscroll')) drawPlan(); });
 
   function loadSlots() {
     var box = $('#slots'), want = S.venue + S.date + S.guests;
@@ -399,10 +409,10 @@
   }
 
   function scrollToTable(id) {
-    var box = $('#planscroll'), v = S.cfg.venues[S.venue], tb = v.tables.filter(function (x) { return x.id === id; })[0];
-    if (!tb || S.zoom <= 1) return;
-    var sx = box.scrollWidth / v.view[2], sy = box.scrollHeight / v.view[3];
-    box.scrollTo({ left: tb.x * sx - box.clientWidth / 2, top: tb.y * sy - box.clientHeight / 2, behavior: 'smooth' });
+    var box = $('#planscroll'), g = box && box.querySelector('.tbl[data-id="' + id + '"]');
+    if (!g || S.zoom <= 1) return;
+    var r = g.getBoundingClientRect(), b = box.getBoundingClientRect();
+    box.scrollBy({ left: r.left + r.width / 2 - b.left - box.clientWidth / 2, top: r.top + r.height / 2 - b.top - box.clientHeight / 2, behavior: 'smooth' });
   }
 
   function submit() {

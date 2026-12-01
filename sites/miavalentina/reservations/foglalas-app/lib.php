@@ -128,9 +128,11 @@ final class MV
         return max(array_column(self::venue($venue)['tables'], 'seats'));
     }
 
-    public static function suitable(array $t, int $guests): bool
+    /** Guests may book a table with enough seats and at most max_empty_seats empty ones; staff only need enough seats. */
+    public static function suitable(array $t, int $guests, bool $staff = false): bool
     {
         if ($guests < 1 || $guests > $t['seats']) return false;
+        if ($staff) return true;
         $me = self::$cfg['max_empty_seats'];
         return $me === null || ($t['seats'] - $guests) <= (int)$me;
     }
@@ -193,13 +195,13 @@ final class MV
     }
 
     /** State of every table for venue/date/time/guests: available | booked | unsuitable. */
-    public static function tableStates(string $venue, string $date, int $start, int $guests, ?int $excludeId = null): array
+    public static function tableStates(string $venue, string $date, int $start, int $guests, ?int $excludeId = null, bool $staff = false): array
     {
         $end = $start + self::duration($venue);
         $booked = array_flip(self::bookedTables($venue, $date, $start, $end, $excludeId));
         $out = [];
         foreach (self::venue($venue)['tables'] as $t) {
-            $state = isset($booked[$t['id']]) ? 'booked' : (self::suitable($t, $guests) ? 'available' : 'unsuitable');
+            $state = isset($booked[$t['id']]) ? 'booked' : (self::suitable($t, $guests, $staff) ? 'available' : 'unsuitable');
             $out[] = ['id' => $t['id'], 'seats' => $t['seats'], 'state' => $state];
         }
         return $out;
@@ -296,10 +298,10 @@ final class MV
     }
 
     /** Re-checks availability inside a write lock, so the same table can never be booked twice. */
-    private static function assertFree(string $venue, string $date, int $start, string $tableId, int $guests, ?int $excludeId): void
+    private static function assertFree(string $venue, string $date, int $start, string $tableId, int $guests, ?int $excludeId, bool $staff = false): void
     {
         $t = self::table($venue, $tableId);
-        if (!self::suitable($t, $guests)) throw new UserError('table_unsuitable');
+        if (!self::suitable($t, $guests, $staff)) throw new UserError('table_unsuitable');
         if (!self::isSqlite()) {
             // MySQL: lock the rows of that table/day
             $st = self::db()->prepare("SELECT id FROM reservations WHERE venue=? AND res_date=? AND table_id=? FOR UPDATE");
@@ -325,7 +327,7 @@ final class MV
 
         self::begin();
         try {
-            self::assertFree($venue, $date, $start, $tableId, $guests, null);
+            self::assertFree($venue, $date, $start, $tableId, $guests, null, $staff);
             $code = self::newCode();
             $now = self::now();
             $st = self::db()->prepare('INSERT INTO reservations
@@ -359,7 +361,7 @@ final class MV
 
         self::begin();
         try {
-            self::assertFree($venue, $date, $start, $tableId, $guests, $id);
+            self::assertFree($venue, $date, $start, $tableId, $guests, $id, $staff);
             $st = self::db()->prepare('UPDATE reservations SET table_id=?, guests=?, res_date=?, start_min=?, end_min=?, name=?, phone=?, updated_at=? WHERE id=?');
             $st->execute([$tableId, $guests, $date, $start, $start + self::duration($venue), $name, $phone, self::now(), $id]);
             $changes = [];

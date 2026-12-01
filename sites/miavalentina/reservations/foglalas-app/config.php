@@ -9,7 +9,7 @@ return [
   'slot_interval_min' => 30,    // time-slot step shown to guests
   'min_lead_min' => 60,         // earliest booking: now + this
   'max_days_ahead' => 60,       // latest booking date: today + this
-  'max_empty_seats' => null,    // null = any table with seats >= guests; e.g. 3 = a 7-seat table needs >= 4 guests
+  'max_empty_seats' => 1,       // owner 2026-12-01: 1 guest -> tables up to 2 seats, 2 guests -> up to 3, … (null = any big-enough table). Staff may override.
   'venues' => [
     'restaurant' => [
       'duration_min' => 120,    // how long a table stays booked

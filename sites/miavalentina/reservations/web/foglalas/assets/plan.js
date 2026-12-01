@@ -1,4 +1,6 @@
-/* Mia Valentina – interactive floor plan (SVG). No dependencies. */
+/* Mia Valentina – interactive floor plan (SVG). No dependencies.
+   opts.portrait = true draws the same plan turned a quarter turn (for phones):
+   every table keeps its exact place relative to the room; all text stays upright. */
 (function () {
   'use strict';
   var NS = 'http://www.w3.org/2000/svg';
@@ -21,9 +23,9 @@
       }
       return out;
     }
-    var horiz = w >= h;               // long sides are top/bottom when horizontal
+    var horiz = w >= h;
     var L = horiz ? w : h, S = horiz ? h : w;
-    function side(k, which) {          // which: +1 / -1 long side
+    function side(k, which) {
       for (var i = 0; i < k; i++) {
         var p = (k === 1) ? 0 : (-L / 2 + L * 0.12 + (L * 0.76) * i / (k - 1));
         var d = S / 2 + gap;
@@ -43,12 +45,6 @@
     return out;
   }
 
-  function plant(g, x, y) {
-    var p = el('g', { transform: 'translate(' + x + ' ' + y + ')', 'class': 'plant' }, g);
-    for (var i = 0; i < 9; i++) el('ellipse', { cx: 0, cy: -16, rx: 7, ry: 18, transform: 'rotate(' + (i * 40) + ')' }, p);
-    el('circle', { r: 7, 'class': 'plant-c' }, p);
-  }
-
   function defs(svg) {
     var d = el('defs', {}, svg);
     var tile = el('pattern', { id: 'mv-tile', width: 46, height: 46, patternUnits: 'userSpaceOnUse' }, d);
@@ -64,11 +60,17 @@
     el('rect', { width: 5, height: 14, 'class': 'hatch-ln' }, hatch);
   }
 
-  function drawRestaurant(svg, v, lang) {
-    var g = el('g', { 'class': 'room' }, svg);
+  // Upright text: in portrait mode the world is turned +90°, so text is turned back -90° around its anchor.
+  // along = true: in portrait the text runs along its wall/counter instead of being turned upright.
+  function text(parent, x, y, cls, str, size, portrait, along) {
+    var t = el('text', { x: x, y: y, 'class': cls, 'font-size': size, transform: portrait && !along ? 'rotate(-90 ' + x + ' ' + y + ')' : null }, parent);
+    t.textContent = str;
+    return t;
+  }
+
+  function drawRestaurant(g, v) {
     var pts = v.walls.map(function (p) { return p.join(','); }).join(' ');
     el('polygon', { points: pts, fill: 'url(#mv-tile)', 'class': 'floor' }, g);
-    // wall outline with the door opening left out
     var w = v.walls, i0 = 2, dpath = 'M' + w[i0].join(' ');
     for (var i = 1; i <= w.length - 1; i++) dpath += ' L' + w[(i0 + i) % w.length].join(' ');
     el('path', { d: dpath, 'class': 'wall-glow' }, g);
@@ -77,11 +79,10 @@
     el('path', { d: 'M' + dr.x1 + ' ' + dr.y + ' L' + dr.x1 + ' ' + (dr.y + 58) + ' M' + dr.x2 + ' ' + dr.y + ' L' + dr.x2 + ' ' + (dr.y + 58), 'class': 'door' }, g);
     el('path', { d: 'M' + dr.x1 + ' ' + (dr.y + r) + ' A' + r + ' ' + r + ' 0 0 0 ' + mid + ' ' + dr.y + ' M' + dr.x2 + ' ' + (dr.y + r) + ' A' + r + ' ' + r + ' 0 0 1 ' + mid + ' ' + dr.y, 'class': 'door' }, g);
     el('path', { d: 'M' + (mid - 14) + ' 62 L' + (mid + 14) + ' 62 L' + mid + ' 84 Z', 'class': 'label-arrow' }, g);
-    return g;
   }
 
-  function drawBar(svg, v, lang) {
-    var g = el('g', { 'class': 'room' }, svg), r = v.room;
+  function drawBar(g, v, lang, portrait) {
+    var r = v.room;
     el('rect', { x: r[0], y: r[1], width: r[2], height: r[3], fill: 'url(#mv-check)', 'class': 'floor' }, g);
     el('rect', { x: r[0], y: r[1], width: r[2], height: r[3], 'class': 'wall-glow', fill: 'none' }, g);
     el('rect', { x: r[0], y: r[1], width: r[2], height: r[3], 'class': 'wall', fill: 'none' }, g);
@@ -95,33 +96,29 @@
       } else if (d.type === 'bar') {
         el('rect', { x: d.x, y: d.y, width: d.w, height: d.h, rx: 4, 'class': 'barbody' }, g);
         el('rect', { x: d.x - 4, y: d.y, width: d.w + 8, height: 40, rx: 4, 'class': 'bartop' }, g);
-        var t = el('text', { x: d.x + d.w / 2, y: d.y + 100, 'class': 'bar-label' }, g);
-        t.textContent = d.text[lang];
+        text(g, d.x + d.w / 2, d.y + 84, 'bar-label', d.text[lang], 52, portrait, true);
       }
     });
-    return g;
   }
 
   /**
-   * render(container, venueData, {lang, onPick(id), seatsWord})
-   * returns { update(statesById, selectedId) }
+   * render(container, venueData, {lang, onPick(id), seatsWord, tableWord, stateWords, portrait, big})
+   * returns { update(statesById, selectedId), svg }
    */
   function render(container, v, opts) {
-    var lang = opts.lang || 'hu';
+    var lang = opts.lang || 'hu', P = !!opts.portrait, big = opts.big ? 1.45 : 1;
     var vb = v.view;
-    var svg = el('svg', { viewBox: vb.join(' '), 'class': 'plan-svg theme-' + v.theme, role: 'group', 'aria-label': opts.label || '' });
+    var svg = el('svg', { viewBox: vb.join(' '), 'class': 'plan-svg theme-' + v.theme + (P ? ' portrait' : ''), role: 'group', 'aria-label': opts.label || '' });
     defs(svg);
-    if (v.theme === 'bar') drawBar(svg, v, lang); else drawRestaurant(svg, v, lang);
-    (v.labels || []).forEach(function (l) {
-      var t = el('text', { x: l.x, y: l.y, 'class': 'room-label', 'font-size': l.size }, svg);
-      t.textContent = l.text[lang];
-    });
-    var pg = el('g', {}, svg);
-    (v.plants || []).forEach(function (p) { plant(pg, p[0], p[1]); });
+    var outer = el('g', {}, svg);
+    // portrait: turn the world a quarter turn clockwise: (x, y) -> (H - y, x)
+    var world = el('g', { transform: P ? 'translate(' + vb[3] + ' 0) rotate(90)' : null }, outer);
+    if (v.theme === 'bar') drawBar(world, v, lang, P); else drawRestaurant(world, v);
+    (v.labels || []).forEach(function (l) { text(world, l.x, l.y, 'room-label', l.text[lang], l.size * (opts.big ? 1.15 : 1), P, !!l.along); });
 
     var nodes = {};
     v.tables.forEach(function (t) {
-      var g = el('g', { 'class': 'tbl', 'data-id': t.id, transform: 'translate(' + t.x + ' ' + t.y + ')', tabindex: '-1', role: 'button' }, svg);
+      var g = el('g', { 'class': 'tbl', 'data-id': t.id, transform: 'translate(' + t.x + ' ' + t.y + ')', tabindex: '-1', role: 'button' }, world);
       var rg = el('g', { transform: 'rotate(' + (t.rot || 0) + ')' }, g);
       var pad = 26;
       if (t.shape === 'round') el('circle', { r: t.w / 2 + pad + 12, 'class': 'hit' }, rg);
@@ -131,12 +128,26 @@
       });
       if (t.shape === 'round') el('circle', { r: t.w / 2, 'class': 'top' }, rg);
       else el('rect', { x: -t.w / 2, y: -t.h / 2, width: t.w, height: t.h, rx: 9, 'class': 'top' }, rg);
+      var tg = el('g', { transform: P ? 'rotate(-90)' : null }, g);   // upright labels
       var small = Math.min(t.w, t.h);
-      var fs = Math.max(26, Math.min(44, small * 0.48));
-      var name = el('text', { y: -4, 'class': 'tname', 'font-size': fs.toFixed(0) }, g);
+      var fs = Math.max(26, Math.min(44, small * 0.48)) * big;
+      var across = t.shape === 'round' ? small : (P ? t.h : t.w);   // table width as seen on screen
+      fs = Math.min(fs, across * 0.88 / Math.max(1.2, (t.label || t.id).length * 0.62));
+      var subFs = Math.max(15 * big, fs * 0.44);
+      var name = el('text', { y: opts.big ? -subFs * 0.45 : -4, 'class': 'tname', 'font-size': fs.toFixed(0) }, tg);
       name.textContent = t.label || t.id;
-      var sub = el('text', { y: fs * 0.62 + 2, 'class': 'tseats', 'font-size': Math.max(15, fs * 0.46).toFixed(0) }, g);
-      sub.textContent = t.seats + ' ' + (opts.seatsWord || 'fő');
+      var subY = opts.big ? fs * 0.42 + 2 : fs * 0.62 + 2, sub;
+      if (opts.big) {
+        // person icon + number, centred as a pair
+        var s = subFs, iw = 0.62 * s, nw = 0.58 * s * String(t.seats).length, x0 = -(iw + 0.12 * s + nw) / 2;
+        el('circle', { cx: (x0 + iw / 2).toFixed(1), cy: (subY - 0.2 * s).toFixed(1), r: (0.17 * s).toFixed(1), 'class': 'ticon' }, tg);
+        el('path', { d: 'M' + x0.toFixed(1) + ' ' + (subY + 0.32 * s).toFixed(1) + ' a' + (iw / 2).toFixed(1) + ' ' + (0.36 * s).toFixed(1) + ' 0 0 1 ' + iw.toFixed(1) + ' 0 Z', 'class': 'ticon' }, tg);
+        sub = el('text', { x: (x0 + iw + 0.12 * s + nw / 2).toFixed(1), y: subY.toFixed(1), 'class': 'tseats', 'font-size': s.toFixed(0) }, tg);
+        sub.textContent = String(t.seats);
+      } else {
+        sub = el('text', { y: subY, 'class': 'tseats', 'font-size': subFs.toFixed(0) }, tg);
+        sub.textContent = t.seats + ' ' + (opts.seatsWord || 'fő');
+      }
       nodes[t.id] = { g: g, t: t, sub: sub };
       function pick(e) {
         if (g.getAttribute('aria-disabled') === 'true') return;
@@ -148,6 +159,11 @@
     });
     container.innerHTML = '';
     container.appendChild(svg);
+    // crop the view to what is drawn (+ margin)
+    try {
+      var bb = outer.getBBox(), m = 22;
+      if (bb.width > 0 && bb.height > 0) svg.setAttribute('viewBox', [bb.x - m, bb.y - m, bb.width + 2 * m, bb.height + 2 * m].map(function (n) { return n.toFixed(0); }).join(' '));
+    } catch (e) {}
 
     function update(states, selected) {
       Object.keys(nodes).forEach(function (id) {
@@ -159,7 +175,7 @@
         n.g.setAttribute('tabindex', clickable ? '0' : '-1');
         n.g.setAttribute('aria-pressed', st === 'selected' ? 'true' : 'false');
         var word = (opts.stateWords && opts.stateWords[st]) || '';
-        n.sub.textContent = (st === 'booked' && opts.stateWords) ? opts.stateWords.booked : n.t.seats + ' ' + (opts.seatsWord || 'fő');
+        if (!opts.big) n.sub.textContent = (st === 'booked' && opts.stateWords) ? opts.stateWords.booked : n.t.seats + ' ' + (opts.seatsWord || 'fő');
         n.g.setAttribute('aria-label', (opts.tableWord || 'Asztal') + ' ' + (n.t.label || id) + ', ' + n.t.seats + ' ' + (opts.seatsWord || 'fő') + (word ? ', ' + word : ''));
       });
     }

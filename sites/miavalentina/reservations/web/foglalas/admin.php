@@ -55,7 +55,7 @@ if ($a !== '') {
                 $guests = MV::cleanGuests($_GET['guests'] ?? '', $venue);
                 $start = MV::cleanTime($_GET['time'] ?? '', $venue, $date, true);
                 $ex = isset($_GET['exclude']) ? (int)$_GET['exclude'] : null;
-                mv_json(['tables' => MV::tableStates($venue, $date, $start, $guests, $ex),
+                mv_json(['tables' => MV::tableStates($venue, $date, $start, $guests, $ex, true),
                     'slots' => array_map([MV::class, 'toHHMM'], MV::slots($venue, $date, true))]);
             case 'slots':
                 $venue = (string)($_GET['venue'] ?? '');
@@ -116,11 +116,11 @@ if ($a !== '') {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&family=Sacramento&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=2">
+<link rel="stylesheet" href="assets/app.css?v=4">
 </head>
 <body class="admin" data-authed="<?= $authed ? '1' : '0' ?>" data-csrf="<?= htmlspecialchars($_SESSION['csrf'], ENT_QUOTES) ?>" data-haspw="<?= $hash ? '1' : '0' ?>" data-test="<?= !empty(MV::$cfg['test_mode']) ? '1' : '0' ?>">
 <div id="app" class="wrap" aria-live="polite"></div>
-<script src="assets/plan.js?v=2"></script>
-<script src="assets/admin.js?v=2"></script>
+<script src="assets/plan.js?v=4"></script>
+<script src="assets/admin.js?v=4"></script>
 </body>
 </html>

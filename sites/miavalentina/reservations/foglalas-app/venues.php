@@ -14,10 +14,9 @@ return [
     'walls' => [[55,95],[497,95],[605,95],[1262,95],[1405,410],[1405,688],[875,688],[875,1015],[322,1015],[322,405],[55,405]],
     'door'  => ['x1' => 497, 'x2' => 605, 'y' => 95],
     'labels' => [
-      ['text' => ['hu' => 'BEJÁRAT', 'en' => 'ENTRANCE'], 'x' => 551, 'y' => 40, 'size' => 34],
+      ['text' => ['hu' => 'BEJÁRAT', 'en' => 'ENTRANCE'], 'x' => 551, 'y' => 40, 'size' => 34, 'along' => true],
       ['text' => ['hu' => 'KONYHA', 'en' => 'KITCHEN'], 'x' => 182, 'y' => 578, 'size' => 40],
     ],
-    'plants' => [[95,133],[443,130],[655,130],[90,368],[1362,418],[362,968],[835,968]],
     'decor' => [],
     'tables' => [
       ['id'=>'1',  'seats'=>4, 'x'=>183,  'y'=>315, 'w'=>70,  'h'=>78,  'rot'=>0],
@@ -48,7 +47,6 @@ return [
     'theme' => 'bar',
     'room'  => [14, 14, 1643, 913],
     'labels' => [],
-    'plants' => [[78,72],[1597,72],[80,832],[1597,835]],
     // Not bookable (not on the capacity sheet): the long counter with 10 stools and the bar.
     'decor' => [
       ['type' => 'counter', 'x' => 442, 'y' => 158, 'w' => 740, 'h' => 60, 'stools' => 10],
