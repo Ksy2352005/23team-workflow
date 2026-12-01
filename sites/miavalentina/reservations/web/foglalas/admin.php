@@ -116,11 +116,11 @@ if ($a !== '') {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&family=Sacramento&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=1">
+<link rel="stylesheet" href="assets/app.css?v=2">
 </head>
 <body class="admin" data-authed="<?= $authed ? '1' : '0' ?>" data-csrf="<?= htmlspecialchars($_SESSION['csrf'], ENT_QUOTES) ?>" data-haspw="<?= $hash ? '1' : '0' ?>" data-test="<?= !empty(MV::$cfg['test_mode']) ? '1' : '0' ?>">
 <div id="app" class="wrap" aria-live="polite"></div>
-<script src="assets/plan.js?v=1"></script>
-<script src="assets/admin.js?v=1"></script>
+<script src="assets/plan.js?v=2"></script>
+<script src="assets/admin.js?v=2"></script>
 </body>
 </html>

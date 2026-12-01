@@ -212,3 +212,14 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
   .rtable td{display:flex;justify-content:space-between;border:0;padding:4px 0}
   .rtable td::before{content:attr(data-h);color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
 }
+
+/* embedded in the homepage section (iframe) */
+html.embedded body{min-height:0;background:transparent}
+html.embedded .brand,html.embedded .lang,html.embedded .h-venue{display:none}
+html.embedded .top{justify-content:flex-end;padding-top:6px}
+html.embedded .wrap{padding-bottom:16px}
+html.embedded .planscroll .plan-svg{max-height:none}
+html.embedded .planscroll.zoomed{max-height:560px}
+@media (max-width:640px){
+  html.embedded .actions.sticky{position:static;padding:0;background:none;border:0;margin-top:22px}
+}

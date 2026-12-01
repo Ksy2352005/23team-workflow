@@ -72,6 +72,15 @@
   };
   var app = document.getElementById('app');
   var plan = null;
+  // Embedded in the homepage (iframe): no own logo/language switch, report height to the parent page.
+  var EMBED = window.parent !== window && /[?&]embed=1/.test(location.search);
+  if (EMBED) document.documentElement.classList.add('embedded');
+  function tellParent(msg) { if (EMBED) try { window.parent.postMessage(msg, location.origin); } catch (e) {} }
+  function reportHeight() { tellParent({ type: 'mv-booking-height', height: Math.ceil(app.getBoundingClientRect().height) + 8 }); }
+  if (EMBED) {
+    if (window.ResizeObserver) new ResizeObserver(reportHeight).observe(app);
+    window.addEventListener('load', reportHeight);
+  }
 
   // ---------- utils ----------
   function t(k, vars) {
@@ -139,7 +148,8 @@
     S.msg = null;
     bindCommon();
     if (binders[S.view]) binders[S.view]();
-    if (focus !== false) { var h = $('main h1, main h2'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } window.scrollTo(0, 0); }
+    if (focus !== false) { var h = $('main h1, main h2'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } if (EMBED) tellParent({ type: 'mv-booking-top' }); else window.scrollTo(0, 0); }
+    reportHeight();
   }
 
   function go(view, msg) { S.view = view; if (msg) S.msg = msg; render(); }
@@ -156,7 +166,7 @@
   // ---------- views ----------
   var views = {
     venue: function () {
-      return '<h1>' + esc(t('h1')) + '</h1><p class="lead">' + esc(t('chooseVenue')) + '</p><div class="venues">' +
+      return '<h1 class="h-venue">' + esc(t('h1')) + '</h1><p class="lead">' + esc(t('chooseVenue')) + '</p><div class="venues">' +
         Object.keys(S.cfg.venues).map(function (k) {
           var v = S.cfg.venues[k];
           return '<button type="button" class="venue ' + (k === 'bar' ? 'bar-card' : 'rest-card') + '" data-venue="' + k + '">' +
