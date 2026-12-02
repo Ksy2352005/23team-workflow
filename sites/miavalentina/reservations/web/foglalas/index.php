@@ -22,7 +22,7 @@ $v = '8';
 <link rel="stylesheet" href="assets/app.css?v=<?= $v ?>">
 </head>
 <body>
-<div id="app" aria-live="polite"><noscript><p class="wrap">A foglaláshoz engedélyezd a JavaScriptet, vagy hívj minket: +36 70 771 7335.</p></noscript></div>
+<div id="app" aria-live="polite"><noscript><p class="wrap">A foglaláshoz engedélyezd a JavaScriptet, vagy hívj minket: 06 70 577 7325.</p></noscript></div>
 <script src="assets/plan.js?v=<?= $v ?>"></script>
 <script src="assets/app.js?v=<?= $v ?>"></script>
 </body>
