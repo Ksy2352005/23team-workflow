@@ -34,5 +34,5 @@ return [
   // Staff bookings page (/bookings): login id + password_hash() in config.local.php (never in git).
   'staff_user' => null,
   'staff_password_hash' => null,
-  'contact_phone' => '+36 70 577 7325',
+  'contact_phone' => '+36 70 771 7335',
 ];
