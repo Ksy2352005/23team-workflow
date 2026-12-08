@@ -69,6 +69,24 @@ $initials = function ($name) {
     $s = count($w) === 1 ? mb_substr($w[0], 0, 3) : mb_substr($w[0], 0, 1) . mb_substr($w[1], 0, 1) . (count($w) > 2 ? mb_substr($w[2], 0, 1) : '');
     return mb_strtoupper($s);
 };
+// team crest: /crests/<slug>.png on our own server (uploaded by the monthly update); initials if there is none
+$teamSlug = function ($name) {
+    $map = ['á'=>'a','à'=>'a','â'=>'a','ä'=>'a','ã'=>'a','å'=>'a','ā'=>'a','é'=>'e','è'=>'e','ê'=>'e','ë'=>'e','í'=>'i','ì'=>'i','î'=>'i','ï'=>'i','ó'=>'o','ò'=>'o','ô'=>'o','ö'=>'o','õ'=>'o','ő'=>'o','ø'=>'o','ú'=>'u','ù'=>'u','û'=>'u','ü'=>'u','ű'=>'u','ç'=>'c','ć'=>'c','č'=>'c','ñ'=>'n','ń'=>'n','ß'=>'ss','ł'=>'l','š'=>'s','ś'=>'s','ž'=>'z','ź'=>'z','ż'=>'z','ý'=>'y','ğ'=>'g','ı'=>'i','ş'=>'s','ř'=>'r','ě'=>'e','ů'=>'u','ň'=>'n','ť'=>'t','ď'=>'d','ľ'=>'l','ĺ'=>'l','ŕ'=>'r','ę'=>'e','ą'=>'a','ė'=>'e','į'=>'i','ų'=>'u','ū'=>'u','ō'=>'o','ă'=>'a','ș'=>'s','ț'=>'t','ţ'=>'t','ļ'=>'l','ķ'=>'k','ņ'=>'n','ģ'=>'g','đ'=>'d','æ'=>'ae','œ'=>'oe','ê'=>'e'];
+    $s = strtr(mb_strtolower(trim($name)), $map);
+    return trim(preg_replace('/[^a-z0-9]+/', '-', $s), '-');
+};
+// all crests come from ONE image (/crests/sprite.webp, built by fixtures/crests.py sprite): the host refuses dozens of files at once
+$sprite = null;
+$sj = ($_SERVER['DOCUMENT_ROOT'] ?? '') . '/crests/sprite.json';
+if (is_file($sj)) { $sprite = json_decode((string)file_get_contents($sj), true); if ($sprite) $sprite['v'] = filemtime($sj); }
+$crest = function ($name) use ($teamSlug, $initials, $h, $sprite) {
+    $slug = $teamSlug($name);
+    if ($sprite && isset($sprite['index'][$slug])) {
+        $i = (int)$sprite['index'][$slug]; $c = (int)$sprite['cols'];
+        return '<i class="cs" style="background-position:-' . (($i % $c) * 32) . 'px -' . (intdiv($i, $c) * 32) . 'px"></i>';
+    }
+    return $h($initials($name));
+};
 // booking time for a match: kick-off rounded down to the half hour, at the latest 21:00 (last booking start)
 $bookTime = function ($time) { [$hh, $mm] = array_map('intval', explode(':', $time)); $m = min(21 * 60, $hh * 60 + ($mm >= 30 ? 30 : 0)); return sprintf('%02d:%02d', intdiv($m, 60), $m % 60); };
 ?><!DOCTYPE html>
@@ -158,6 +176,8 @@ body[data-venue="restaurant"] .gallery[data-for="restaurant"]{display:grid}
 .team .nm{overflow-wrap:anywhere}
 .crest{flex:0 0 auto;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;letter-spacing:.06em;color:var(--white);background:radial-gradient(circle at 50% 35%,#1b1e23,#0a0b0d);border:2px solid var(--green);box-shadow:0 0 0 3px #0a0b0d,0 0 0 4px rgba(255,255,255,.18)}
 .team.away .crest{border-color:var(--red)}
+.crest:has(.cs){background:#fff}
+.cs{display:block;width:32px;height:32px;background-image:url(/crests/sprite.webp?v=<?= $sprite['v'] ?? 0 ?>);background-repeat:no-repeat;background-size:<?= (int)($sprite['cols'] ?? 16) * 32 ?>px <?= (int)($sprite['rows'] ?? 1) * 32 ?>px}
 .mid{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
 .mc{font-size:10.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);white-space:nowrap}
 .mt{font-size:24px;font-weight:700;color:var(--white);letter-spacing:.02em}
@@ -281,9 +301,9 @@ footer{border-top:1px solid var(--line);padding:24px;color:var(--mute);font-size
       <ul>
 <?php foreach ($list as $m): ?>
         <li class="m">
-          <span class="team home"><span class="nm"><?= $h($m['home']) ?></span><span class="crest" aria-hidden="true"><?= $h($initials($m['home'])) ?></span></span>
+          <span class="team home"><span class="nm"><?= $h($m['home']) ?></span><span class="crest" aria-hidden="true"><?= $crest($m['home']) ?></span></span>
           <span class="mid"><span class="mc"><?= $h($m['competition']) ?></span><span class="mt"><?= $h($m['time']) ?></span><?php if ($m['live']): ?><em><?= $h($t['mLive']) ?></em><?php endif; ?></span>
-          <span class="team away"><span class="crest" aria-hidden="true"><?= $h($initials($m['away'])) ?></span><span class="nm"><?= $h($m['away']) ?></span></span>
+          <span class="team away"><span class="crest" aria-hidden="true"><?= $crest($m['away']) ?></span><span class="nm"><?= $h($m['away']) ?></span></span>
           <?php if (!$m['live']): ?><a class="mb" href="#booking" data-book-date="<?= $h($m['date']) ?>" data-book-time="<?= $h($bookTime($m['time'])) ?>" aria-label="<?= $h($t['mBook'] . ': ' . $m['home'] . ' – ' . $m['away'] . ', ' . $dayName($m['date']) . ' ' . $m['time']) ?>"><?= $h($t['mBook']) ?></a><?php else: ?><span></span><?php endif; ?>
         </li>
 <?php endforeach; ?>

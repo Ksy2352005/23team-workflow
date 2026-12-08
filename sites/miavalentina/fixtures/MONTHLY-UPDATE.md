@@ -21,6 +21,12 @@ Owner's choices (2026-12-08): free (no paid data service); Claude researches the
 ```
 
 ## Steps
+0. Crests (owner 2026-12-08: show the real club crests). After uploading the matches:
+   - `python3 -I sites/miavalentina/fixtures/crests.py missing <file>` lists teams without a crest on the site.
+   - For each, add its exact English Wikipedia page to `fixtures/crest-pages.json` and run
+     `python3 -I sites/miavalentina/fixtures/crests.py fetch "<Team>" --page "<Wikipedia page>"`. LOOK at the saved PNG (wrong page = wrong crest).
+   - Then ALWAYS `python3 -I sites/miavalentina/fixtures/crests.py sprite` (all crests in one image; the host answers 429 if a page asks for dozens of files). Teams without a crest show their initials.
+   - Wikipedia's search API is rate-limited from cloud machines: use `--page` with the exact title (the page itself loads fine).
 1. Research and write the file (e.g. in the scratchpad), then upload: `python3 -I sites/miavalentina/fixtures/upload_fixtures.py <file>`. It refuses files that break the rules and prints what the website shows afterwards.
 2. What the import does: inside the file's range it adds new matches, updates moved times, removes imported matches that are no longer listed. Matches staff added or changed on miavalentina.hu/bookings → Meccsek are never touched.
-3. Report: how many matches per competition, the range, anything left out and why. Note it in `sites/miavalentina/README.md` and push to `main`.
+3. Report in the final message: how many matches per competition, the range, crests added, anything left out and why. (Scheduled runs cannot push to the repository; do not try. If `crest-pages.json` gained entries, list them in the report so the main chat can save them.)
