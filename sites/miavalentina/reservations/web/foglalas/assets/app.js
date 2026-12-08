@@ -75,6 +75,7 @@
   var phone = window.matchMedia ? window.matchMedia('(max-width: 640px)') : { matches: false };
   // Embedded in the homepage (iframe): no own logo/language switch, report height to the parent page.
   var EMBED = window.parent !== window && /[?&]embed=1/.test(location.search);
+  var LOCK = /[?&]lock=1/.test(location.search);   // venue fixed by the page (no venue step)
   if (EMBED) document.documentElement.classList.add('embedded');
   function tellParent(msg) { if (EMBED) try { window.parent.postMessage(msg, location.origin); } catch (e) {} }
   function reportHeight() { tellParent({ type: 'mv-booking-height', height: Math.ceil(app.getBoundingClientRect().height) + 8 }); }
@@ -134,6 +135,7 @@
       steps = '<nav class="progress" aria-label="' + esc(S.lang === 'hu' ? 'Foglalás lépései' : 'Booking steps') + '"><ol class="steps">' + names.map(function (s, i) {
         var cls = i < stepIdx ? 'done' : (i === stepIdx ? 'cur' : '');
         if (S.mode === 'modify' && (i === 0 || i === 3) && i !== stepIdx) cls = 'done';
+        if (LOCK && i === 0) cls = 'done';
         var mark = cls === 'done' ? '✓' : String(i + 1);
         return '<li class="' + cls + '"' + (i === stepIdx ? ' aria-current="step"' : '') + '><span class="dot" aria-hidden="true">' + mark + '</span><span class="lbl">' + esc(s) + '</span></li>';
       }).join('') + '</ol><p class="stepnow">' + esc(t('stepOf', { n: stepIdx + 1, m: names.length })) + ' · <b>' + esc(names[stepIdx]) + '</b></p></nav>';
@@ -193,7 +195,7 @@
         '<div class="field"><span class="flabel">' + esc(t('date')) + '</span><div class="times" role="group" aria-label="' + esc(t('date')) + '">' + chips + '</div>' +
         '<label class="hint" for="date">' + esc(t('otherDate')) + '</label><input class="input" type="date" id="date" value="' + esc(S.date) + '" min="' + S.cfg.today + '" max="' + addDays(S.cfg.today, S.cfg.maxDays) + '"></div></div>' +
         '<div class="field mt"><span class="flabel">' + esc(t('time')) + ' · <span class="hint plain">' + esc(fmtDate(S.date)) + '</span></span><div id="slots" aria-live="polite"><p class="hint">' + esc(t('loading')) + '</p></div></div></div>' +
-        '<div class="actions sticky"><button type="button" class="btn ghost" id="back">' + esc(t('back')) + '</button><button type="button" class="btn" id="next" ' + (S.time ? '' : 'disabled') + '>' + esc(t('next')) + '</button></div>';
+        '<div class="actions sticky">' + (LOCK && S.mode !== 'modify' ? '<span></span>' : '<button type="button" class="btn ghost" id="back">' + esc(t('back')) + '</button>') + '<button type="button" class="btn" id="next" ' + (S.time ? '' : 'disabled') + '>' + esc(t('next')) + '</button></div>';
     },
     table: function () {
       return '<h2>' + esc(t('tableTitle')) + '</h2><p class="lead">' + esc(vname(S.venue)) + ' · ' + esc(fmtDate(S.date)) + ' · ' + esc(S.time) + ' · ' + S.guests + ' ' + esc(t('persons')) + '<br>' + esc(t('tableLead')) + '</p>' +
@@ -266,7 +268,7 @@
         b.addEventListener('click', function () { S.date = b.dataset.day; S.time = null; render(false); var x = $('[data-day="' + S.date + '"]'); if (x) x.focus(); });
       });
       $('#date').addEventListener('change', function (e) { if (e.target.value) { S.date = e.target.value; S.time = null; render(false); $('#date').focus(); } });
-      $('#back').addEventListener('click', function () { if (S.mode === 'modify') { go('managed'); } else go('venue'); });
+      if ($('#back')) $('#back').addEventListener('click', function () { if (S.mode === 'modify') { go('managed'); } else go('venue'); });
       $('#next').addEventListener('click', function () { if (S.time) go('table'); });
     },
     table: function () {
@@ -301,7 +303,7 @@
     },
     done: function () { $('#again').addEventListener('click', reset); },
     manage: function () {
-      $('#back').addEventListener('click', function () { go('venue'); });
+      $('#back').addEventListener('click', function () { go(LOCK && S.venue ? 'details' : 'venue'); });
       $('#mf').addEventListener('submit', function (e) {
         e.preventDefault();
         var code = $('#mcode').value.trim(), phone = $('#mphone').value.trim();
@@ -438,8 +440,8 @@
   }
 
   function reset() {
-    S.mode = 'new'; S.venue = null; S.time = null; S.table = null; S.res = null; S.code = null; S.mphone = null; S.date = S.cfg.today;
-    go('venue');
+    S.mode = 'new'; if (!LOCK) S.venue = null; S.time = null; S.table = null; S.res = null; S.code = null; S.mphone = null; S.date = S.cfg.today;
+    go(LOCK && S.venue ? 'details' : 'venue');
   }
 
   // ---------- start ----------
