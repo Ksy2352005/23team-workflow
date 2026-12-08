@@ -55,6 +55,24 @@ if ($a !== '') {
             foreach (MV::$venues as $k => $v) $venues[$k] = ['name' => $v['name'], 'seats' => array_sum(array_column($v['tables'], 'seats')), 'tables' => count($v['tables'])];
             mv_json(['bookings' => $rows, 'venues' => $venues, 'now' => date('Y-m-d H:i:s'), 'today' => date('Y-m-d'), 'test' => !empty(MV::$cfg['test_mode'])]);
         }
+        // ---- Sport Bar matches ----
+        if ($a === 'fx_list') {
+            $from = (string)($_GET['from'] ?? date('Y-m-d'));
+            mv_json(['fixtures' => MV::fixtures($from, 45, false), 'lastImport' => MV::lastImport(), 'rule' => MV::$cfg['fixtures']]);
+        }
+        if ($a === 'fx_save') {
+            mv_json(['id' => MV::saveFixture(mv_body())]);
+        }
+        if ($a === 'fx_hide') {
+            $in = mv_body();
+            MV::setFixtureHidden((int)($in['id'] ?? 0), !empty($in['hidden']));
+            mv_json(['ok' => true]);
+        }
+        if ($a === 'fx_delete') {
+            $in = mv_body();
+            MV::deleteFixture((int)($in['id'] ?? 0));
+            mv_json(['ok' => true]);
+        }
         throw new UserError('bad_request', 404);
     } catch (UserError $e) {
         mv_json(['error' => $e->getMessage()], $e->http);
@@ -63,7 +81,7 @@ if ($a !== '') {
         mv_json(['error' => 'server'], 500);
     }
 }
-$v = '1';
+$v = '2';
 ?><!doctype html>
 <html lang="hu">
 <head>

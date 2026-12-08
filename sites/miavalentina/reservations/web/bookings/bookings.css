@@ -95,3 +95,23 @@ a{color:var(--gold)}
 .err{color:#ff8fa3;min-height:20px;margin:4px 0 0;font-size:14px}
 .btn{background:var(--gold);color:var(--black);border:0;border-radius:999px;padding:12px;font-weight:700;font-size:16px;cursor:pointer;min-height:48px}
 .btn:disabled{opacity:.5}
+
+/* pages + matches */
+.pages{display:flex;gap:6px;margin:14px 0 0;border-bottom:1px solid var(--line)}
+.pages button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 16px;font-weight:700;font-size:15px;color:var(--mute);cursor:pointer}
+.pages button[aria-selected="true"]{color:var(--text);border-bottom-color:var(--gold)}
+#matches{padding-top:16px}
+.mhead{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin-bottom:16px}
+.mhead .help{margin:0;color:var(--mute);max-width:70ch;font-size:14px}
+.mhead .btn{padding:10px 20px;min-height:44px}
+.row.match{grid-template-columns:96px minmax(200px,1fr) auto auto;border-left-color:var(--red)}
+.row.match.is-hidden{opacity:.5}
+.teams{font-size:16px}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.acts .ghost{min-height:34px;padding:5px 12px;font-size:13px}
+.ghost.danger:hover{border-color:var(--red);color:#ff8fa3}
+.badge.no{background:#3d0f19;color:#ffb3c1}
+dialog{background:transparent;border:0;padding:0;max-width:min(460px,94vw);width:100%}
+dialog::backdrop{background:rgba(0,0,0,.7)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+@media (max-width:860px){.row.match{grid-template-columns:auto 1fr;grid-template-areas:"time where" "meta meta" "acts acts"}.row.match .meta{grid-area:meta}.row.match .acts{grid-area:acts}}

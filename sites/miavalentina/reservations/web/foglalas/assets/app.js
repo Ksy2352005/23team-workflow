@@ -451,7 +451,15 @@
     S.cfg = cfg; S.date = cfg.today;
     var q = new URLSearchParams(location.search).get('venue');
     if (location.hash === '#manage') S.view = 'manage';
-    else if (q && cfg.venues[q]) { S.venue = q; S.view = 'details'; }
+    else if (q && cfg.venues[q]) {
+      S.venue = q; S.view = 'details';
+      // a page can pre-select a day and time (e.g. "book a table for this match")
+      var pd = new URLSearchParams(location.search).get('date'), pt = new URLSearchParams(location.search).get('time');
+      if (pd && /^\d{4}-\d{2}-\d{2}$/.test(pd) && pd >= cfg.today && pd <= addDays(cfg.today, cfg.maxDays)) {
+        S.date = pd;
+        if (pt && /^\d{2}:\d{2}$/.test(pt)) S.time = pt;   // kept only if that time is bookable (checked when slots load)
+      }
+    }
     render(false);
   }, function () { app.innerHTML = '<div class="wrap"><p class="notice bad" role="alert">' + esc(t('e_network')) + '</p></div>'; });
 })();

@@ -9,7 +9,13 @@
       search: 'Keresés: név, telefon, kód, asztal', bookings: 'Foglalás', guests: 'Vendég', updated: 'Frissítve', refresh: 'Frissítés',
       none: 'Erre az időszakra nincs foglalás.', table: 'Asztal', persons: 'fő', booked: 'Foglalva', code: 'Kód', web: 'online', staff: 'személyzet',
       test: 'TESZT', testBanner: 'TESZT ADATBÁZIS – a foglalások tesztadatok', offline: 'Nincs kapcsolat – újrapróbálom…', nw: 'ÚJ', of: 'ebből',
-      prev: 'Előző nap', next: 'Következő nap', seatsOf: '{a} / {b} fő'
+      prev: 'Előző nap', next: 'Következő nap', seatsOf: '{a} / {b} fő',
+      pgBookings: 'Foglalások', pgMatches: 'Meccsek', addMatch: '+ Új meccs', edit: 'Szerkesztés', hide: 'Elrejtés', show: 'Megjelenítés', del: 'Törlés',
+      competition: 'Sorozat', home: 'Hazai', away: 'Vendég', time: 'Kezdés', duration: 'Hossz (perc)', save: 'Mentés', cancel: 'Mégse',
+      hidden: 'rejtve', auto: 'automatikus', manual: 'kézi', locked: 'kézzel módosítva', noMatches: 'Nincs meccs a következő 45 napban.',
+      lastImport: 'Utolsó automatikus frissítés: {at} · {a} új, {u} módosult, {r} törölve', noImport: 'Még nem volt automatikus frissítés.',
+      matchesHelp: 'Ezek a meccsek jelennek meg a weboldalon (a rejtettek nem). Amit itt módosítasz, azt a havi automatikus frissítés nem írja felül.',
+      ruleTip: 'Legkésőbbi kezdés: {a}, nagyon fontos meccsnél {b}.', delQ: 'Biztosan törlöd ezt a meccset?', tooLate: 'Ez a kezdés {a} utáni – biztosan?'
     },
     en: {
       sub: 'Bookings · staff', loginTitle: 'Staff login', user: 'Login ID', pass: 'Password', login: 'Log in',
@@ -18,7 +24,13 @@
       search: 'Search: name, phone, code, table', bookings: 'Bookings', guests: 'Guests', updated: 'Updated', refresh: 'Refresh',
       none: 'No bookings for this period.', table: 'Table', persons: 'guests', booked: 'Booked', code: 'Code', web: 'online', staff: 'staff',
       test: 'TEST', testBanner: 'TEST DATABASE – these bookings are test data', offline: 'No connection – retrying…', nw: 'NEW', of: 'of which',
-      prev: 'Previous day', next: 'Next day', seatsOf: '{a} / {b} guests'
+      prev: 'Previous day', next: 'Next day', seatsOf: '{a} / {b} guests',
+      pgBookings: 'Bookings', pgMatches: 'Matches', addMatch: '+ New match', edit: 'Edit', hide: 'Hide', show: 'Show', del: 'Delete',
+      competition: 'Competition', home: 'Home', away: 'Away', time: 'Kick-off', duration: 'Length (min)', save: 'Save', cancel: 'Cancel',
+      hidden: 'hidden', auto: 'automatic', manual: 'manual', locked: 'changed by staff', noMatches: 'No matches in the next 45 days.',
+      lastImport: 'Last automatic update: {at} · {a} new, {u} changed, {r} removed', noImport: 'No automatic update yet.',
+      matchesHelp: 'These matches are shown on the website (hidden ones are not). What you change here is never overwritten by the monthly automatic update.',
+      ruleTip: 'Latest kick-off: {a}, {b} for a very important match.', delQ: 'Delete this match?', tooLate: 'This kick-off is after {a} – are you sure?'
     }
   };
   var app = document.getElementById('app'), body = document.body, csrf = body.dataset.csrf;
@@ -69,10 +81,59 @@
     app.querySelectorAll('[data-lang]').forEach(function (b) { b.addEventListener('click', function () { S.lang = b.dataset.lang; try { localStorage.setItem('mv_bk_lang', S.lang); } catch (e) {} if (body.dataset.authed === '1') shell(); else loginView(); }); });
   }
 
+  // ---------- matches ----------
+  function loadMatches() {
+    return call('fx_list', { from: S.today }).then(function (j) { S.fx = j; renderMatches(); }, function (e) { if (e.status === 401) { body.dataset.authed = '0'; loginView(); } });
+  }
+  function renderMatches() {
+    var j = S.fx, box = $('#matches'); if (!box) return;
+    var li = j.lastImport, info = li ? t('lastImport', { at: fmtStamp(li.at), a: li.added, u: li.updated, r: li.removed }) : t('noImport');
+    $('#stamp').textContent = t('updated') + ' ' + new Date().toTimeString().slice(0, 5);
+    var days = {}, order = [];
+    j.fixtures.forEach(function (f) { if (!days[f.date]) { days[f.date] = []; order.push(f.date); } days[f.date].push(f); });
+    box.innerHTML = '<div class="mhead"><p class="help">' + esc(t('matchesHelp')) + '<br><small>' + esc(info) + ' · ' + esc(t('ruleTip', { a: j.rule.latest_kickoff, b: j.rule.latest_kickoff_important })) + '</small></p><button type="button" class="btn" id="addm">' + esc(t('addMatch')) + '</button></div>' +
+      (order.length ? order.map(function (d) {
+        return '<section class="day"><h2>' + esc(fmtDay(d)) + (d === S.today ? ' <span class="tag">' + esc(t('today')) + '</span>' : '') + '<small>' + days[d].length + '</small></h2><ul class="rows">' + days[d].map(function (f) {
+          return '<li class="row match' + (f.hidden ? ' is-hidden' : '') + '"><div class="time"><b>' + esc(f.time) + '</b><span>' + f.duration + ' min</span></div>' +
+            '<div class="where"><span class="venue">' + esc(f.competition) + '</span><span class="teams"><b>' + esc(f.home) + '</b> – <b>' + esc(f.away) + '</b></span></div>' +
+            '<div class="meta"><span class="badge">' + esc(t(f.source === 'auto' ? 'auto' : 'manual')) + '</span>' + (f.locked && f.source === 'auto' ? '<span class="badge">' + esc(t('locked')) + '</span>' : '') + (f.hidden ? '<span class="badge no">' + esc(t('hidden')) + '</span>' : '') + '</div>' +
+            '<div class="acts"><button type="button" class="ghost" data-edit="' + f.id + '">' + esc(t('edit')) + '</button><button type="button" class="ghost" data-hide="' + f.id + '" data-h="' + (f.hidden ? 0 : 1) + '">' + esc(t(f.hidden ? 'show' : 'hide')) + '</button><button type="button" class="ghost danger" data-del="' + f.id + '">' + esc(t('del')) + '</button></div></li>';
+        }).join('') + '</ul></section>';
+      }).join('') : '<p class="empty">' + esc(t('noMatches')) + '</p>') + '<dialog id="md"></dialog>';
+    $('#addm').addEventListener('click', function () { editMatch(null); });
+    box.querySelectorAll('[data-edit]').forEach(function (b) { b.addEventListener('click', function () { editMatch(j.fixtures.filter(function (f) { return f.id === +b.dataset.edit; })[0]); }); });
+    box.querySelectorAll('[data-hide]').forEach(function (b) { b.addEventListener('click', function () { call('fx_hide', null, { id: +b.dataset.hide, hidden: b.dataset.h === '1' }).then(loadMatches); }); });
+    box.querySelectorAll('[data-del]').forEach(function (b) { b.addEventListener('click', function () { if (confirm(t('delQ'))) call('fx_delete', null, { id: +b.dataset.del }).then(loadMatches); }); });
+  }
+  function editMatch(f) {
+    var d = $('#md'), comps = {};
+    S.fx.fixtures.forEach(function (x) { comps[x.competition] = 1; });
+    ['Champions League', 'Europa League', 'Premier League', 'La Liga', 'Serie A', 'Bundesliga'].forEach(function (c) { comps[c] = 1; });
+    f = f || { competition: '', home: '', away: '', date: S.today, time: '21:00', duration: 120 };
+    d.innerHTML = '<form method="dialog" id="mf" class="card"><h1>' + esc(f.id ? t('edit') : t('addMatch').replace('+ ', '')) + '</h1>' +
+      '<label for="mc">' + esc(t('competition')) + '</label><input id="mc" class="input" list="mcl" required maxlength="60" value="' + esc(f.competition) + '"><datalist id="mcl">' + Object.keys(comps).map(function (c) { return '<option value="' + esc(c) + '">'; }).join('') + '</datalist>' +
+      '<label for="mh">' + esc(t('home')) + '</label><input id="mh" class="input" required maxlength="60" value="' + esc(f.home) + '">' +
+      '<label for="ma">' + esc(t('away')) + '</label><input id="ma" class="input" required maxlength="60" value="' + esc(f.away) + '">' +
+      '<div class="two"><div><label for="mdt">' + esc(t('date')) + '</label><input id="mdt" class="input" type="date" required value="' + esc(f.date) + '"></div><div><label for="mt">' + esc(t('time')) + '</label><input id="mt" class="input" type="time" required step="300" value="' + esc(f.time) + '"></div></div>' +
+      '<label for="mdu">' + esc(t('duration')) + '</label><input id="mdu" class="input" type="number" min="30" max="300" step="5" value="' + f.duration + '">' +
+      '<p class="err" id="me"></p><div class="two"><button type="button" class="ghost" id="mx">' + esc(t('cancel')) + '</button><button type="submit" class="btn">' + esc(t('save')) + '</button></div></form>';
+    d.showModal();
+    $('#mx').addEventListener('click', function () { d.close(); });
+    $('#mf').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var time = $('#mt').value;
+      if (time > S.fx.rule.latest_kickoff_important && !confirm(t('tooLate', { a: S.fx.rule.latest_kickoff_important }))) return;
+      var data = { id: f.id || 0, competition: $('#mc').value, home: $('#mh').value, away: $('#ma').value, date: $('#mdt').value, time: time, duration: +$('#mdu').value, hidden: f.hidden ? 1 : 0 };
+      call('fx_save', null, data).then(function () { d.close(); loadMatches(); }, function (er) { $('#me').textContent = er.code; });
+    });
+  }
+
   // ---------- main ----------
   function shell() {
     app.innerHTML = '<div id="testbar"></div><header class="top"><div class="brand"><span class="script">Mia Valentina</span><span class="small">' + esc(t('sub')) + '</span></div>' +
       '<div class="tools"><span class="live" id="live"><i></i><span id="stamp"></span></span><button class="ghost" id="rf" type="button">' + esc(t('refresh')) + '</button>' + langSwitch() + '<button class="ghost" id="lo" type="button">' + esc(t('logout')) + '</button></div></header>' +
+      '<nav class="pages" role="tablist"><button type="button" role="tab" data-page="bookings" aria-selected="' + (S.page !== 'matches') + '">' + esc(t('pgBookings')) + '</button><button type="button" role="tab" data-page="matches" aria-selected="' + (S.page === 'matches') + '">' + esc(t('pgMatches')) + '</button></nav>' +
+      (S.page === 'matches' ? '<section id="matches"></section>' : '') +
       '<section class="filters" aria-label="Filters"><div class="seg" role="group" aria-label="Venue">' +
       ['all', 'restaurant', 'bar'].map(function (v) { return '<button type="button" data-v="' + v + '" class="v-' + v + '" aria-pressed="' + (S.venue === v) + '">' + esc(t(v)) + '</button>'; }).join('') + '</div>' +
       '<div class="dates"><button type="button" class="ghost sq" id="pd" aria-label="' + esc(t('prev')) + '">‹</button><input type="date" class="input" id="dt" aria-label="' + esc(t('date')) + '"><button type="button" class="ghost sq" id="nd" aria-label="' + esc(t('next')) + '">›</button>' +
@@ -80,6 +141,8 @@
       '<input type="search" class="input search" id="q" placeholder="' + esc(t('search')) + '" value="' + esc(S.q) + '"></section>' +
       '<section class="stats" id="stats" aria-live="polite"></section><section id="list" class="list"></section>';
     bindLang();
+    app.querySelectorAll('[data-page]').forEach(function (b) { b.addEventListener('click', function () { S.page = b.dataset.page; shell(); }); });
+    if (S.page === 'matches') { app.querySelectorAll('.filters,.stats,#list').forEach(function (x) { x.remove(); }); $('#rf').addEventListener('click', loadMatches); $('#lo').addEventListener('click', function () { call('logout', null, {}).then(function () { location.reload(); }); }); loadMatches(); return; }
     app.querySelectorAll('[data-v]').forEach(function (b) { b.addEventListener('click', function () { S.venue = b.dataset.v; try { localStorage.setItem('mv_bk_venue', S.venue); } catch (e) {} app.querySelectorAll('[data-v]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); load(); }); });
     $('#dt').addEventListener('change', function (e) { if (e.target.value) { S.from = S.to = e.target.value; S.mode = 'day'; load(); } });
     $('#pd').addEventListener('click', function () { S.from = S.to = addDays(S.from, -1); S.mode = 'day'; load(); });
@@ -153,7 +216,7 @@
   function start() {
     shell();
     clearInterval(S.timer);
-    S.timer = setInterval(function () { if (!document.hidden) load(); }, 30000);
+    S.timer = setInterval(function () { if (!document.hidden && S.page !== 'matches') load(); }, 30000);
     document.addEventListener('visibilitychange', function () { if (!document.hidden && body.dataset.authed === '1') load(); });
   }
 

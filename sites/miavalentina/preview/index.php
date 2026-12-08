@@ -23,6 +23,7 @@ $T = [
   'altPasta' => 'Spaghetti with tomato sauce poured from the pan into a white bowl', 'altPizza' => 'Neapolitan salami pizza with basil on a wooden table',
   'altEvening' => 'Guests at dinner in the restaurant in the evening, under fairy lights', 'altBp' => 'The Budapest Eye at sunset, in the city centre',
   'find' => 'Find us', 'map' => 'OPEN IN GOOGLE MAPS', 'touch' => 'Get in touch', 'hours' => 'Opening hours', 'wk' => 'Mon–Fri', 'we' => 'Sat–Sun',
+  'mH' => 'Matches at Mia Bar', 'mSub' => 'Live on our big screens – the next two weeks', 'mBook' => 'Book a table', 'mLive' => 'LIVE NOW', 'mMore' => 'more matches',
   'nBook' => 'BOOKING', 'nVisit' => 'VISIT', 'callShort' => 'Call us', 'view' => 'View Menu', 'preview' => 'PREVIEW – not the live website yet',
  ],
  'hu' => [
@@ -35,6 +36,7 @@ $T = [
   'altPasta' => 'Paradicsomszószos spagetti, ahogy a serpenyőből a fehér tányérba kerül', 'altPizza' => 'Szalámis nápolyi pizza bazsalikommal, fa asztalon',
   'altEvening' => 'Esti vendégek vacsoráznak az étteremben, fényfüzérek alatt', 'altBp' => 'A Budapest Eye naplementében, a belvárosban',
   'find' => 'Itt találsz', 'map' => 'MEGNYITÁS A GOOGLE TÉRKÉPEN', 'touch' => 'Kapcsolat', 'hours' => 'Nyitvatartás', 'wk' => 'Hétfő–Péntek', 'we' => 'Szombat–Vasárnap',
+  'mH' => 'Meccsek a Mia Barban', 'mSub' => 'Élőben a kivetítőkön – a következő két hét', 'mBook' => 'Asztalfoglalás', 'mLive' => 'MOST ÉLŐ', 'mMore' => 'további meccs',
   'nBook' => 'FOGLALÁS', 'nVisit' => 'LÁTOGATÁS', 'callShort' => 'Hívj minket', 'view' => 'Étlap', 'preview' => 'ELŐNÉZET – még nem az élő weboldal',
  ],
 ];
@@ -43,6 +45,32 @@ $h = function ($s) { return htmlspecialchars($s, ENT_QUOTES); };
 $q = function ($v) use ($lang) { return '?v=' . $v . ($lang === 'hu' ? '&amp;lang=hu' : ''); };
 $bookSrc = function ($v) use ($bookingPath, $lang) { return $bookingPath . '?embed=1&amp;lock=1&amp;venue=' . $v . '&amp;lang=' . $lang; };
 header('X-Robots-Tag: noindex, nofollow');
+// Sport Bar matches (next 14 days) from the booking database; the section is left out if anything fails.
+$matches = [];
+try {
+    $lib = ($_SERVER['DOCUMENT_ROOT'] ?? '') . '/../foglalas-app/lib.php';
+    if (is_file($lib)) { require_once $lib; $matches = MV::fixtures(date('Y-m-d'), 14, true); }
+} catch (Throwable $e) { error_log('[preview matches] ' . $e->getMessage()); $matches = []; }
+$byDay = [];
+foreach ($matches as $m) $byDay[$m['date']][] = $m;
+$dayName = function ($d) use ($lang) {
+    $ts = strtotime($d); $today = date('Y-m-d'); $tom = date('Y-m-d', strtotime('+1 day'));
+    if ($d === $today) return $lang === 'hu' ? 'Ma' : 'Today';
+    if ($d === $tom) return $lang === 'hu' ? 'Holnap' : 'Tomorrow';
+    $wd = $lang === 'hu' ? ['vasárnap','hétfő','kedd','szerda','csütörtök','péntek','szombat'][date('w', $ts)] : date('l', $ts);
+    $mo = $lang === 'hu' ? ['jan.','febr.','márc.','ápr.','máj.','jún.','júl.','aug.','szept.','okt.','nov.','dec.'][date('n', $ts) - 1] : date('M', $ts);
+    return $lang === 'hu' ? $mo . ' ' . date('j', $ts) . '., ' . $wd : $wd . ', ' . date('j', $ts) . ' ' . $mo;
+};
+// team badge: initials of the name (club crests are trademarks, not used)
+$initials = function ($name) {
+    $skip = ['1','2','fc','cf','ac','sc','ss','as','afc','rc','cd','ud','sd','vfb','vfl','tsg','sv','1.','fk','sk','and','de','la','of','the'];
+    $w = array_values(array_filter(preg_split('/[\s.-]+/u', $name), function ($x) use ($skip) { return $x !== '' && !in_array(mb_strtolower($x), $skip, true); }));
+    if (!$w) $w = [$name];
+    $s = count($w) === 1 ? mb_substr($w[0], 0, 3) : mb_substr($w[0], 0, 1) . mb_substr($w[1], 0, 1) . (count($w) > 2 ? mb_substr($w[2], 0, 1) : '');
+    return mb_strtoupper($s);
+};
+// booking time for a match: kick-off rounded down to the half hour, at the latest 21:00 (last booking start)
+$bookTime = function ($time) { [$hh, $mm] = array_map('intval', explode(':', $time)); $m = min(21 * 60, $hh * 60 + ($mm >= 30 ? 30 : 0)); return sprintf('%02d:%02d', intdiv($m, 60), $m % 60); };
 ?><!DOCTYPE html>
 <html lang="<?= $lang ?>">
 <head>
@@ -111,6 +139,41 @@ body[data-venue="restaurant"] .gallery[data-for="restaurant"]{display:grid}
 .barhero h1{font-size:clamp(56px,8vw,96px);color:var(--white);margin:8px 0 6px}
 .barhero p{margin:10px 0 0;max-width:44ch;font-size:clamp(17px,2vw,20px)}
 .barhero small{display:block;margin-top:10px;opacity:.85;letter-spacing:.06em}
+/* matches (bar): green / white / red */
+.matches{margin-top:clamp(28px,5vw,56px)}
+.matches h2{font-size:clamp(46px,6vw,68px);color:var(--white)}
+.matches .msub{color:var(--mute);margin:6px 0 20px;letter-spacing:.06em}
+.mday{border:1px solid #1f2126;border-radius:22px;background:linear-gradient(180deg,#0d0e11,#08090b);margin-bottom:12px;overflow:hidden}
+.mday summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:16px 22px;font-weight:700;letter-spacing:.08em;font-size:15px;position:relative}
+.mday summary::after{content:"";position:absolute;left:22px;right:22px;bottom:0;height:2px;background:linear-gradient(90deg,var(--green) 0 33.3%,var(--white) 33.3% 66.6%,var(--red) 66.6%);opacity:.75}
+.mday:not([open]) summary::after{opacity:.25}
+.mday summary::-webkit-details-marker{display:none}
+.mday summary small{border:1.5px solid var(--white);color:var(--white);border-radius:999px;padding:0 10px;font-size:12px;letter-spacing:.04em}
+.mday ul{list-style:none;margin:0;padding:6px 10px 10px}
+.m{display:grid;grid-template-columns:1fr 150px 1fr 170px;gap:14px;align-items:center;padding:14px 12px;border-radius:16px}
+.m+.m{border-top:1px solid #1a1c20}
+.m:hover{background:#111317}
+.team{display:flex;align-items:center;gap:12px;min-width:0;font-weight:700;font-size:16px}
+.team.home{justify-content:flex-end;text-align:right}
+.team .nm{overflow-wrap:anywhere}
+.crest{flex:0 0 auto;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;letter-spacing:.06em;color:var(--white);background:radial-gradient(circle at 50% 35%,#1b1e23,#0a0b0d);border:2px solid var(--green);box-shadow:0 0 0 3px #0a0b0d,0 0 0 4px rgba(255,255,255,.18)}
+.team.away .crest{border-color:var(--red)}
+.mid{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+.mc{font-size:10.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);white-space:nowrap}
+.mt{font-size:24px;font-weight:700;color:var(--white);letter-spacing:.02em}
+.mid em{font-style:normal;font-size:10px;font-weight:700;letter-spacing:.14em;background:var(--red);color:#fff;border-radius:999px;padding:1px 8px}
+.mb{justify-self:end;text-decoration:none;font-weight:700;font-size:13px;letter-spacing:.08em;text-transform:uppercase;border:1.5px solid var(--white);color:var(--white);border-radius:999px;padding:9px 16px;white-space:nowrap;transition:background .2s,color .2s,border-color .2s}
+.mb:hover,.mb:focus-visible{background:var(--green);border-color:var(--green)}
+@media (max-width:760px){
+  .m{grid-template-columns:1fr auto 1fr;grid-template-areas:"h mid a" "b b b";gap:12px 8px;padding:16px 6px;align-items:start}
+  .mid{padding-top:6px}
+  .team{flex-direction:column;gap:6px;font-size:14px;text-align:center}
+  .team.home{grid-area:h;justify-content:flex-start;text-align:center}
+  .team.home .crest{order:-1}
+  .team.away{grid-area:a}
+  .mid{grid-area:mid}
+  .mb{grid-area:b;justify-self:stretch;text-align:center}
+}
 @media (max-width:760px){
   .hero{grid-template-columns:1fr}
   .hero .photo{order:-1}
@@ -208,6 +271,27 @@ footer{border-top:1px solid var(--line);padding:24px;color:var(--mute);font-size
       <a class="btn o" data-track="view_menu" href="<?= $menu ?>"><?= $h($t['menu']) ?></a>
     </div>
   </section>
+<?php if ($byDay): ?>
+  <section class="matches" aria-labelledby="matches-h">
+    <h2 id="matches-h"><?= $h($t['mH']) ?></h2>
+    <p class="msub"><?= $h($t['mSub']) ?></p>
+<?php $i = 0; foreach ($byDay as $d => $list): $i++; ?>
+    <details class="mday"<?= $i <= 3 ? ' open' : '' ?>>
+      <summary><span><?= $h($dayName($d)) ?></span><small><?= count($list) ?></small></summary>
+      <ul>
+<?php foreach ($list as $m): ?>
+        <li class="m">
+          <span class="team home"><span class="nm"><?= $h($m['home']) ?></span><span class="crest" aria-hidden="true"><?= $h($initials($m['home'])) ?></span></span>
+          <span class="mid"><span class="mc"><?= $h($m['competition']) ?></span><span class="mt"><?= $h($m['time']) ?></span><?php if ($m['live']): ?><em><?= $h($t['mLive']) ?></em><?php endif; ?></span>
+          <span class="team away"><span class="crest" aria-hidden="true"><?= $h($initials($m['away'])) ?></span><span class="nm"><?= $h($m['away']) ?></span></span>
+          <?php if (!$m['live']): ?><a class="mb" href="#booking" data-book-date="<?= $h($m['date']) ?>" data-book-time="<?= $h($bookTime($m['time'])) ?>" aria-label="<?= $h($t['mBook'] . ': ' . $m['home'] . ' – ' . $m['away'] . ', ' . $dayName($m['date']) . ' ' . $m['time']) ?>"><?= $h($t['mBook']) ?></a><?php else: ?><span></span><?php endif; ?>
+        </li>
+<?php endforeach; ?>
+      </ul>
+    </details>
+<?php endforeach; ?>
+  </section>
+<?php endif; ?>
 </div>
 
 <!-- BOOKING: the widget is fixed to the chosen venue -->
@@ -263,6 +347,13 @@ footer{border-top:1px solid var(--line);padding:24px;color:var(--mute);font-size
       if(f) f.src=f.getAttribute('data-src-'+v);
       document.querySelectorAll('.lang a').forEach(function(a){a.href=a.href.replace(/v=(restaurant|bar)/,'v='+v);});
       try{history.replaceState(null,'',tab.getAttribute('href'));}catch(err){}
+    });
+  });
+  document.querySelectorAll('[data-book-date]').forEach(function(a){
+    a.addEventListener('click',function(e){
+      if(!f) return; e.preventDefault();
+      f.src=f.getAttribute('data-src-bar')+'&date='+encodeURIComponent(a.dataset.bookDate)+'&time='+encodeURIComponent(a.dataset.bookTime);
+      document.getElementById('booking').scrollIntoView({behavior:'smooth'});
     });
   });
   // the booking page reports its height and asks to be scrolled into view on each step
