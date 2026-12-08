@@ -28,6 +28,8 @@ return [
   'rate_limits' => [            // per IP address (hashed), per hour
     'create' => 10, 'lookup' => 30, 'modify' => 20, 'staff_login' => 10,
   ],
+  // Sport Bar matches (owner 2026-12-08): imported matches must kick off by 21:00; a match marked "important" may kick off up to 21:30.
+  'fixtures' => ['latest_kickoff' => '21:00', 'latest_kickoff_important' => '21:30'],
   'retention_days' => 90,       // personal data (name, phone) is erased this many days after the reservation date
   // Staff test page password: put a password_hash() in config.local.php as 'admin_password_hash'.
   'admin_password_hash' => null,

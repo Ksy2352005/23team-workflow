@@ -39,7 +39,8 @@ final class MV
                 $pdo->exec('PRAGMA journal_mode=WAL');
             }
             $has = $pdo->query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='rate_hits'")->fetchColumn();
-            if (!$has) self::migrate();
+            $hasFx = $pdo->query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='fixtures'")->fetchColumn();
+            if (!$has || !$hasFx) self::migrate();
         } else {
             self::migrate();
         }
@@ -90,6 +91,24 @@ final class MV
             at INT NOT NULL
         )");
         $pdo->exec('CREATE INDEX IF NOT EXISTS idx_rate ON rate_hits (bucket, at)');
+        // Sport Bar matches shown on the website. source: auto (monthly import) | staff; locked = staff changed it, the import keeps it.
+        $pdo->exec("CREATE TABLE IF NOT EXISTS fixtures (
+            id $pk,
+            ext_key VARCHAR(120) NULL UNIQUE,
+            sport VARCHAR(20) NOT NULL DEFAULT 'football',
+            competition VARCHAR(60) NOT NULL,
+            home VARCHAR(60) NOT NULL,
+            away VARCHAR(60) NOT NULL,
+            fx_date VARCHAR(10) NOT NULL,
+            fx_time VARCHAR(5) NOT NULL,
+            duration_min INT NOT NULL DEFAULT 120,
+            source VARCHAR(10) NOT NULL DEFAULT 'staff',
+            locked INT NOT NULL DEFAULT 0,
+            hidden INT NOT NULL DEFAULT 0,
+            updated_at VARCHAR(25) NOT NULL
+        )");
+        $pdo->exec('CREATE INDEX IF NOT EXISTS idx_fx_date ON fixtures (fx_date, fx_time)');
+        $pdo->exec('CREATE TABLE IF NOT EXISTS meta (k VARCHAR(40) PRIMARY KEY, v TEXT NULL)');
     }
 
     public static function now(): string
@@ -485,6 +504,141 @@ final class MV
         $st = self::db()->prepare($sql);
         $st->execute($args);
         return array_map([self::class, 'present'], $st->fetchAll());
+    }
+
+    // ---------- Sport Bar matches ----------
+    private static function cleanFixture(array $in): array
+    {
+        $s = function ($v, $max) { $v = is_string($v) ? trim(preg_replace('/\s+/u', ' ', $v)) : ''; if ($v === '' || mb_strlen($v) > $max || preg_match('/[<>{}\\\\]|\p{C}/u', $v)) throw new UserError('bad_fixture'); return $v; };
+        $date = is_string($in['date'] ?? null) ? $in['date'] : '';
+        self::parseDate($date);
+        $time = is_string($in['time'] ?? null) ? $in['time'] : '';
+        if (!preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $time)) throw new UserError('bad_time');
+        $sport = in_array($in['sport'] ?? 'football', ['football', 'basketball', 'handball', 'other'], true) ? ($in['sport'] ?? 'football') : 'other';
+        $dur = (int)($in['duration'] ?? 120);
+        return ['sport' => $sport, 'competition' => $s($in['competition'] ?? '', 60), 'home' => $s($in['home'] ?? '', 60), 'away' => $s($in['away'] ?? '', 60),
+            'fx_date' => $date, 'fx_time' => $time, 'duration_min' => max(30, min(300, $dur ?: 120))];
+    }
+
+    /** Matches from $from (YYYY-MM-DD) for $days days. Website: $live = true hides hidden ones and finished ones. */
+    public static function fixtures(string $from, int $days, bool $live): array
+    {
+        self::importFixturesIfNew();
+        self::parseDate($from);
+        $to = (new DateTimeImmutable($from))->modify('+' . max(0, $days) . ' days')->format('Y-m-d');
+        $st = self::db()->prepare('SELECT * FROM fixtures WHERE fx_date >= ? AND fx_date <= ?' . ($live ? ' AND hidden = 0' : '') . ' ORDER BY fx_date, fx_time, competition, home');
+        $st->execute([$from, $to]);
+        $now = time();
+        $out = [];
+        foreach ($st->fetchAll() as $r) {
+            $end = strtotime($r['fx_date'] . ' ' . $r['fx_time']) + 60 * (int)$r['duration_min'];
+            if ($live && $end < $now) continue;   // finished
+            $out[] = ['id' => (int)$r['id'], 'sport' => $r['sport'], 'competition' => $r['competition'], 'home' => $r['home'], 'away' => $r['away'],
+                'date' => $r['fx_date'], 'time' => $r['fx_time'], 'duration' => (int)$r['duration_min'], 'source' => $r['source'],
+                'locked' => (int)$r['locked'], 'hidden' => (int)$r['hidden'], 'live' => !$live ? null : ($now >= strtotime($r['fx_date'] . ' ' . $r['fx_time']))];
+        }
+        return $out;
+    }
+
+    /** Staff add/edit. Editing an imported match locks it so the monthly import never overwrites it. */
+    public static function saveFixture(array $in): int
+    {
+        $f = self::cleanFixture($in);
+        $id = (int)($in['id'] ?? 0);
+        $now = self::now();
+        if ($id > 0) {
+            $st = self::db()->prepare('UPDATE fixtures SET sport=?, competition=?, home=?, away=?, fx_date=?, fx_time=?, duration_min=?, locked=1, hidden=?, updated_at=? WHERE id=?');
+            $st->execute([$f['sport'], $f['competition'], $f['home'], $f['away'], $f['fx_date'], $f['fx_time'], $f['duration_min'], !empty($in['hidden']) ? 1 : 0, $now, $id]);
+            if (!$st->rowCount()) throw new UserError('not_found');
+            return $id;
+        }
+        $st = self::db()->prepare("INSERT INTO fixtures (sport, competition, home, away, fx_date, fx_time, duration_min, source, locked, hidden, updated_at) VALUES (?,?,?,?,?,?,?, 'staff', 1, 0, ?)");
+        $st->execute([$f['sport'], $f['competition'], $f['home'], $f['away'], $f['fx_date'], $f['fx_time'], $f['duration_min'], $now]);
+        return (int)self::db()->lastInsertId();
+    }
+
+    public static function setFixtureHidden(int $id, bool $hidden): void
+    {
+        $st = self::db()->prepare('UPDATE fixtures SET hidden=?, locked=1, updated_at=? WHERE id=?');
+        $st->execute([$hidden ? 1 : 0, self::now(), $id]);
+    }
+
+    public static function deleteFixture(int $id): void
+    {
+        // an imported match is only hidden (otherwise the next import would bring it back)
+        $st = self::db()->prepare("UPDATE fixtures SET hidden=1, locked=1, updated_at=? WHERE id=? AND source='auto'");
+        $st->execute([self::now(), $id]);
+        if (!$st->rowCount()) self::db()->prepare("DELETE FROM fixtures WHERE id=? AND source='staff'")->execute([$id]);
+    }
+
+    /**
+     * Monthly import: data/fixtures-import.json, uploaded by the scheduled task.
+     * {"range":{"from":"YYYY-MM-DD","to":"YYYY-MM-DD"},"fixtures":[{"key","sport","competition","home","away","date","time","duration"}]}
+     * Inside the range: new matches are added, changed times are updated, imported matches that are no longer listed are removed.
+     * Matches staff added or changed (locked) are never touched.
+     */
+    public static function importFixturesIfNew(bool $force = false): ?array
+    {
+        $file = __DIR__ . '/data/fixtures-import.json';
+        if (!is_file($file)) return null;
+        $sig = filemtime($file) . ':' . filesize($file);
+        $db = self::db();
+        $st = $db->prepare("SELECT v FROM meta WHERE k='fixtures_import'");
+        $st->execute();
+        $last = $st->fetchColumn();
+        $st->closeCursor();
+        if (!$force && $last === $sig) return null;
+        $j = json_decode((string)file_get_contents($file), true);
+        $res = ['added' => 0, 'updated' => 0, 'removed' => 0, 'skipped' => 0];
+        if (!is_array($j) || !is_array($j['fixtures'] ?? null) || !isset($j['range']['from'], $j['range']['to'])) { error_log('[fixtures] import file invalid'); return null; }
+        self::parseDate($j['range']['from']);
+        self::parseDate($j['range']['to']);
+        self::begin();
+        try {
+            $seen = [];
+            foreach ($j['fixtures'] as $in) {
+                try { $f = self::cleanFixture(is_array($in) ? $in : []); } catch (UserError $e) { $res['skipped']++; continue; }
+                $latest = !empty($in['important']) ? self::$cfg['fixtures']['latest_kickoff_important'] : self::$cfg['fixtures']['latest_kickoff'];
+                if ($f['fx_time'] > $latest) { $res['skipped']++; continue; }   // too late for the bar
+                $key = is_string($in['key'] ?? null) && preg_match('/^[a-z0-9._:-]{3,120}$/', $in['key']) ? $in['key'] : null;
+                if (!$key) { $res['skipped']++; continue; }
+                $seen[$key] = 1;
+                $q = $db->prepare('SELECT id, locked, fx_date, fx_time FROM fixtures WHERE ext_key = ?');
+                $q->execute([$key]);
+                $row = $q->fetch();
+                $q->closeCursor();
+                if (!$row) {
+                    $db->prepare("INSERT INTO fixtures (ext_key, sport, competition, home, away, fx_date, fx_time, duration_min, source, locked, hidden, updated_at) VALUES (?,?,?,?,?,?,?,?, 'auto', 0, 0, ?)")
+                        ->execute([$key, $f['sport'], $f['competition'], $f['home'], $f['away'], $f['fx_date'], $f['fx_time'], $f['duration_min'], self::now()]);
+                    $res['added']++;
+                } elseif (!(int)$row['locked']) {
+                    $db->prepare('UPDATE fixtures SET sport=?, competition=?, home=?, away=?, fx_date=?, fx_time=?, duration_min=?, updated_at=? WHERE id=?')
+                        ->execute([$f['sport'], $f['competition'], $f['home'], $f['away'], $f['fx_date'], $f['fx_time'], $f['duration_min'], self::now(), $row['id']]);
+                    if ($row['fx_date'] !== $f['fx_date'] || $row['fx_time'] !== $f['fx_time']) $res['updated']++;
+                }
+            }
+            $q = $db->prepare("SELECT id, ext_key FROM fixtures WHERE source='auto' AND locked=0 AND fx_date >= ? AND fx_date <= ?");
+            $q->execute([$j['range']['from'], $j['range']['to']]);
+            foreach ($q->fetchAll() as $r) {
+                if (!isset($seen[$r['ext_key']])) { $db->prepare('DELETE FROM fixtures WHERE id=?')->execute([$r['id']]); $res['removed']++; }
+            }
+            $db->prepare("INSERT OR REPLACE INTO meta (k, v) VALUES ('fixtures_import', ?)")->execute([$sig]);
+            $db->prepare("INSERT OR REPLACE INTO meta (k, v) VALUES ('fixtures_import_result', ?)")->execute([json_encode($res + ['at' => self::now(), 'range' => $j['range']])]);
+            self::commit();
+        } catch (Throwable $e) {
+            self::rollback();
+            throw $e;
+        }
+        return $res;
+    }
+
+    public static function lastImport(): ?array
+    {
+        $st = self::db()->prepare("SELECT v FROM meta WHERE k='fixtures_import_result'");
+        $st->execute();
+        $v = $st->fetchColumn();
+        $st->closeCursor();
+        return $v ? json_decode($v, true) : null;
     }
 
     // ---------- abuse protection & retention ----------
