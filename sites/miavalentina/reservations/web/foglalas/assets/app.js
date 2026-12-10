@@ -152,7 +152,8 @@
 
   function render(focus) {
     var body = views[S.view]();
-    app.innerHTML = header() + '<main id="main" class="view" tabindex="-1">' + (S.msg ? '<p class="notice ' + (S.msg.bad ? 'bad' : '') + '" role="alert">' + esc(S.msg.text) + '</p>' : '') + body + '</main></div>';
+    var anim = S.view !== S.shown; S.shown = S.view;   // fade in only when the step changes, not on every re-render (date, guests)
+    app.innerHTML = header() + '<main id="main" class="view' + (anim ? ' anim' : '') + '" tabindex="-1">' + (S.msg ? '<p class="notice ' + (S.msg.bad ? 'bad' : '') + '" role="alert">' + esc(S.msg.text) + '</p>' : '') + body + '</main></div>';
     S.msg = null;
     bindCommon();
     if (binders[S.view]) binders[S.view]();
@@ -197,7 +198,7 @@
         '<span class="hint">' + esc(t('bigGroup', { p: S.cfg.phone })) + '</span></div>' +
         '<div class="field"><span class="flabel">' + esc(t('date')) + '</span><div class="times" role="group" aria-label="' + esc(t('date')) + '">' + chips + '</div>' +
         '<label class="hint" for="date">' + esc(t('otherDate')) + '</label><input class="input" type="date" id="date" value="' + esc(S.date) + '" min="' + S.cfg.today + '" max="' + addDays(S.cfg.today, S.cfg.maxDays) + '"></div></div>' +
-        '<div class="field mt"><span class="flabel">' + esc(t('time')) + ' · <span class="hint plain">' + esc(fmtDate(S.date)) + '</span></span><div id="slots" aria-live="polite"><p class="hint">' + esc(t('loading')) + '</p></div></div></div>' +
+        '<div class="field mt"><span class="flabel">' + esc(t('time')) + ' · <span class="hint plain">' + esc(fmtDate(S.date)) + '</span></span><div id="slots" aria-live="polite">' + (S.slotsHtml ? '<div class="stale" aria-hidden="true">' + S.slotsHtml + '</div>' : '<p class="hint">' + esc(t('loading')) + '</p>') + '</div></div></div>' +
         '<div class="actions sticky">' + (LOCK && S.mode !== 'modify' ? '<span></span>' : '<button type="button" class="btn ghost" id="back">' + esc(t('back')) + '</button>') + '<button type="button" class="btn" id="next" ' + (S.time ? '' : 'disabled') + '>' + esc(t('next')) + '</button></div>';
     },
     table: function () {
@@ -361,7 +362,7 @@
     api('slots', Object.assign({ venue: S.venue, date: S.date, guests: S.guests }, modifyParams())).then(function (j) {
       if (S.view !== 'details' || want !== S.venue + S.date + S.guests) return;
       S.slots = j.slots;
-      if (!j.slots.length) { box.innerHTML = '<p class="empty">' + esc(t('noSlots')) + '</p>'; return; }
+      if (!j.slots.length) { S.slotsHtml = null; box.innerHTML = '<p class="empty">' + esc(t('noSlots')) + '</p>'; reportHeight(); return; }
       if (S.time && !j.slots.some(function (s) { return s.time === S.time && s.free > 0; })) {
         if (!(S.mode === 'modify' && j.slots.some(function (s) { return s.time === S.time; }))) S.time = null;
       }
@@ -369,6 +370,7 @@
         return '<button type="button" class="time" data-time="' + s.time + '" aria-pressed="' + (S.time === s.time) + '" ' + (s.free > 0 ? '' : 'disabled') + '>' + s.time +
           '<small>' + esc(s.free > 0 ? t('free', { n: s.free }) : t('full')) + '</small></button>';
       }).join('') + '</div>';
+      S.slotsHtml = box.innerHTML.replace(/ aria-pressed="true"/g, ' aria-pressed="false"');
       box.querySelectorAll('[data-time]').forEach(function (b) {
         b.addEventListener('click', function () {
           S.time = b.dataset.time;

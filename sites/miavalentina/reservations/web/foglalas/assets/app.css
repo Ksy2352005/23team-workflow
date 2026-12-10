@@ -51,7 +51,8 @@ h1{font-family:Sacramento,"Brush Script MT",cursive;font-weight:400;color:var(--
 h2{font-size:20px;letter-spacing:.06em;margin:0 0 14px;font-weight:700}
 .lead{color:var(--mute);margin:0 0 20px}
 .panel{background:linear-gradient(180deg,var(--panel),#0a0b0e);border:1px solid var(--line);border-radius:var(--radius);padding:22px}
-.view{animation:in .35s ease both}
+.view.anim{animation:in .35s ease both}
+#slots .stale{opacity:.45;pointer-events:none;transition:opacity .2s}
 @keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 

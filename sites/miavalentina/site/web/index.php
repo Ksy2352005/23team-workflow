@@ -178,7 +178,7 @@ a{color:inherit}
 /* top bar over the photo */
 .topbar{position:absolute;top:0;left:0;right:0;z-index:30}
 .bar{display:flex;justify-content:space-between;align-items:center;padding:14px clamp(16px,4vw,48px);max-width:1400px;margin:0 auto}
-.bar img{width:54px;height:54px;display:block}
+.bar img{width:96px;height:96px;display:block;filter:drop-shadow(0 4px 14px rgba(0,0,0,.45))}
 .bar nav{display:flex;gap:22px;align-items:center;font-size:13px;font-weight:700;letter-spacing:.16em}
 .bar nav a{text-decoration:none;text-shadow:0 1px 8px rgba(0,0,0,.6)}
 .lang{display:flex;border:1px solid rgba(255,255,255,.55);border-radius:999px;overflow:hidden;font-size:12px;letter-spacing:.1em;background:rgba(10,11,14,.35);backdrop-filter:blur(6px)}
@@ -186,7 +186,7 @@ a{color:inherit}
 .lang a[aria-current="true"]{background:var(--white);color:#0b0c0f}
 
 /* venue switch: slim pill, stays at the top while scrolling */
-.vs-wrap{position:sticky;top:12px;z-index:40;height:0;margin-top:106px;margin-bottom:-106px;display:flex;justify-content:center;align-items:flex-start;pointer-events:none}
+.vs-wrap{position:sticky;top:12px;z-index:40;height:0;margin-top:132px;margin-bottom:-132px;display:flex;justify-content:center;align-items:flex-start;pointer-events:none}
 .vswitch{pointer-events:auto;position:relative;display:flex;padding:5px;border-radius:999px;background:rgba(8,9,11,.6);border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 10px 30px rgba(0,0,0,.35)}
 .vswitch .ind{position:absolute;top:5px;bottom:5px;left:5px;border-radius:999px;background:var(--green);transition:transform .35s cubic-bezier(.2,.8,.2,1),width .35s,background .35s;z-index:0}
 body[data-venue="bar"] .vswitch .ind{background:var(--red)}
@@ -287,8 +287,8 @@ footer{margin-top:clamp(28px,4vw,48px);border-top:1px solid var(--line);backgrou
 
 @media (max-width:760px){
   :root{--cs:40px}
-  .bar{padding:12px 16px}.bar img{width:44px;height:44px}.bar nav a.nl{display:none}
-  .vs-wrap{margin-top:84px;margin-bottom:-84px}
+  .bar{padding:12px 16px}.bar img{width:70px;height:70px}.bar nav a.nl{display:none}
+  .vs-wrap{margin-top:102px;margin-bottom:-102px}
   .vs-opt{padding:8px 16px;font-size:10.5px;letter-spacing:.1em;line-height:1.3;text-align:center}
   .vs-opt span{display:block}
   .sctl{bottom:14px;gap:6px}
