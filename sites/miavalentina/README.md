@@ -71,3 +71,5 @@ A client website that 23 Team maintains. Chats about it are named "MiaValentina'
 - `/elonezet/` now 301-redirects to the homepage (same query). `preview/` in the repo is the old preview source, superseded by `site/web/index.php`.
 - Backup of the homepage before this change: `foglalas-app/backups/index-before-split-2026-12-10.php`.
 - Live check: slides change, pause works, switching venue swaps the booking widget and shows the matches (23 matches, 46 crests from one sprite, no 4xx), no outside requests/cookies on load, no sideways scroll on iPhone or desktop.
+
+- **Bar photos added (2026-12-10):** 7 photos from the owner (`site/web/img/bar-*.jpg`, 1080-ish + 640 px, EXIF removed) in `$slides['bar']`: crowd watching, friends at the screens, Arsenal–Real Madrid screen, glasses over the bar, Peroni, terrace group, terrace night. The readable car number plate in `bar-street` was blurred. Live check: all 7 slides cycle on desktop and iPhone, restaurant slideshow unaffected.

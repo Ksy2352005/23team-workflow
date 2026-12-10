@@ -24,6 +24,10 @@ $T = [
   'book' => 'BOOK A TABLE', 'call' => 'CALL US', 'menu' => 'SEE THE MENU', 'bookH' => 'Book a table',
   'altPasta' => 'Spaghetti with tomato sauce poured from the pan into a white bowl', 'altPizza' => 'Neapolitan salami pizza with basil on a wooden table',
   'altEvening' => 'Guests at dinner in the restaurant in the evening, under fairy lights', 'altBp' => 'The Budapest Eye at sunset, in the city centre',
+  'altB1' => 'Guests watching a football match on the big screens in Mia Bar, glasses of beer on the tables', 'altB2' => 'A group of friends smiling at a table in front of three big screens showing a match',
+  'altB3' => 'Fans, one in an Arsenal shirt, watching Arsenal against Real Madrid on the big screen', 'altB4' => 'Wine glasses hanging over the bar, with guests and match screens behind',
+  'altB5' => 'Two glasses of Peroni beer with thick foam', 'altB6' => 'Friends raising their glasses at a long table on the terrace at night',
+  'altB7' => 'Guests chatting and drinking at the terrace tables on a summer night',
   'find' => 'Find us', 'map' => 'OPEN IN GOOGLE MAPS', 'touch' => 'Get in touch', 'hours' => 'Opening hours', 'wk' => 'Mon–Fri', 'we' => 'Sat–Sun',
   'mH' => 'Matches at Mia Bar', 'mSub' => 'Live on our big screens – the next two weeks', 'mBook' => 'Book a table', 'mLive' => 'LIVE NOW', 'mMore' => 'more matches',
   'gH' => 'Gallery', 'gSub' => 'A taste of the evening', 'close' => 'Close', 'prev' => 'Previous photo', 'next' => 'Next photo', 'swR' => ['Mia Valentina', 'Restaurant'], 'swB' => ['Mia Bar', '(Live Sports)'], 'photos' => 'Photos', 'photoN' => 'Photo %d of %d', 'pause' => 'Pause slideshow', 'play' => 'Play slideshow', 'mNav' => 'MATCHES', 'scroll' => 'Scroll down',
@@ -38,6 +42,10 @@ $T = [
   'book' => 'ASZTALFOGLALÁS', 'call' => 'HÍVJ MINKET', 'menu' => 'ÉTLAP', 'bookH' => 'Asztalfoglalás',
   'altPasta' => 'Paradicsomszószos spagetti, ahogy a serpenyőből a fehér tányérba kerül', 'altPizza' => 'Szalámis nápolyi pizza bazsalikommal, fa asztalon',
   'altEvening' => 'Esti vendégek vacsoráznak az étteremben, fényfüzérek alatt', 'altBp' => 'A Budapest Eye naplementében, a belvárosban',
+  'altB1' => 'Vendégek focimeccset néznek a Mia Bar nagy kivetítőin, sörökkel az asztalon', 'altB2' => 'Mosolygó baráti társaság egy asztalnál, mögöttük három nagy képernyőn megy a meccs',
+  'altB3' => 'Szurkolók, köztük egy Arsenal-mezes, az Arsenal–Real Madrid meccset nézik a nagy kivetítőn', 'altB4' => 'A pult fölött lógó borospoharak, mögöttük vendégek és meccset mutató képernyők',
+  'altB5' => 'Két pohár habos Peroni sör', 'altB6' => 'Baráti társaság koccint egy hosszú asztalnál a teraszon, este',
+  'altB7' => 'Vendégek beszélgetnek és isznak a terasz asztalainál egy nyári estén',
   'find' => 'Itt találsz', 'map' => 'MEGNYITÁS A GOOGLE TÉRKÉPEN', 'touch' => 'Kapcsolat', 'hours' => 'Nyitvatartás', 'wk' => 'Hétfő–Péntek', 'we' => 'Szombat–Vasárnap',
   'mH' => 'Meccsek a Mia Barban', 'mSub' => 'Élőben a kivetítőkön – a következő két hét', 'mBook' => 'Asztalfoglalás', 'mLive' => 'MOST ÉLŐ', 'mMore' => 'további meccs',
   'gH' => 'Galéria', 'gSub' => 'Egy kis ízelítő az estéből', 'close' => 'Bezárás', 'prev' => 'Előző fotó', 'next' => 'Következő fotó', 'swR' => ['Mia Valentina', 'Étterem'], 'swB' => ['Mia Bar', '(Élő sport)'], 'photos' => 'Fotók', 'photoN' => '%d. fotó / %d', 'pause' => 'Diavetítés szüneteltetése', 'play' => 'Diavetítés indítása', 'mNav' => 'MECCSEK', 'scroll' => 'Görgess lejjebb',
@@ -54,7 +62,7 @@ $url  = rtrim(rtrim($url, '&'), '?');
 // photo slideshows: [file, width, height, alt key]; the bar has none yet (owner sends them later)
 $slides = [
   'restaurant' => [['rest-pasta', 1080, 1620, 'altPasta'], ['rest-pizza', 1080, 1350, 'altPizza'], ['rest-evening', 1024, 1536, 'altEvening'], ['rest-budapest', 941, 1672, 'altBp']],
-  'bar' => [],
+  'bar' => [['bar-crowd', 1008, 1260, 'altB1'], ['bar-friends', 1122, 1402, 'altB2'], ['bar-screen', 1122, 1402, 'altB3'], ['bar-glasses', 1122, 1402, 'altB4'], ['bar-peroni', 941, 1176, 'altB5'], ['bar-terrace', 1122, 1402, 'altB6'], ['bar-street', 1122, 1402, 'altB7']],
 ];
 $schema = [
  '@context'=>'https://schema.org','@type'=>['Restaurant','BarOrPub'],
