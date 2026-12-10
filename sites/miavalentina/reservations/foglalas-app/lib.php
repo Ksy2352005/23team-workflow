@@ -781,29 +781,76 @@ final class MV
     {
         $n = 0;
         foreach (self::tgStatus()['chats'] as $c) {
-            $r = self::tgCall('sendMessage', ['chat_id' => $c['id'], 'text' => "✅ Mia Valentina – a foglalási értesítések működnek.\nIde érkezik minden új, módosított és lemondott foglalás."]);
+            $r = self::tgCall('sendMessage', ['chat_id' => $c['id'], 'text' => "✅ Mia Valentina – booking alerts are working.\nEvery new, changed and cancelled booking will arrive here."]);
             if (!empty($r['ok'])) $n++;
         }
         return $n;
     }
 
-    /** Sends a short alert about a booking to the chats that follow its venue. Never throws. */
+    /** The match on the big screens during a bar booking (kick-off from 30 min before the start to the end), if any. */
+    private static function matchFor(array $b): ?array
+    {
+        if ($b['venue'] !== 'bar') return null;
+        $toMin = fn($t) => (int)substr($t, 0, 2) * 60 + (int)substr($t, 3, 2);
+        $start = $toMin($b['time']); $end = $toMin($b['end']);
+        $best = null;
+        $st = self::db()->prepare('SELECT * FROM fixtures WHERE fx_date = ? AND hidden = 0 ORDER BY fx_time');
+        $st->execute([$b['date']]);
+        foreach ($st->fetchAll() as $f) {
+            $ko = $toMin($f['fx_time']);
+            if ($ko >= $start - 30 && $ko < $end && (!$best || abs($ko - $start) < abs($toMin($best['fx_time']) - $start))) $best = $f;
+        }
+        return $best ? ['home' => $best['home'], 'away' => $best['away'], 'competition' => $best['competition'], 'time' => $best['fx_time']] : null;
+    }
+
+    private static function prettyPhone(string $p): string
+    {
+        if (preg_match('/^\+36(1)(\d{3})(\d{4})$/', $p, $m)) return "+36 $m[1] $m[2] $m[3]";
+        if (preg_match('/^\+36(\d{2})(\d{3})(\d{3,4})$/', $p, $m)) return "+36 $m[1] $m[2] $m[3]";
+        return $p;
+    }
+
+    /** English alert text (Telegram HTML). */
+    public static function tgFormat(string $event, array $b, ?array $old = null, ?array $match = null, bool $sample = false): string
+    {
+        $x = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
+        $day = fn($d) => date('D, j M', strtotime($d));
+        $isBar = $b['venue'] === 'bar';
+        $venue = $isBar ? 'Mia Bar' : 'Mia Valentina Restaurant';
+        $head = ['new' => '🟢 <b>NEW BOOKING</b>', 'changed' => '🟡 <b>BOOKING CHANGED</b>', 'cancelled' => '🔴 <b>BOOKING CANCELLED</b>'][$event] ?? $x($event);
+        $line = '──────────────';
+        $L = [$head, ($isBar ? '🍺 ' : '🍝 ') . '<b>' . $venue . '</b>', $line,
+            '📅 <b>' . $x($day($b['date'])) . '</b>  ·  ' . $x($b['time']) . '–' . $x($b['end']),
+            '👥 <b>' . (int)$b['guests'] . ' ' . ((int)$b['guests'] === 1 ? 'guest' : 'guests') . '</b>  ·  Table <b>' . $x($b['table']) . '</b>'];
+        if ($match) $L[] = '⚽ <b>' . $x($match['home']) . ' – ' . $x($match['away']) . '</b>' . "\n" . '      ' . $x($match['competition']) . ' · kick-off ' . $x($match['time']);
+        if ($old && $event === 'changed') $L[] = '↩️ <i>Was: ' . $x($day($old['date'])) . ' ' . $x($old['time']) . ' · ' . (int)$old['guests'] . ' guests · Table ' . $x($old['table']) . '</i>';
+        $L[] = $line;
+        $L[] = '👤 ' . $x($b['name']);
+        if ($b['phone'] !== '') $L[] = '📞 ' . $x(self::prettyPhone($b['phone']));   // Telegram makes the number tappable itself
+        $L[] = '🔑 <code>' . $x($b['code']) . '</code>' . (($b['source'] ?? '') === 'staff' ? '  ·  <i>added by staff</i>' : '');
+        if ($sample) $L[] = "\n" . '🧪 <i>Sample message – not a real booking</i>';
+        return implode("\n", $L);
+    }
+
+    public static function tgSend(string $text): int
+    {
+        $n = 0;
+        foreach (self::tgStatus()['chats'] as $c) {
+            $r = self::tgCall('sendMessage', ['chat_id' => $c['id'], 'text' => $text, 'parse_mode' => 'HTML', 'disable_web_page_preview' => 'true']);
+            if (!empty($r['ok'])) $n++;
+        }
+        return $n;
+    }
+
+    /** Sends an alert about a booking to the chats that follow its venue. Never throws. */
     public static function notify(string $event, array $b, ?array $old = null): void
     {
         try {
             $st = self::tgStatus();
             if (!$st['hasToken'] || !$st['chats']) return;
-            $hu = ['vasárnap','hétfő','kedd','szerda','csütörtök','péntek','szombat'];
-            $mo = ['jan.','febr.','márc.','ápr.','máj.','jún.','júl.','aug.','szept.','okt.','nov.','dec.'];
-            $when = function ($x) use ($hu, $mo) { $ts = strtotime($x['date']); return $mo[date('n', $ts) - 1] . ' ' . date('j', $ts) . '. (' . $hu[date('w', $ts)] . ') · ' . $x['time'] . '–' . $x['end']; };
-            $head = ['new' => '🆕 ÚJ FOGLALÁS', 'changed' => '✏️ MÓDOSÍTOTT FOGLALÁS', 'cancelled' => '❌ LEMONDOTT FOGLALÁS'][$event] ?? $event;
-            $venue = self::$venues[$b['venue']]['name']['hu'] ?? $b['venue'];
-            $lines = [$head . ' · ' . $venue, '📅 ' . $when($b), '👥 ' . $b['guests'] . ' fő · ' . $b['table'] . '. asztal', '👤 ' . $b['name'] . ' · ' . $b['phone'], '🔑 ' . $b['code']];
-            if ($old && $event === 'changed') $lines[] = 'Korábban: ' . $when($old) . ' · ' . $old['guests'] . ' fő · ' . $old['table'] . '. asztal';
-            if ($b['source'] === 'staff') $lines[] = '(személyzet rögzítette)';
-            $text = implode("\n", $lines);
+            $text = self::tgFormat($event, $b, $old, self::matchFor($b));
             foreach ($st['chats'] as $c) {
-                if (in_array($b['venue'], $c['venues'] ?? [], true)) self::tgCall('sendMessage', ['chat_id' => $c['id'], 'text' => $text, 'disable_web_page_preview' => 'true']);
+                if (in_array($b['venue'], $c['venues'] ?? [], true)) self::tgCall('sendMessage', ['chat_id' => $c['id'], 'text' => $text, 'parse_mode' => 'HTML', 'disable_web_page_preview' => 'true']);
             }
         } catch (Throwable $e) {
             error_log('[telegram] ' . $e->getMessage());
