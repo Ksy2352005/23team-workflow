@@ -29,7 +29,19 @@ return [
     'create' => 10, 'lookup' => 30, 'modify' => 20, 'staff_login' => 10,
   ],
   // Sport Bar matches (owner 2026-12-08): imported matches must kick off by 21:00; a match marked "important" may kick off up to 21:30.
-  'fixtures' => ['latest_kickoff' => '21:00', 'latest_kickoff_important' => '21:30'],
+  'fixtures' => [
+    'latest_kickoff' => '21:00', 'latest_kickoff_important' => '21:30',
+    // Owner 2026-12-10: only matches where at least one big / popular club plays, so the list stays short and classy.
+    // Names are compared without accents, case or punctuation; list the usual spellings.
+    'top_clubs' => [
+      'Arsenal', 'Chelsea', 'Liverpool', 'Man City', 'Manchester City', 'Man United', 'Manchester United', 'Tottenham', 'Tottenham Hotspur',
+      'Real Madrid', 'Barcelona', 'FC Barcelona', 'Atlético Madrid', 'Atletico Madrid',
+      'Inter', 'Inter Milan', 'Internazionale', 'AC Milan', 'Milan', 'Juventus', 'Napoli',
+      'Bayern München', 'Bayern Munich', 'Dortmund', 'Borussia Dortmund',
+      'PSG', 'Paris Saint-Germain', 'Ferencváros',
+    ],
+    'max_per_day' => 4,   // at most this many imported matches a day (big-vs-big and Champions League first)
+  ],
   'retention_days' => 90,       // personal data (name, phone) is erased this many days after the reservation date
   // Staff test page password: put a password_hash() in config.local.php as 'admin_password_hash'.
   'admin_password_hash' => null,

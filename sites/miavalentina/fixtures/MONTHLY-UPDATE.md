@@ -5,6 +5,7 @@ Owner's choices (2026-12-08): free (no paid data service); Claude researches the
 ## Rules
 - Competitions: **Champions League, Europa League, Premier League, La Liga, Serie A, Bundesliga** (exact names, as written).
 - Times in **Budapest time** (CET/CEST). Kick-off **21:00 at the latest**; a very important match (`"important": true`, e.g. a Champions League knockout game or a final) up to **21:30**. Later kick-offs are left out (the bar closes at 23:00).
+- **Only big matches (owner 2026-12-10: "not tens and tens of matches"):** at least one team must be a big / popular club: Arsenal, Chelsea, Liverpool, Man City, Man United, Tottenham, Real Madrid, Barcelona, Atlético Madrid, Inter, AC Milan, Juventus, Napoli, Bayern München, Dortmund, PSG, Ferencváros (list: `top_clubs` in `foglalas-app/config.php`). The website keeps at most **4 a day** (big-vs-big and European nights first). The server applies this filter itself on import, so it is enough to research these clubs' matches.
 - Only matches whose kick-off date AND time are officially confirmed. Leave out "TBC/date to be confirmed" games.
 - Range: from the run date to about 40 days later (covers the next month even if the next run is a few days late).
 - Sources: the competitions' official sites (uefa.com, premierleague.com, laliga.com, legaseriea.it, bundesliga.com) or other reliable fixture lists; cross-check times with a second source when they differ.

@@ -4,7 +4,7 @@
 
   var T = {
     hu: {
-      brandSub: 'Asztalfoglalás', test: 'TESZTVERZIÓ – a foglalások nem valódiak', manage: 'Foglalásom kezelése',
+      brandSub: 'Asztalfoglalás', manage: 'Foglalásom kezelése',
       steps: ['Helyszín', 'Részletek', 'Asztal', 'Adatok', 'Összegzés'], stepOf: 'Lépés {n}/{m}',
       h1: 'Foglalj asztalt', chooseVenue: 'Hová szeretnél jönni?', venueMeta: 'Maximális létszám: {g} fő',
       details: 'Mikor és hányan jöttök?', guests: 'Vendégek száma', persons: 'fő', date: 'Dátum', time: 'Időpont',
@@ -29,12 +29,13 @@
       e_table_taken: 'Ezt az asztalt közben valaki lefoglalta. Kérlek, válassz másikat.',
       e_time_unavailable: 'Ez az időpont már nem foglalható. Válassz másikat.',
       e_table_unsuitable: 'Ez az asztal nem megfelelő ennyi főre.', e_bad_name: 'Add meg a teljes neved (2–80 karakter).',
-      e_bad_phone: 'Adj meg egy érvényes telefonszámot.', e_rate_limited: 'Túl sok próbálkozás. Kérlek, próbáld újra később.',
+      e_bad_phone: 'Adj meg egy érvényes telefonszámot.',
+      alreadyTitle: 'Erre a napra már van foglalásod', alreadyLead: 'Ezzel a telefonszámmal naponta egy foglalás lehetséges. A meglévő foglalásod:', alreadyHow: 'Ha más időpontot, asztalt vagy létszámot szeretnél, módosítsd a meglévő foglalásodat a foglalási kóddal. Ha több asztalra van szükséged, hívj minket: {p}.', changeMine: 'Foglalásom módosítása', e_already_booked: 'Erre a napra már van foglalásod ezzel a telefonszámmal.', e_rate_limited: 'Túl sok próbálkozás. Kérlek, próbáld újra később.',
       e_not_active: 'Ez a foglalás már nem aktív.', e_server: 'Hiba történt a mentéskor. A foglalás NEM jött létre. Próbáld újra, vagy hívj minket: {p}',
       e_network: 'Nincs kapcsolat a szerverrel. A foglalás NEM jött létre. Próbáld újra.', e_generic: 'Hiba történt. Próbáld újra.'
     },
     en: {
-      brandSub: 'Table reservation', test: 'TEST VERSION – reservations are not real', manage: 'Manage my booking',
+      brandSub: 'Table reservation', manage: 'Manage my booking',
       steps: ['Venue', 'Details', 'Table', 'Your details', 'Summary'], stepOf: 'Step {n} of {m}',
       h1: 'Book a table', chooseVenue: 'Where would you like to go?', venueMeta: 'Maximum guests: {g}',
       details: 'When, and how many of you?', guests: 'Guests', persons: 'guests', date: 'Date', time: 'Time',
@@ -59,7 +60,8 @@
       e_table_taken: 'Someone has just booked this table. Please choose another one.',
       e_time_unavailable: 'This time can no longer be booked. Please choose another.',
       e_table_unsuitable: 'This table does not fit this party size.', e_bad_name: 'Please enter your full name (2–80 characters).',
-      e_bad_phone: 'Please enter a valid phone number.', e_rate_limited: 'Too many attempts. Please try again later.',
+      e_bad_phone: 'Please enter a valid phone number.',
+      alreadyTitle: 'You already have a booking that day', alreadyLead: 'Each phone number can make one booking per day. Your existing booking:', alreadyHow: 'To change the time, table or party size, change your existing booking with your booking code. If you need more tables, call us: {p}.', changeMine: 'Change my booking', e_already_booked: 'You already have a booking that day with this phone number.', e_rate_limited: 'Too many attempts. Please try again later.',
       e_not_active: 'This booking is no longer active.', e_server: 'Something went wrong while saving. The booking was NOT made. Please try again or call us: {p}',
       e_network: 'No connection to the server. The booking was NOT made. Please try again.', e_generic: 'Something went wrong. Please try again.'
     }
@@ -118,7 +120,7 @@
     opt.credentials = 'same-origin';
     return fetch(q, opt).then(function (r) {
       return r.json().catch(function () { return { error: 'server' }; }).then(function (j) {
-        if (!r.ok || j.error) { var e = new Error(j.error || 'server'); e.code = j.error || 'server'; throw e; }
+        if (!r.ok || j.error) { var e = new Error(j.error || 'server'); e.code = j.error || 'server'; e.data = j; throw e; }
         return j;
       });
     }, function () { var e = new Error('network'); e.code = 'network'; throw e; });
@@ -140,8 +142,7 @@
         return '<li class="' + cls + '"' + (i === stepIdx ? ' aria-current="step"' : '') + '><span class="dot" aria-hidden="true">' + mark + '</span><span class="lbl">' + esc(s) + '</span></li>';
       }).join('') + '</ol><p class="stepnow">' + esc(t('stepOf', { n: stepIdx + 1, m: names.length })) + ' · <b>' + esc(names[stepIdx]) + '</b></p></nav>';
     }
-    return (S.cfg && S.cfg.test ? '<div class="testbar" role="note">' + esc(t('test')) + '</div>' : '') +
-      '<div class="wrap"><div class="top"><a class="brand" href="./"><span class="script">Mia Valentina</span><span class="small">' + esc(t('brandSub')) + '</span></a>' +
+    return '<div class="wrap"><div class="top"><a class="brand" href="./"><span class="script">Mia Valentina</span><span class="small">' + esc(t('brandSub')) + '</span></a>' +
       '<div class="tools"><button class="linkbtn" data-go="manage" type="button">' + esc(t('manage')) + '</button>' +
       '<div class="lang" role="group" aria-label="Nyelv / Language"><button type="button" data-lang="hu" aria-pressed="' + (S.lang === 'hu') + '">HU</button><button type="button" data-lang="en" aria-pressed="' + (S.lang === 'en') + '">EN</button></div></div></div>' +
       steps + (S.mode === 'modify' && stepIdx !== undefined && S.view !== 'done' ? '<p class="notice">' + esc(t('modifying', { c: S.code })) + '</p>' : '');
@@ -224,6 +225,13 @@
         '<div class="panel mt">' + summary(r) + '</div>' +
         '<div class="actions"><button type="button" class="btn ghost" data-go="manage">' + esc(t('manage')) + '</button><button type="button" class="btn" id="again">' + esc(t('newBooking')) + '</button></div>';
     },
+    already: function () {
+      var x = S.existing;
+      return '<div class="panel center"><h2>' + esc(t('alreadyTitle')) + '</h2><p class="lead">' + esc(t('alreadyLead')) + '</p>' +
+        '<p class="existing"><b>' + esc(vname(x.venue)) + '</b><br>' + esc(fmtDate(x.date)) + ' · ' + esc(x.time) + '</p>' +
+        '<p class="hint">' + esc(t('alreadyHow', { p: S.cfg.phone || '' })) + '</p></div>' +
+        '<div class="actions"><button type="button" class="btn ghost" id="back">' + esc(t('back')) + '</button><button type="button" class="btn" id="changemine">' + esc(t('changeMine')) + '</button></div>';
+    },
     manage: function () {
       return '<h1>' + esc(t('manageTitle')) + '</h1><p class="lead">' + esc(t('manageLead')) + '</p><form class="panel" id="mf" novalidate><div class="grid2">' +
         '<div class="field"><label for="mcode">' + esc(t('code')) + '</label><input class="input" id="mcode" autocomplete="off" autocapitalize="characters" placeholder="MV-XXXXXXX" maxlength="12" value="' + esc(S.code || '') + '"></div>' +
@@ -302,6 +310,10 @@
       $('#confirm').addEventListener('click', submit);
     },
     done: function () { $('#again').addEventListener('click', reset); },
+    already: function () {
+      $('#back').addEventListener('click', function () { go('info'); });
+      $('#changemine').addEventListener('click', function () { S.mode = 'new'; S.code = null; S.mphone = S.phone; go('manage'); });
+    },
     manage: function () {
       $('#back').addEventListener('click', function () { go(LOCK && S.venue ? 'details' : 'venue'); });
       $('#mf').addEventListener('submit', function (e) {
@@ -432,7 +444,8 @@
     }, function (err) {
       S.busy = false;
       var c = err.code;
-      if (c === 'table_taken' || c === 'table_unsuitable') { S.table = null; go('table', { bad: true, text: errText(c) }); }
+      if (c === 'already_booked' && err.data && err.data.existing) { S.existing = err.data.existing; go('already'); }
+      else if (c === 'table_taken' || c === 'table_unsuitable') { S.table = null; go('table', { bad: true, text: errText(c) }); }
       else if (c === 'time_unavailable') { S.time = null; S.table = null; go('details', { bad: true, text: errText(c) }); }
       else if (c === 'bad_name' || c === 'bad_phone') { go('info', { bad: true, text: errText(c) }); }
       else { go('review', { bad: true, text: errText(c) }); }

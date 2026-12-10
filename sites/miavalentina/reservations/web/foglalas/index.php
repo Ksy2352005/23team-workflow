@@ -2,9 +2,8 @@
 declare(strict_types=1);
 require __DIR__ . '/../../foglalas-app/lib.php';
 header("Content-Security-Policy: default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; script-src 'self'; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'");
-$test = !empty(MV::$cfg['test_mode']);
-if ($test) header('X-Robots-Tag: noindex, nofollow');
-$v = '10';
+header('X-Robots-Tag: noindex, nofollow');   // the widget is embedded; the homepage is what search engines should show
+$v = '12';
 ?><!doctype html>
 <html lang="hu">
 <head>
@@ -12,7 +11,7 @@ $v = '10';
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#050608">
-<?php if ($test): ?><meta name="robots" content="noindex,nofollow"><?php endif; ?>
+<meta name="robots" content="noindex,nofollow">
 <title>Asztalfoglalás – Mia Valentina Budapest</title>
 <meta name="description" content="Foglalj asztalt a Mia Valentina étterembe vagy a Mia Bárba (élő sportközvetítések), Budapest.">
 <link rel="icon" href="/src/favicon.ico">

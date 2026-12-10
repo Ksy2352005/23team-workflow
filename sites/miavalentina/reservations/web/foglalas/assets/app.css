@@ -14,8 +14,7 @@ a{color:var(--gold)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .wrap{max-width:1180px;margin:0 auto;padding:0 16px 120px}
 
-/* test banner + header */
-.testbar{background:repeating-linear-gradient(45deg,#3a2a05 0 14px,#2b1f04 14px 28px);color:var(--gold);text-align:center;font-weight:700;font-size:13px;letter-spacing:.08em;padding:7px 12px}
+/* header */
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 0 8px;flex-wrap:wrap}
 .brand{display:flex;flex-direction:column;text-decoration:none;color:var(--text);line-height:1}
 .brand .script{font-family:Sacramento,"Brush Script MT",cursive;color:var(--gold);font-size:44px;line-height:.9}

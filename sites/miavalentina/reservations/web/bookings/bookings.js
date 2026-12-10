@@ -6,9 +6,9 @@
       sub: 'Foglalások · személyzet', loginTitle: 'Személyzeti belépés', user: 'Azonosító', pass: 'Jelszó', login: 'Belépés',
       badLogin: 'Hibás azonosító vagy jelszó.', tooMany: 'Túl sok próbálkozás. Próbáld újra egy óra múlva.', logout: 'Kilépés',
       all: 'Mind', restaurant: 'Étterem', bar: 'Bár', today: 'Ma', tomorrow: 'Holnap', week: 'Következő 7 nap', date: 'Dátum',
-      search: 'Keresés: név, telefon, kód, asztal', bookings: 'Foglalás', guests: 'Vendég', updated: 'Frissítve', refresh: 'Frissítés',
+      search: 'Keresés: név, telefon, kód, asztal', bookings: 'Foglalás', guests: 'Vendég', updated: 'Frissítve', refresh: 'Frissítés', refreshing: 'Frissítés…', refreshed: 'Frissítve',
       none: 'Erre az időszakra nincs foglalás.', table: 'Asztal', persons: 'fő', booked: 'Foglalva', code: 'Kód', web: 'online', staff: 'személyzet',
-      test: 'TESZT', testBanner: 'TESZT ADATBÁZIS – a foglalások tesztadatok', offline: 'Nincs kapcsolat – újrapróbálom…', nw: 'ÚJ', of: 'ebből',
+      offline: 'Nincs kapcsolat – újrapróbálom…', nw: 'ÚJ', of: 'ebből',
       prev: 'Előző nap', next: 'Következő nap', seatsOf: '{a} / {b} fő',
       pgBookings: 'Foglalások', pgMatches: 'Meccsek', addMatch: '+ Új meccs', edit: 'Szerkesztés', hide: 'Elrejtés', show: 'Megjelenítés', del: 'Törlés',
       competition: 'Sorozat', home: 'Hazai', away: 'Vendég', time: 'Kezdés', duration: 'Hossz (perc)', save: 'Mentés', cancel: 'Mégse',
@@ -21,9 +21,9 @@
       sub: 'Bookings · staff', loginTitle: 'Staff login', user: 'Login ID', pass: 'Password', login: 'Log in',
       badLogin: 'Wrong login ID or password.', tooMany: 'Too many attempts. Try again in an hour.', logout: 'Log out',
       all: 'All', restaurant: 'Restaurant', bar: 'Bar', today: 'Today', tomorrow: 'Tomorrow', week: 'Next 7 days', date: 'Date',
-      search: 'Search: name, phone, code, table', bookings: 'Bookings', guests: 'Guests', updated: 'Updated', refresh: 'Refresh',
+      search: 'Search: name, phone, code, table', bookings: 'Bookings', guests: 'Guests', updated: 'Updated', refresh: 'Refresh', refreshing: 'Refreshing…', refreshed: 'Updated',
       none: 'No bookings for this period.', table: 'Table', persons: 'guests', booked: 'Booked', code: 'Code', web: 'online', staff: 'staff',
-      test: 'TEST', testBanner: 'TEST DATABASE – these bookings are test data', offline: 'No connection – retrying…', nw: 'NEW', of: 'of which',
+      offline: 'No connection – retrying…', nw: 'NEW', of: 'of which',
       prev: 'Previous day', next: 'Next day', seatsOf: '{a} / {b} guests',
       pgBookings: 'Bookings', pgMatches: 'Matches', addMatch: '+ New match', edit: 'Edit', hide: 'Hide', show: 'Show', del: 'Delete',
       competition: 'Competition', home: 'Home', away: 'Away', time: 'Kick-off', duration: 'Length (min)', save: 'Save', cancel: 'Cancel',
@@ -130,7 +130,7 @@
 
   // ---------- main ----------
   function shell() {
-    app.innerHTML = '<div id="testbar"></div><header class="top"><div class="brand"><span class="script">Mia Valentina</span><span class="small">' + esc(t('sub')) + '</span></div>' +
+    app.innerHTML = '<header class="top"><div class="brand"><span class="script">Mia Valentina</span><span class="small">' + esc(t('sub')) + '</span></div>' +
       '<div class="tools"><span class="live" id="live"><i></i><span id="stamp"></span></span><button class="ghost" id="rf" type="button">' + esc(t('refresh')) + '</button>' + langSwitch() + '<button class="ghost" id="lo" type="button">' + esc(t('logout')) + '</button></div></header>' +
       '<nav class="pages" role="tablist"><button type="button" role="tab" data-page="bookings" aria-selected="' + (S.page !== 'matches') + '">' + esc(t('pgBookings')) + '</button><button type="button" role="tab" data-page="matches" aria-selected="' + (S.page === 'matches') + '">' + esc(t('pgMatches')) + '</button></nav>' +
       (S.page === 'matches' ? '<section id="matches"></section>' : '') +
@@ -142,16 +142,31 @@
       '<section class="stats" id="stats" aria-live="polite"></section><section id="list" class="list"></section>';
     bindLang();
     app.querySelectorAll('[data-page]').forEach(function (b) { b.addEventListener('click', function () { S.page = b.dataset.page; shell(); }); });
-    if (S.page === 'matches') { app.querySelectorAll('.filters,.stats,#list').forEach(function (x) { x.remove(); }); $('#rf').addEventListener('click', loadMatches); $('#lo').addEventListener('click', function () { call('logout', null, {}).then(function () { location.reload(); }); }); loadMatches(); return; }
+    if (S.page === 'matches') { app.querySelectorAll('.filters,.stats,#list').forEach(function (x) { x.remove(); }); $('#rf').addEventListener('click', manualRefresh); $('#lo').addEventListener('click', function () { call('logout', null, {}).then(function () { location.reload(); }); }); loadMatches(); return; }
     app.querySelectorAll('[data-v]').forEach(function (b) { b.addEventListener('click', function () { S.venue = b.dataset.v; try { localStorage.setItem('mv_bk_venue', S.venue); } catch (e) {} app.querySelectorAll('[data-v]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); load(); }); });
     $('#dt').addEventListener('change', function (e) { if (e.target.value) { S.from = S.to = e.target.value; S.mode = 'day'; load(); } });
     $('#pd').addEventListener('click', function () { S.from = S.to = addDays(S.from, -1); S.mode = 'day'; load(); });
     $('#nd').addEventListener('click', function () { S.from = S.to = addDays(S.mode === 'week' ? S.to : S.from, 1); S.mode = 'day'; load(); });
     app.querySelectorAll('[data-q]').forEach(function (b) { b.addEventListener('click', function () { var td = S.today; if (b.dataset.q === 'today') { S.from = S.to = td; S.mode = 'day'; } else if (b.dataset.q === 'tomorrow') { S.from = S.to = addDays(td, 1); S.mode = 'day'; } else { S.from = td; S.to = addDays(td, 6); S.mode = 'week'; } load(); }); });
     var qt; $('#q').addEventListener('input', function (e) { clearTimeout(qt); qt = setTimeout(function () { S.q = e.target.value; load(); }, 250); });
-    $('#rf').addEventListener('click', function () { load(); });
+    $('#rf').addEventListener('click', manualRefresh);
     $('#lo').addEventListener('click', function () { call('logout', null, {}).then(function () { location.reload(); }, function () { location.reload(); }); });
     load();
+  }
+
+  // visible feedback for the Refresh button (the data reloads every 30 s anyway)
+  function manualRefresh() {
+    var b = $('#rf'); if (!b || b.disabled) return;
+    b.disabled = true; b.classList.add('spin'); b.textContent = t('refreshing');
+    var started = Date.now();
+    var p = S.page === 'matches' ? loadMatches() : load();
+    Promise.resolve(p).catch(function () {}).then(function () {
+      setTimeout(function () {
+        var x = $('#rf'); if (!x) return;
+        x.classList.remove('spin'); x.textContent = '✓ ' + t('refreshed'); x.classList.add('ok');
+        setTimeout(function () { var y = $('#rf'); if (y) { y.disabled = false; y.classList.remove('ok'); y.textContent = t('refresh'); } }, 1400);
+      }, Math.max(0, 450 - (Date.now() - started)));
+    });
   }
 
   function load() {
@@ -180,8 +195,7 @@
 
   function render() {
     var j = S.data, list = j.bookings;
-    $('#testbar').innerHTML = j.test ? '<div class="testbar">' + esc(t('testBanner')) + '</div>' : '';
-    $('#stamp').textContent = t('updated') + ' ' + j.now.slice(11, 16); $('#live').classList.remove('off');
+    $('#stamp').textContent = t('updated') + ' ' + j.now.slice(11, 19); $('#live').classList.remove('off');
     syncFilters();
     // stats
     var g = 0, per = { restaurant: { n: 0, g: 0 }, bar: { n: 0, g: 0 } };
@@ -208,7 +222,7 @@
             '<div class="party"><b>' + b.guests + '</b><span>' + esc(t('persons')) + '</span></div>' +
             '<div class="who"><b>' + esc(b.name) + '</b><a href="tel:' + esc(b.phone) + '">' + esc(b.phone) + '</a></div>' +
             '<div class="meta"><span>' + esc(t('code')) + ' <b>' + esc(b.code) + '</b></span><span>' + esc(t('booked')) + ' ' + esc(fmtStamp(b.created_at)) + ' · ' + esc(t(b.source === 'staff' ? 'staff' : 'web')) + '</span>' +
-            (isNew ? '<span class="badge new">' + esc(t('nw')) + '</span>' : '') + (b.is_test ? '<span class="badge">' + esc(t('test')) + '</span>' : '') + '</div></li>';
+            (isNew ? '<span class="badge new">' + esc(t('nw')) + '</span>' : '') + '</div></li>';
         }).join('') + '</ul></section>';
     }).join('');
   }

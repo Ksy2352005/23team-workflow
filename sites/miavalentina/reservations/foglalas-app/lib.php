@@ -330,6 +330,23 @@ final class MV
         if (in_array($tableId, $booked, true)) throw new UserError('table_taken');
     }
 
+    /**
+     * Guests may hold one active booking per phone number per day (restaurant and bar together).
+     * Staff can add more. Only the venue and time of the existing booking are returned, never its code.
+     */
+    private static function assertOnePerDay(string $phone, string $date, ?int $excludeId): void
+    {
+        $st = self::db()->prepare("SELECT venue, start_min FROM reservations
+            WHERE phone=? AND res_date=? AND status='confirmed' AND id<>? ORDER BY start_min LIMIT 1");
+        $st->execute([$phone, $date, $excludeId ?? 0]);
+        $r = $st->fetch();
+        if ($r) {
+            throw new UserError('already_booked', 409, ['existing' => [
+                'venue' => $r['venue'], 'date' => $date, 'time' => self::toHHMM((int)$r['start_min']),
+            ]]);
+        }
+    }
+
     public static function create(array $in, string $source = 'web', bool $staff = false): array
     {
         $venue = is_string($in['venue'] ?? null) ? $in['venue'] : '';
@@ -346,6 +363,7 @@ final class MV
 
         self::begin();
         try {
+            if (!$staff) self::assertOnePerDay($phone, $date, null);
             self::assertFree($venue, $date, $start, $tableId, $guests, null, $staff);
             $code = self::newCode();
             $now = self::now();
@@ -380,6 +398,7 @@ final class MV
 
         self::begin();
         try {
+            if (!$staff && $date !== $r['res_date']) self::assertOnePerDay($phone, $date, $id);
             self::assertFree($venue, $date, $start, $tableId, $guests, $id, $staff);
             $st = self::db()->prepare('UPDATE reservations SET table_id=?, guests=?, res_date=?, start_min=?, end_min=?, name=?, phone=?, updated_at=? WHERE id=?');
             $st->execute([$tableId, $guests, $date, $start, $start + self::duration($venue), $name, $phone, self::now(), $id]);
@@ -593,15 +612,25 @@ final class MV
         if (!is_array($j) || !is_array($j['fixtures'] ?? null) || !isset($j['range']['from'], $j['range']['to'])) { error_log('[fixtures] import file invalid'); return null; }
         self::parseDate($j['range']['from']);
         self::parseDate($j['range']['to']);
+        $res['filtered'] = 0;
+        // 1) valid matches only
+        $cand = [];
+        foreach ($j['fixtures'] as $in) {
+            try { $f = self::cleanFixture(is_array($in) ? $in : []); } catch (UserError $e) { $res['skipped']++; continue; }
+            $latest = !empty($in['important']) ? self::$cfg['fixtures']['latest_kickoff_important'] : self::$cfg['fixtures']['latest_kickoff'];
+            if ($f['fx_time'] > $latest) { $res['skipped']++; continue; }   // too late for the bar
+            $key = is_string($in['key'] ?? null) && preg_match('/^[a-z0-9._:-]{3,120}$/', $in['key']) ? $in['key'] : null;
+            if (!$key) { $res['skipped']++; continue; }
+            $cand[] = [$key, $f, !empty($in['important'])];
+        }
+        // 2) only matches with a big club (or marked very important), at most max_per_day a day
+        $before = count($cand);
+        $cand = self::pickTopFixtures($cand);
+        $res['filtered'] = $before - count($cand);
         self::begin();
         try {
             $seen = [];
-            foreach ($j['fixtures'] as $in) {
-                try { $f = self::cleanFixture(is_array($in) ? $in : []); } catch (UserError $e) { $res['skipped']++; continue; }
-                $latest = !empty($in['important']) ? self::$cfg['fixtures']['latest_kickoff_important'] : self::$cfg['fixtures']['latest_kickoff'];
-                if ($f['fx_time'] > $latest) { $res['skipped']++; continue; }   // too late for the bar
-                $key = is_string($in['key'] ?? null) && preg_match('/^[a-z0-9._:-]{3,120}$/', $in['key']) ? $in['key'] : null;
-                if (!$key) { $res['skipped']++; continue; }
+            foreach ($cand as [$key, $f]) {
                 $seen[$key] = 1;
                 $q = $db->prepare('SELECT id, locked, fx_date, fx_time FROM fixtures WHERE ext_key = ?');
                 $q->execute([$key]);
@@ -630,6 +659,39 @@ final class MV
             throw $e;
         }
         return $res;
+    }
+
+    /** Accent-, case- and punctuation-free club name for comparing spellings ("Atlético Madrid" = "atleticomadrid"). */
+    public static function clubKey(string $name): string
+    {
+        $map = ['á'=>'a','à'=>'a','â'=>'a','ä'=>'a','ã'=>'a','å'=>'a','é'=>'e','è'=>'e','ê'=>'e','ë'=>'e','í'=>'i','ì'=>'i','î'=>'i','ï'=>'i',
+            'ó'=>'o','ò'=>'o','ô'=>'o','ö'=>'o','õ'=>'o','ő'=>'o','ø'=>'o','ú'=>'u','ù'=>'u','û'=>'u','ü'=>'u','ű'=>'u','ñ'=>'n','ç'=>'c',
+            'ş'=>'s','š'=>'s','ś'=>'s','ž'=>'z','ź'=>'z','ż'=>'z','č'=>'c','ć'=>'c','ň'=>'n','ń'=>'n','ř'=>'r','ł'=>'l','ğ'=>'g','ı'=>'i','ß'=>'ss','æ'=>'ae'];
+        return preg_replace('/[^a-z0-9]/', '', strtr(mb_strtolower($name, 'UTF-8'), $map));
+    }
+
+    /** Keeps matches where at least one top club plays (or marked important); big-vs-big and European nights first, max_per_day a day. */
+    private static function pickTopFixtures(array $cand): array
+    {
+        $cfg = self::$cfg['fixtures'];
+        if (empty($cfg['top_clubs'])) return $cand;
+        $top = [];
+        foreach ($cfg['top_clubs'] as $c) $top[self::clubKey($c)] = 1;
+        $prio = ['Champions League' => 0, 'Europa League' => 1, 'Premier League' => 2, 'La Liga' => 3, 'Serie A' => 4, 'Bundesliga' => 5];
+        $byDay = [];
+        foreach ($cand as $c) {
+            [, $f, $imp] = $c;
+            $n = (int)isset($top[self::clubKey($f['home'])]) + (int)isset($top[self::clubKey($f['away'])]);
+            if ($n === 0 && !$imp) continue;
+            $byDay[$f['fx_date']][] = [($imp ? 0 : 10) + (2 - $n) * 10 + ($prio[$f['competition']] ?? 9), $f['fx_time'], $c];
+        }
+        $max = max(1, (int)($cfg['max_per_day'] ?? 4));
+        $out = [];
+        foreach ($byDay as $list) {
+            usort($list, function ($a, $b) { return [$a[0], $a[1]] <=> [$b[0], $b[1]]; });
+            foreach (array_slice($list, 0, $max) as $x) $out[] = $x[2];
+        }
+        return $out;
     }
 
     public static function lastImport(): ?array
@@ -686,11 +748,13 @@ final class MV
 final class UserError extends Exception
 {
     public int $http;
+    public array $extra;
 
-    public function __construct(string $code, int $http = 400)
+    public function __construct(string $code, int $http = 400, array $extra = [])
     {
         parent::__construct($code);
         $this->http = $http;
+        $this->extra = $extra;
     }
 }
 

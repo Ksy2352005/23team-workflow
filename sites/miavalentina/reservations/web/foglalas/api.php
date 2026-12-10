@@ -80,7 +80,7 @@ try {
 
     throw new UserError('bad_request', 404);
 } catch (UserError $e) {
-    mv_json(['error' => $e->getMessage()], $e->http);
+    mv_json(['error' => $e->getMessage()] + $e->extra, $e->http);
 } catch (Throwable $e) {
     error_log('[foglalas] ' . get_class($e) . ': ' . $e->getMessage() . ' @' . $e->getFile() . ':' . $e->getLine() . ' ' . str_replace("\n", ' | ', $e->getTraceAsString()));
     mv_json(['error' => 'server'], 500);
