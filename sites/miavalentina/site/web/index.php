@@ -160,7 +160,7 @@ $bookTime = function ($time) { [$hh, $mm] = array_map('intval', explode(':', $ti
 <link rel="icon" href="/logo.png">
 <link rel="stylesheet" href="/fonts/fonts.css">
 <style>
-:root{color-scheme:dark;--bg:#07080a;--s1:#0e1014;--s2:#14171c;--s3:#1c2027;--line:#262a31;--gold:#f7b136;--green:#2f7d3a;--green-l:#3d9a4a;--red:#c10a2d;--red-l:#e0213f;--white:#fff;--mute:#aeb2b9;--cs:46px}
+:root{color-scheme:dark;--bg:#07080a;--s1:#0e1014;--s2:#14171c;--s3:#1c2027;--line:#262a31;--gold:#f7b136;--red:#c10a2d;--red-l:#e0213f;--white:#fff;--mute:#aeb2b9;--cs:46px}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--white);font:500 17px/1.6 Quicksand,system-ui,sans-serif}
@@ -169,10 +169,11 @@ a{color:inherit}
 :focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,48px)}
 .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
-.btn{display:inline-block;padding:13px 24px;border-radius:999px;font-weight:700;letter-spacing:.08em;font-size:14px;text-decoration:none;background:var(--white);color:#0b0c0f;transition:transform .2s,background .2s}
-.btn:hover{transform:translateY(-1px)}
+.btn{display:inline-block;padding:13px 24px;border-radius:999px;font-weight:700;letter-spacing:.08em;font-size:14px;text-decoration:none;background:var(--red);color:#fff;transition:transform .2s,background .2s}
+.btn:hover{transform:translateY(-1px);background:var(--red-l)}
+.btn.o:hover{background:rgba(255,255,255,.08)}
 .btn.o{background:transparent;border:1.5px solid rgba(255,255,255,.75);color:var(--white)}
-.btn.g{background:var(--green);color:#fff}.btn.r{background:var(--red);color:#fff}
+.btn.g{background:var(--red);color:#fff}.btn.r{background:var(--red);color:#fff}
 .btn .nw{white-space:nowrap}
 
 /* top bar over the photo */
@@ -188,7 +189,7 @@ a{color:inherit}
 /* venue switch: slim pill, stays at the top while scrolling */
 .vs-wrap{position:sticky;top:12px;z-index:40;height:0;margin-top:132px;margin-bottom:-132px;display:flex;justify-content:center;align-items:flex-start;pointer-events:none}
 .vswitch{pointer-events:auto;position:relative;display:flex;padding:5px;border-radius:999px;background:rgba(8,9,11,.6);border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 10px 30px rgba(0,0,0,.35)}
-.vswitch .ind{position:absolute;top:5px;bottom:5px;left:5px;border-radius:999px;background:var(--green);transition:transform .35s cubic-bezier(.2,.8,.2,1),width .35s,background .35s;z-index:0}
+.vswitch .ind{position:absolute;top:5px;bottom:5px;left:5px;border-radius:999px;background:var(--red);box-shadow:0 6px 18px rgba(193,10,45,.45);transition:transform .35s cubic-bezier(.2,.8,.2,1),width .35s,background .35s;z-index:0}
 body[data-venue="bar"] .vswitch .ind{background:var(--red)}
 .vs-opt{position:relative;z-index:1;text-decoration:none;padding:10px 22px;border-radius:999px;font-size:12.5px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.72);white-space:nowrap;transition:color .25s}
 .vs-opt[aria-selected="true"]{color:#fff}
@@ -207,7 +208,7 @@ body[data-venue="restaurant"] [data-for="restaurant"],body[data-venue="bar"] [da
 .intro{padding:clamp(40px,7vw,90px) 0 clamp(10px,2vw,20px);text-align:center}
 .intro .btns{justify-content:center}
 .intro .tag{display:inline-flex;align-items:center;gap:10px;letter-spacing:.28em;font-size:12px;font-weight:700}
-.intro .tag::before{content:"";width:34px;height:3px;border-radius:3px;background:linear-gradient(90deg,var(--green) 0 33%,#fff 33% 66%,var(--red) 66%)}
+.intro .tag::before{content:"";width:34px;height:3px;border-radius:3px;background:linear-gradient(90deg,var(--red),var(--red-l))}
 .intro h1{font-size:clamp(64px,9vw,120px);color:var(--white);margin:16px 0 10px}
 .intro p{margin:8px auto 0;max-width:46ch;font-size:clamp(17px,2vw,21px);color:#eceae6}
 .intro small{display:block;margin-top:10px;color:var(--mute);letter-spacing:.08em}
@@ -244,7 +245,7 @@ body[data-venue="restaurant"] [data-for="restaurant"],body[data-venue="bar"] [da
 /* matches (bar) */
 .mday{border:1px solid var(--line);border-radius:24px;background:linear-gradient(180deg,var(--s2),var(--s1));margin-bottom:12px;overflow:hidden}
 .mday summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:18px 24px;font-weight:700;letter-spacing:.08em;font-size:15px;position:relative}
-.mday summary::after{content:"";position:absolute;left:24px;right:24px;bottom:0;height:2px;background:linear-gradient(90deg,var(--green) 0 33.3%,var(--white) 33.3% 66.6%,var(--red) 66.6%);opacity:.75}
+.mday summary::after{content:"";position:absolute;left:24px;right:24px;bottom:0;height:2px;background:linear-gradient(90deg,var(--red),rgba(193,10,45,.15));opacity:.75}
 .mday:not([open]) summary::after{opacity:.25}
 .mday summary::-webkit-details-marker{display:none}
 .mday summary small{border:1.5px solid var(--white);border-radius:999px;padding:0 10px;font-size:12px}
@@ -255,7 +256,7 @@ body[data-venue="restaurant"] [data-for="restaurant"],body[data-venue="bar"] [da
 .team{display:flex;align-items:center;gap:14px;min-width:0;font-weight:700;font-size:17px}
 .team.home{justify-content:flex-end;text-align:right}
 .team .nm{overflow-wrap:anywhere}
-.crest{flex:0 0 auto;width:calc(var(--cs) + 18px);height:calc(var(--cs) + 18px);border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:700;letter-spacing:.06em;color:#fff;background:radial-gradient(circle at 50% 35%,#20242a,#0b0c0e);border:2.5px solid var(--green);box-shadow:0 0 0 3px var(--s1),0 0 0 4px rgba(255,255,255,.16)}
+.crest{flex:0 0 auto;width:calc(var(--cs) + 18px);height:calc(var(--cs) + 18px);border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:700;letter-spacing:.06em;color:#fff;background:radial-gradient(circle at 50% 35%,#20242a,#0b0c0e);border:2.5px solid var(--red);box-shadow:0 0 0 3px var(--s1),0 0 0 4px rgba(255,255,255,.16)}
 .team.away .crest{border-color:var(--red)}
 .crest:has(.cs){background:#fff}
 .cs{display:block;width:var(--cs);height:var(--cs);background-image:url(/crests/sprite.webp?v=<?= $sprite['v'] ?? 0 ?>);background-repeat:no-repeat;background-size:calc(<?= (int)($sprite['cols'] ?? 16) ?> * var(--cs)) calc(<?= (int)($sprite['rows'] ?? 1) ?> * var(--cs));background-position:calc(var(--x) * var(--cs) * -1) calc(var(--y) * var(--cs) * -1)}
@@ -264,10 +265,27 @@ body[data-venue="restaurant"] [data-for="restaurant"],body[data-venue="bar"] [da
 .mt{font-size:26px;font-weight:700;letter-spacing:.02em}
 .mid em{font-style:normal;font-size:10px;font-weight:700;letter-spacing:.14em;background:var(--red);color:#fff;border-radius:999px;padding:1px 8px}
 .mb{justify-self:end;text-decoration:none;font-weight:700;font-size:12.5px;letter-spacing:.12em;text-transform:uppercase;border:1.5px solid var(--white);border-radius:999px;padding:10px 18px;white-space:nowrap;transition:background .2s,border-color .2s}
-.mb:hover,.mb:focus-visible{background:var(--green);border-color:var(--green)}
+.mb:hover,.mb:focus-visible{background:var(--red);border-color:var(--red)}
+
+/* red info strip */
+.strip{margin:clamp(24px,4vw,40px) 0 0;background:linear-gradient(90deg,#7d0619,#c10a2d 50%,#7d0619);color:#fff;border-top:1px solid rgba(255,255,255,.12);border-bottom:1px solid rgba(0,0,0,.3)}
+.strip-in{max-width:1240px;margin:0 auto;padding:16px clamp(16px,4vw,48px);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 22px;font-weight:700;letter-spacing:.1em;font-size:13.5px;text-transform:uppercase}
+.strip-in b{font-weight:700;color:#ffd9df}.strip a{color:#fff;text-decoration:none;border-bottom:1.5px solid rgba(255,255,255,.5)}
+.strip .sep{color:rgba(255,255,255,.55);font-size:11px}
+@media (max-width:760px){.strip .sep{display:none}.strip-in{flex-direction:column;gap:6px}}
+.intro{background:radial-gradient(55% 90% at 50% 0%,rgba(193,10,45,.30),transparent 70%)}
+.intro h1{text-shadow:0 0 40px rgba(193,10,45,.35)}
+.card{border-top:3px solid var(--red)!important}
+.matches.panel{border-top:3px solid var(--red)}
+.matches .sec-h h2{text-shadow:0 0 40px rgba(193,10,45,.35)}
+.mid em{box-shadow:0 0 0 4px rgba(193,10,45,.2)}
 
 /* booking */
-.booking.panel{background:linear-gradient(180deg,var(--s2),var(--s1))}
+.booking.panel{position:relative;overflow:hidden;border:0;background:radial-gradient(90% 70% at 15% 0%,rgba(255,255,255,.14),transparent 60%),radial-gradient(70% 60% at 100% 100%,rgba(0,0,0,.35),transparent 70%),linear-gradient(135deg,#7d0619 0%,#c10a2d 55%,#a3081f 100%);box-shadow:0 30px 80px rgba(193,10,45,.25)}
+.booking.panel::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,rgba(255,255,255,.035) 0 2px,transparent 2px 22px);pointer-events:none}
+.booking .sec-h{position:relative}
+.booking .sec-h p{color:rgba(255,255,255,.85)}
+.bk-card{position:relative;background:#0b0c0f;border-radius:28px;padding:clamp(6px,1.6vw,22px);box-shadow:0 20px 50px rgba(0,0,0,.35)}
 .booking .sec-h{justify-content:center;text-align:center;flex-direction:column;align-items:center}
 .booking iframe{display:block;width:100%;height:760px;border:0;background:transparent;color-scheme:dark}
 
@@ -282,7 +300,7 @@ body[data-venue="restaurant"] [data-for="restaurant"],body[data-venue="bar"] [da
 .hours b{font-weight:700}
 .h2b{margin-top:30px}
 .map{display:block;width:100%;height:300px;border:0;border-radius:20px;margin-top:22px;background:var(--s2)}
-footer{margin-top:clamp(28px,4vw,48px);border-top:1px solid var(--line);background:var(--s1);padding:26px;color:var(--mute);font-size:13px;text-align:center;letter-spacing:.12em}
+footer{margin-top:clamp(28px,4vw,48px);border-top:3px solid var(--red);background:var(--s1);padding:26px;color:var(--mute);font-size:13px;text-align:center;letter-spacing:.12em}
 .sticky{display:none}
 
 @media (max-width:760px){
@@ -306,12 +324,13 @@ footer{margin-top:clamp(28px,4vw,48px);border-top:1px solid var(--line);backgrou
   .team.away{grid-area:a}
   .mid{grid-area:mid;padding-top:12px}
   .mb{grid-area:b;justify-self:stretch;text-align:center}
-  .booking.panel{margin-left:0;margin-right:0;border-radius:24px;padding-left:0;padding-right:0}
+  .booking.panel{margin-left:0;margin-right:0;border-radius:24px;padding-left:10px;padding-right:10px}
+  .bk-card{padding:4px 0;border-radius:20px}
   .visit{grid-template-columns:1fr}
   body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
   .sticky{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:50;gap:10px;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:rgba(7,8,10,.94);border-top:1px solid var(--line);backdrop-filter:blur(8px)}
   .sticky a{flex:1;text-align:center;padding:14px 8px;border-radius:999px;font-weight:700;text-decoration:none;letter-spacing:.04em}
-  .sticky .a{background:var(--white);color:#0b0c0f}
+  .sticky .a{background:var(--red);color:#fff}
   .sticky .b{border:1.5px solid rgba(255,255,255,.7)}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
@@ -398,6 +417,17 @@ footer{margin-top:clamp(28px,4vw,48px);border-top:1px solid var(--line);backgrou
   </section>
 </div>
 
+<!-- red info strip -->
+<div class="strip" role="note">
+  <div class="strip-in">
+    <span><b><?= $lang==='hu' ? 'Minden nap' : 'Every day' ?></b> 12:00 – 22:30</span>
+    <span class="sep" aria-hidden="true">✦</span>
+    <span>Bajcsy-Zsilinszky út 9, Budapest</span>
+    <span class="sep" aria-hidden="true">✦</span>
+    <a href="tel:<?= $phone ?>" data-track="call_strip"><?= $phoneShow ?></a>
+  </div>
+</div>
+
 <!-- BOOKING: the widget is fixed to the chosen venue -->
 <div class="outer">
 <section class="panel booking" id="booking" aria-labelledby="booking-h">
@@ -406,7 +436,9 @@ footer{margin-top:clamp(28px,4vw,48px);border-top:1px solid var(--line);backgrou
     <p data-for="restaurant"><?= $h($t['tabR']) ?></p>
     <p data-for="bar"><?= $h($t['tabB']) ?></p>
   </div>
+  <div class="bk-card">
   <iframe id="mv-booking" src="<?= $bookSrc($venue) ?>" data-src-restaurant="<?= $bookSrc('restaurant') ?>" data-src-bar="<?= $bookSrc('bar') ?>" title="<?= $h($t['bookH']) ?>" loading="eager"></iframe>
+  </div>
 </section>
 </div>
 <?php if ($byDay): ?>
