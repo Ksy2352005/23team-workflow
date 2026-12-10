@@ -165,7 +165,7 @@ a{color:inherit}
 .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
 .btn{display:inline-block;padding:13px 24px;border-radius:999px;font-weight:700;letter-spacing:.08em;font-size:14px;text-decoration:none;background:var(--white);color:#0b0c0f;transition:transform .2s,background .2s}
 .btn:hover{transform:translateY(-1px)}
-.btn.o{background:rgba(10,11,14,.35);border:1.5px solid rgba(255,255,255,.75);color:var(--white);backdrop-filter:blur(6px)}
+.btn.o{background:transparent;border:1.5px solid rgba(255,255,255,.75);color:var(--white)}
 .btn.g{background:var(--green);color:#fff}.btn.r{background:var(--red);color:#fff}
 .btn .nw{white-space:nowrap}
 
@@ -194,16 +194,17 @@ body [data-for]{display:none}
 body[data-venue="restaurant"] [data-for="restaurant"],body[data-venue="bar"] [data-for="bar"]{display:block}
 
 /* full-screen hero */
-.hero{position:relative;min-height:100vh;min-height:100svh;display:flex;align-items:flex-end;overflow:hidden;background:#0a0b0d}
+.hero{position:relative;height:92vh;height:92svh;min-height:520px;overflow:hidden;background:#0a0b0d}
 .hero .bgimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 45%}
-.hero .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,8,10,.7) 0%,rgba(7,8,10,.1) 28%,rgba(7,8,10,.2) 55%,rgba(7,8,10,.96) 100%),linear-gradient(90deg,rgba(7,8,10,.65) 0%,rgba(7,8,10,0) 60%)}
-.hero.b{min-height:100vh;min-height:100svh;background:radial-gradient(70% 60% at 80% 15%,rgba(193,10,45,.5),transparent 70%),radial-gradient(50% 45% at 8% 95%,rgba(47,125,58,.22),transparent 70%),linear-gradient(180deg,#0c0d10,#07080a)}
-.hero-c{position:relative;z-index:2;width:100%;padding-top:200px;padding-bottom:clamp(56px,11vh,120px)}
-.hero .tag{display:inline-flex;align-items:center;gap:10px;letter-spacing:.28em;font-size:12px;font-weight:700}
-.hero .tag::before{content:"";width:34px;height:3px;border-radius:3px;background:linear-gradient(90deg,var(--green) 0 33%,#fff 33% 66%,var(--red) 66%)}
-.hero h1{font-size:clamp(64px,10vw,132px);color:var(--white);margin:14px 0 6px;text-shadow:0 4px 30px rgba(0,0,0,.45)}
-.hero p{margin:8px 0 0;max-width:42ch;font-size:clamp(17px,2vw,21px);color:#eceae6}
-.hero small{display:block;margin-top:10px;color:var(--mute);letter-spacing:.08em}
+.hero .shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(7,8,10,.6) 0%,rgba(7,8,10,0) 24%,rgba(7,8,10,0) 72%,rgba(7,8,10,.55) 100%)}
+.hero.b{background:radial-gradient(70% 60% at 80% 15%,rgba(193,10,45,.5),transparent 70%),radial-gradient(50% 45% at 8% 95%,rgba(47,125,58,.22),transparent 70%),linear-gradient(180deg,#0c0d10,#07080a)}
+.intro{padding:clamp(40px,7vw,90px) 0 clamp(10px,2vw,20px);text-align:center}
+.intro .btns{justify-content:center}
+.intro .tag{display:inline-flex;align-items:center;gap:10px;letter-spacing:.28em;font-size:12px;font-weight:700}
+.intro .tag::before{content:"";width:34px;height:3px;border-radius:3px;background:linear-gradient(90deg,var(--green) 0 33%,#fff 33% 66%,var(--red) 66%)}
+.intro h1{font-size:clamp(64px,9vw,120px);color:var(--white);margin:16px 0 10px}
+.intro p{margin:8px auto 0;max-width:46ch;font-size:clamp(17px,2vw,21px);color:#eceae6}
+.intro small{display:block;margin-top:10px;color:var(--mute);letter-spacing:.08em}
 .cue{position:absolute;z-index:2;left:50%;bottom:18px;transform:translateX(-50%);width:28px;height:44px;border:1.5px solid rgba(255,255,255,.6);border-radius:14px;display:block}
 .cue::after{content:"";position:absolute;left:50%;top:9px;width:4px;height:8px;margin-left:-2px;border-radius:2px;background:#fff;animation:cue 1.8s infinite}
 @keyframes cue{0%{opacity:0;transform:translateY(0)}40%{opacity:1}100%{opacity:0;transform:translateY(12px)}}
@@ -214,7 +215,7 @@ body[data-venue="restaurant"] [data-for="restaurant"],body[data-venue="bar"] [da
 .slide.on{opacity:1;animation:kb 7s ease-out both}
 @keyframes kb{from{transform:scale(1.07)}to{transform:scale(1)}}
 .hero.paused .slide.on{animation-play-state:paused}
-.sctl{display:flex;align-items:center;gap:10px;margin-top:26px}
+.sctl{position:absolute;z-index:3;left:50%;bottom:22px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:999px;background:rgba(8,9,11,.45);backdrop-filter:blur(8px)}
 .sctl .sb{width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.45);background:rgba(10,11,14,.35);color:#fff;font:700 20px/1 Quicksand,system-ui,sans-serif;cursor:pointer;backdrop-filter:blur(6px);display:inline-flex;align-items:center;justify-content:center}
 .sctl .sb.pp{font-size:12px;letter-spacing:-.1em}
 .sctl .sb:hover{border-color:#fff}
@@ -282,12 +283,12 @@ footer{margin-top:clamp(28px,4vw,48px);border-top:1px solid var(--line);backgrou
   .vs-wrap{margin-top:84px;margin-bottom:-84px}
   .vs-opt{padding:8px 16px;font-size:10.5px;letter-spacing:.1em;line-height:1.3;text-align:center}
   .vs-opt span{display:block}
-  .sctl{margin-top:18px}
-  .hero .shade{background:linear-gradient(180deg,rgba(7,8,10,.65) 0%,rgba(7,8,10,.05) 30%,rgba(7,8,10,.35) 58%,rgba(7,8,10,.97) 100%)}
-  .hero h1{font-size:clamp(56px,16vw,80px)}
-  .hero-c{padding-bottom:84px}
-  .hero .btns{gap:8px}
-  .hero .btn{padding:11px 17px;font-size:12.5px;letter-spacing:.06em}
+  .sctl{bottom:14px;gap:6px}
+  .dots{gap:0}
+  .hero{height:78vh;height:78svh;min-height:460px}
+  .intro h1{font-size:clamp(52px,15vw,76px)}
+  .intro .btns{gap:8px}
+  .intro .btn{padding:11px 17px;font-size:12.5px;letter-spacing:.06em}
   .cue{display:none}
   .panel{border-radius:28px;margin-left:10px;margin-right:10px}
   .m{grid-template-columns:1fr auto 1fr;grid-template-areas:"h mid a" "b b b";gap:12px 8px;padding:18px 4px;align-items:start}
@@ -347,7 +348,10 @@ footer{margin-top:clamp(28px,4vw,48px);border-top:1px solid var(--line);backgrou
   <section class="hero r show" aria-roledescription="carousel" aria-label="<?= $h($t['photos'] . ' – ' . $t['tabR']) ?>">
     <div class="slides"><?= $slideshow('restaurant') ?></div>
     <div class="shade"></div>
-    <div class="hero-c wrap">
+    <?= $slideCtl('restaurant') ?>
+  </section>
+  <section class="intro">
+    <div class="wrap">
       <div class="tag"><?= $h($t['tagR']) ?></div>
       <h1><?= $h($t['tabR']) ?></h1>
       <p><?= $h($t['pR']) ?></p>
@@ -356,7 +360,6 @@ footer{margin-top:clamp(28px,4vw,48px);border-top:1px solid var(--line);backgrou
         <a class="btn o" data-track="call_restaurant" href="tel:<?= $phone ?>"><?= $h($t['call']) ?> · <span class="nw"><?= $phoneShow ?></span></a>
         <a class="btn o" data-track="view_menu" href="<?= $menu ?>"><?= $h($t['menu']) ?></a>
       </div>
-      <?= $slideCtl('restaurant') ?>
     </div>
   </section>
 </div>
@@ -370,7 +373,10 @@ footer{margin-top:clamp(28px,4vw,48px);border-top:1px solid var(--line);backgrou
 <?php else: ?>
     <svg class="pitch" viewBox="0 0 1200 700" aria-hidden="true" preserveAspectRatio="xMidYMid slice"><g fill="none" stroke="rgba(255,255,255,.07)" stroke-width="3"><rect x="60" y="60" width="1080" height="580" rx="6"/><line x1="600" y1="60" x2="600" y2="640"/><circle cx="600" cy="350" r="95"/><rect x="60" y="210" width="150" height="280"/><rect x="990" y="210" width="150" height="280"/><rect x="60" y="280" width="55" height="140"/><rect x="1085" y="280" width="55" height="140"/></g><circle cx="600" cy="350" r="6" fill="rgba(255,255,255,.12)"/></svg>
 <?php endif; ?>
-    <div class="hero-c wrap">
+    <?= $slideCtl('bar') ?>
+  </section>
+  <section class="intro">
+    <div class="wrap">
       <div class="tag"><?= $h($t['tagB']) ?></div>
       <h1><?= $h($t['tabB']) ?></h1>
       <p><?= $h($t['pB']) ?></p>
@@ -380,7 +386,6 @@ footer{margin-top:clamp(28px,4vw,48px);border-top:1px solid var(--line);backgrou
         <a class="btn o" data-track="call_sportbar" href="tel:<?= $phone ?>"><?= $h($t['call']) ?> · <span class="nw"><?= $phoneShow ?></span></a>
         <a class="btn o" data-track="view_menu" href="<?= $menu ?>"><?= $h($t['menu']) ?></a>
       </div>
-      <?= $slideCtl('bar') ?>
     </div>
   </section>
 </div>
