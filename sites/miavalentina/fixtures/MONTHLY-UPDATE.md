@@ -1,4 +1,4 @@
-# Mia Bar – monthly match update (scheduled task)
+# Mia Bar – match list update (scheduled task, every 2 weeks: 1st and 16th of the month, 10:17 Budapest)
 
 Owner's choices (2026-12-08): free (no paid data service); Claude researches the fixtures once a month.
 
