@@ -62,3 +62,12 @@ A client website that 23 Team maintains. Chats about it are named "MiaValentina'
 - `/.well-known/security.txt` (contact info@miavalentina.hu, expires 2027-12-10).
 - Backup of the homepage before this round: `foglalas-app/backups/index-before-legal-2026-12-10.php`.
 - Open (owner/lawyer): the info@ mailbox must be read (it is the legal contact); hosting provider's exact company name and log retention for the privacy policy (written as "Websupport"); a lawyer may review the terms (cancellation of fake bookings, complaints section); if analytics / Facebook Pixel are ever switched on, a consent banner must come first.
+
+## New homepage live (2026-12-10)
+- `site/web/index.php` → `/web/index.php` is now the homepage (built from the preview). Switch at the top: **Mia Valentina Restaurant / Mia Bar (Live Sports)** (HU: Mia Valentina Étterem / Mia Bar (Élő sport)); `?v=bar` opens the bar, `?lang=hu` Hungarian.
+- Each venue: full-width photo slideshow (crossfade every 5.5 s, arrows, dots, pause button, swipe; no autoplay with reduced motion) → its own booking widget → bar only: the matches (crests sprite). Then visit/hours/contact, legal footer.
+- Old booking sections (call buttons per venue, the separate booking block) and the old gallery are gone.
+- Photos: `site/web/img/` → `/web/img/` (the 4 restaurant photos from 2026-12-08). **Bar: no photos yet**, it shows a designed background (pitch lines). To add bar photos: put `bar-N.jpg` + `bar-N-640.jpg` in /img/ and list them in `$slides['bar']`.
+- `/elonezet/` now 301-redirects to the homepage (same query). `preview/` in the repo is the old preview source, superseded by `site/web/index.php`.
+- Backup of the homepage before this change: `foglalas-app/backups/index-before-split-2026-12-10.php`.
+- Live check: slides change, pause works, switching venue swaps the booking widget and shows the matches (23 matches, 46 crests from one sprite, no 4xx), no outside requests/cookies on load, no sideways scroll on iPhone or desktop.
