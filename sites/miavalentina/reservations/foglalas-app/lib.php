@@ -379,7 +379,9 @@ final class MV
             self::rollback();
             throw $e;
         }
-        return self::get($id);
+        $out = self::get($id);
+        self::notify('new', $out);
+        return $out;
     }
 
     public static function modify(int $id, array $in, string $actor, bool $staff = false): array
@@ -396,6 +398,7 @@ final class MV
         $name = isset($in['name']) ? self::cleanName($in['name']) : $r['name'];
         $phone = isset($in['phone']) ? self::cleanPhone($in['phone']) : $r['phone'];
 
+        $changes = [];
         self::begin();
         try {
             if (!$staff && $date !== $r['res_date']) self::assertOnePerDay($phone, $date, $id);
@@ -412,7 +415,9 @@ final class MV
             self::rollback();
             throw $e;
         }
-        return self::get($id);
+        $out = self::get($id);
+        if ($changes) self::notify('changed', $out, self::present($r));
+        return $out;
     }
 
     public static function cancel(int $id, string $actor): array
@@ -423,7 +428,9 @@ final class MV
         $st = self::db()->prepare("UPDATE reservations SET status='cancelled', cancelled_at=?, updated_at=? WHERE id=? AND status='confirmed'");
         $st->execute([$now, $now, $id]);
         self::log($id, 'cancel', $actor, null);
-        return self::get($id);
+        $out = self::get($id);
+        self::notify('cancelled', $out);
+        return $out;
     }
 
     private static function log(int $id, string $action, string $actor, ?array $details): void
@@ -692,6 +699,115 @@ final class MV
             foreach (array_slice($list, 0, $max) as $x) $out[] = $x[2];
         }
         return $out;
+    }
+
+    // ---------- Telegram alerts for staff (owner 2026-12-10) ----------
+    // Bot token and connected chats are kept in the private database (meta table), set on the staff page.
+    // The token is never sent back to a browser. Sending never blocks or breaks a booking.
+    private static function metaGet(string $k): ?string
+    {
+        $st = self::db()->prepare('SELECT v FROM meta WHERE k = ?');
+        $st->execute([$k]);
+        $v = $st->fetchColumn();
+        $st->closeCursor();
+        return $v === false ? null : (string)$v;
+    }
+
+    private static function metaSet(string $k, ?string $v): void
+    {
+        if ($v === null) { self::db()->prepare('DELETE FROM meta WHERE k = ?')->execute([$k]); return; }
+        self::db()->prepare(self::isSqlite() ? 'INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)' : 'REPLACE INTO meta (k, v) VALUES (?, ?)')->execute([$k, $v]);
+    }
+
+    /** Calls the Telegram Bot API (POST, 5 s timeout). Returns the decoded answer, or null. */
+    private static function tgCall(string $method, array $params = [], ?string $token = null): ?array
+    {
+        $token = $token ?? self::metaGet('tg_token');
+        if (!$token || !function_exists('curl_init')) return null;
+        $ch = curl_init('https://api.telegram.org/bot' . $token . '/' . $method);
+        curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => $params, CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 3, CURLOPT_TIMEOUT => 5, CURLOPT_SSL_VERIFYPEER => true]);
+        $r = curl_exec($ch);
+        curl_close($ch);
+        $j = is_string($r) ? json_decode($r, true) : null;
+        return is_array($j) ? $j : null;
+    }
+
+    public static function tgStatus(): array
+    {
+        $chats = json_decode(self::metaGet('tg_chats') ?? '[]', true) ?: [];
+        return ['hasToken' => (bool)self::metaGet('tg_token'), 'bot' => self::metaGet('tg_bot'), 'chats' => array_values($chats)];
+    }
+
+    public static function tgSetToken(string $token): array
+    {
+        $token = trim($token);
+        if ($token === '') { self::metaSet('tg_token', null); self::metaSet('tg_bot', null); self::metaSet('tg_chats', null); return self::tgStatus(); }
+        if (!preg_match('/^\d{5,15}:[A-Za-z0-9_-]{30,60}$/', $token)) throw new UserError('tg_bad_token');
+        $me = self::tgCall('getMe', [], $token);
+        if (empty($me['ok'])) throw new UserError('tg_bad_token');
+        self::metaSet('tg_token', $token);
+        self::metaSet('tg_bot', (string)($me['result']['username'] ?? ''));
+        return self::tgStatus();
+    }
+
+    /** Chats that recently wrote to the bot (the manager presses Start / sends any message first). */
+    public static function tgFindChats(): array
+    {
+        $u = self::tgCall('getUpdates', ['limit' => 100, 'allowed_updates' => '["message","my_chat_member"]']);
+        if (empty($u['ok'])) throw new UserError('tg_unreachable');
+        $found = [];
+        foreach ($u['result'] ?? [] as $up) {
+            $c = $up['message']['chat'] ?? $up['my_chat_member']['chat'] ?? null;
+            if (!$c || !isset($c['id'])) continue;
+            $title = $c['title'] ?? trim(($c['first_name'] ?? '') . ' ' . ($c['last_name'] ?? '')) ?: ($c['username'] ?? (string)$c['id']);
+            $found[(string)$c['id']] = ['id' => (string)$c['id'], 'title' => mb_substr($title, 0, 60), 'type' => (string)($c['type'] ?? '')];
+        }
+        return array_values($found);
+    }
+
+    public static function tgSaveChat(string $id, string $title, array $venues): array
+    {
+        if (!preg_match('/^-?\d{1,20}$/', $id)) throw new UserError('bad_request');
+        $venues = array_values(array_intersect(array_keys(self::$venues), $venues));
+        $chats = self::tgStatus()['chats'];
+        $chats = array_values(array_filter($chats, fn($c) => $c['id'] !== $id));
+        if ($venues) $chats[] = ['id' => $id, 'title' => mb_substr(trim($title), 0, 60), 'venues' => $venues];
+        self::metaSet('tg_chats', json_encode($chats, JSON_UNESCAPED_UNICODE));
+        return self::tgStatus();
+    }
+
+    public static function tgTest(): int
+    {
+        $n = 0;
+        foreach (self::tgStatus()['chats'] as $c) {
+            $r = self::tgCall('sendMessage', ['chat_id' => $c['id'], 'text' => "✅ Mia Valentina – a foglalási értesítések működnek.\nIde érkezik minden új, módosított és lemondott foglalás."]);
+            if (!empty($r['ok'])) $n++;
+        }
+        return $n;
+    }
+
+    /** Sends a short alert about a booking to the chats that follow its venue. Never throws. */
+    public static function notify(string $event, array $b, ?array $old = null): void
+    {
+        try {
+            $st = self::tgStatus();
+            if (!$st['hasToken'] || !$st['chats']) return;
+            $hu = ['vasárnap','hétfő','kedd','szerda','csütörtök','péntek','szombat'];
+            $mo = ['jan.','febr.','márc.','ápr.','máj.','jún.','júl.','aug.','szept.','okt.','nov.','dec.'];
+            $when = function ($x) use ($hu, $mo) { $ts = strtotime($x['date']); return $mo[date('n', $ts) - 1] . ' ' . date('j', $ts) . '. (' . $hu[date('w', $ts)] . ') · ' . $x['time'] . '–' . $x['end']; };
+            $head = ['new' => '🆕 ÚJ FOGLALÁS', 'changed' => '✏️ MÓDOSÍTOTT FOGLALÁS', 'cancelled' => '❌ LEMONDOTT FOGLALÁS'][$event] ?? $event;
+            $venue = self::$venues[$b['venue']]['name']['hu'] ?? $b['venue'];
+            $lines = [$head . ' · ' . $venue, '📅 ' . $when($b), '👥 ' . $b['guests'] . ' fő · ' . $b['table'] . '. asztal', '👤 ' . $b['name'] . ' · ' . $b['phone'], '🔑 ' . $b['code']];
+            if ($old && $event === 'changed') $lines[] = 'Korábban: ' . $when($old) . ' · ' . $old['guests'] . ' fő · ' . $old['table'] . '. asztal';
+            if ($b['source'] === 'staff') $lines[] = '(személyzet rögzítette)';
+            $text = implode("\n", $lines);
+            foreach ($st['chats'] as $c) {
+                if (in_array($b['venue'], $c['venues'] ?? [], true)) self::tgCall('sendMessage', ['chat_id' => $c['id'], 'text' => $text, 'disable_web_page_preview' => 'true']);
+            }
+        } catch (Throwable $e) {
+            error_log('[telegram] ' . $e->getMessage());
+        }
     }
 
     public static function lastImport(): ?array

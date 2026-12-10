@@ -75,7 +75,7 @@ if ($page === 'imprint') {
 <li><b>Cél:</b> a foglalás rögzítése, az asztal fenntartása, a foglalás módosítása vagy lemondása, és szükség esetén kapcsolatfelvétel veled a foglalással kapcsolatban.</li>
 <li><b>Jogalap:</b> a foglalás (szerződés) teljesítése és az ehhez szükséges, a kérésedre tett lépések – GDPR 6. cikk (1) b) pont. Az adatok megadása nélkül nem tudunk foglalást rögzíteni.</li>
 <li><b>Meddig:</b> a nevet és a telefonszámot a foglalás napja után 90 nappal automatikusan töröljük; a foglalás név nélküli adatai (dátum, időpont, létszám, asztal) ezután is megmaradhatnak a forgalom áttekintéséhez.</li>
-<li><b>Ki fér hozzá:</b> a Mia Valentina Kft. erre jogosult munkatársai egy jelszóval védett felületen.</li>
+<li><b>Ki fér hozzá:</b> a Mia Valentina Kft. erre jogosult munkatársai egy jelszóval védett felületen. Az új, módosított és lemondott foglalásokról (név, telefonszám, időpont, létszám, asztal, foglalási kód) a felelős munkatársaink a Telegram üzenetküldőn keresztül értesítést kapnak.</li>
 <li>Telefonos foglalásnál ugyanezeket az adatokat rögzítjük, ugyanígy.</li>
 <li>Nem küldünk hírlevelet vagy reklámot, és a foglalási adatokat nem használjuk marketingcélra.</li>
 </ul>
@@ -90,7 +90,7 @@ if ($page === 'imprint') {
 <h2>7. Külső hivatkozások</h2>
 <p>Az étlap (swipelime), a Facebook, az Instagram és a Google Térkép hivatkozásai külső oldalakra visznek; ezekre a szolgáltatók saját adatvédelmi szabályai vonatkoznak. Mi nem adunk át nekik adatot.</p>
 <h2>8. Kik kapják meg az adataidat?</h2>
-<p>Adatfeldolgozó: a Websupport tárhelyszolgáltató (a weboldal és a foglalási adatbázis tárolása). Az adataidat nem adjuk el, és harmadik félnek csak akkor adjuk át, ha jogszabály kötelez rá (például hatósági megkeresés). Automatizált döntéshozatal és profilalkotás nem történik.</p>
+<p>Adatfeldolgozó: a Websupport tárhelyszolgáltató (a weboldal és a foglalási adatbázis tárolása). A munkatársi foglalási értesítéseket a Telegram üzenetküldő továbbítja (Telegram Messenger Inc.); a Telegram az adatokat az Európai Unión kívül is kezelheti, a saját adatvédelmi szabályai szerint (<a href="https://telegram.org/privacy" rel="noopener">telegram.org/privacy</a>). Az adataidat nem adjuk el, és harmadik félnek csak akkor adjuk át, ha jogszabály kötelez rá (például hatósági megkeresés). Automatizált döntéshozatal és profilalkotás nem történik.</p>
 <h2>9. Adatbiztonság</h2>
 <p>A weboldal titkosított (HTTPS) kapcsolaton érhető el. A foglalási adatbázis nem érhető el közvetlenül az internetről; a foglalásokat csak jelszóval belépő munkatársaink látják. A foglalás módosításához vagy lemondásához a foglalási kód és a telefonszám együtt szükséges.</p>
 <h2>10. Jogaid</h2>
@@ -109,7 +109,7 @@ if ($page === 'imprint') {
 <li><b>Purpose:</b> to record your booking, hold the table, let you change or cancel it, and contact you about it if needed.</li>
 <li><b>Legal basis:</b> performing the booking (contract) and steps taken at your request – Art. 6(1)(b) GDPR. Without these details we cannot record a booking.</li>
 <li><b>How long:</b> your name and phone number are deleted automatically 90 days after the booking date; anonymous booking details (date, time, party size, table) may be kept to review how busy we are.</li>
-<li><b>Access:</b> authorised staff of Mia Valentina Kft., through a password-protected page.</li>
+<li><b>Access:</b> authorised staff of Mia Valentina Kft., through a password-protected page. Our managers also receive an alert about new, changed and cancelled bookings (name, phone number, time, party size, table, booking code) through the Telegram messaging app.</li>
 <li>Bookings made by phone are recorded the same way.</li>
 <li>We do not send newsletters or advertising and do not use booking data for marketing.</li>
 </ul>
@@ -124,7 +124,7 @@ if ($page === 'imprint') {
 <h2>7. External links</h2>
 <p>The menu (swipelime), Facebook, Instagram and Google Maps links open other websites, which have their own privacy rules. We do not share your data with them.</p>
 <h2>8. Who receives your data?</h2>
-<p>Processor: the hosting provider Websupport (hosting the website and the booking database). We never sell your data and only disclose it to third parties when the law requires it (for example an authority's request). There is no automated decision-making or profiling.</p>
+<p>Processor: the hosting provider Websupport (hosting the website and the booking database). Staff booking alerts are delivered through the Telegram messaging app (Telegram Messenger Inc.), which may process the data outside the European Union under its own privacy policy (<a href="https://telegram.org/privacy" rel="noopener">telegram.org/privacy</a>). We never sell your data and only disclose it to third parties when the law requires it (for example an authority's request). There is no automated decision-making or profiling.</p>
 <h2>9. Security</h2>
 <p>The website is served over an encrypted (HTTPS) connection. The booking database cannot be reached directly from the internet; bookings are visible only to staff who log in with a password. Changing or cancelling a booking needs both the booking code and the phone number.</p>
 <h2>10. Your rights</h2>
