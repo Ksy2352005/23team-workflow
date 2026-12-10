@@ -1,0 +1,4 @@
+Contact: mailto:info@miavalentina.hu
+Expires: 2027-12-10T00:00:00.000Z
+Preferred-Languages: hu, en
+Canonical: https://miavalentina.hu/.well-known/security.txt

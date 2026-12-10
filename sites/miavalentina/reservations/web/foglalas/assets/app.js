@@ -16,6 +16,7 @@
       noneChosen: 'Még nem választottál asztalt.', noTables: 'Ebben az időpontban nincs szabad asztal ennyi főre. Válassz másik időpontot.',
       zoomIn: 'Nagyítás', zoomOut: 'Kicsinyítés', zoomFit: 'Teljes nézet',
       info: 'Kire foglalhatunk?', name: 'Teljes név', phone: 'Telefonszám', phoneHint: 'Pl. +36 30 123 4567 vagy 06 30 123 4567',
+      privacyLink: 'Adatkezelési tájékoztató', termsLink: 'Foglalási feltételek',
       privacy: 'Nevedet és telefonszámodat csak a foglalásod kezeléséhez használjuk, és {d} nappal a foglalás után töröljük.',
       review: 'Ellenőrizd a foglalást', venue: 'Helyszín', when: 'Dátum és idő', party: 'Vendégek', table: 'Asztal', who: 'Név', tel: 'Telefon',
       until: '{a}–{b}', confirm: 'Foglalás megerősítése', saving: 'Mentés…', back: 'Vissza', next: 'Tovább',
@@ -47,6 +48,7 @@
       noneChosen: 'No table selected yet.', noTables: 'No free table for this party size at this time. Please pick another time.',
       zoomIn: 'Zoom in', zoomOut: 'Zoom out', zoomFit: 'Fit',
       info: 'Who is the booking for?', name: 'Full name', phone: 'Phone number', phoneHint: 'E.g. +36 30 123 4567',
+      privacyLink: 'Privacy policy', termsLink: 'Booking terms',
       privacy: 'We use your name and phone number only to manage your booking, and delete them {d} days after the reservation.',
       review: 'Check your booking', venue: 'Venue', when: 'Date and time', party: 'Guests', table: 'Table', who: 'Name', tel: 'Phone',
       until: '{a}–{b}', confirm: 'Confirm booking', saving: 'Saving…', back: 'Back', next: 'Continue',
@@ -211,7 +213,7 @@
         '<div class="field"><label for="name">' + esc(t('name')) + '</label><input class="input" id="name" name="name" autocomplete="name" maxlength="80" required value="' + esc(S.name) + '"><span class="err" id="name-e"></span></div>' +
         '<div class="field"><label for="phone">' + esc(t('phone')) + '</label><input class="input" id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" required value="' + esc(S.phone) + '" aria-describedby="ph-h"><span class="hint" id="ph-h">' + esc(t('phoneHint')) + '</span><span class="err" id="phone-e"></span></div></div>' +
         '<div class="hp" aria-hidden="true"><label>Website<input id="website" tabindex="-1" autocomplete="off"></label></div>' +
-        '<p class="tiny">' + esc(t('privacy', { d: S.cfg.retention || 90 })) + '</p>' +
+        '<p class="tiny">' + esc(t('privacy', { d: S.cfg.retention || 90 })) + ' <a href="/adatvedelem' + (S.lang === 'en' ? '?lang=en' : '') + '" target="_top">' + esc(t('privacyLink')) + '</a> · <a href="/aszf' + (S.lang === 'en' ? '?lang=en' : '') + '" target="_top">' + esc(t('termsLink')) + '</a></p>' +
         '<div class="actions sticky"><button type="button" class="btn ghost" id="back">' + esc(t('back')) + '</button><button type="submit" class="btn">' + esc(t('next')) + '</button></div></form>';
     },
     review: function () {

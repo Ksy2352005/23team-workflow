@@ -12,7 +12,7 @@ header('X-Robots-Tag: noindex, nofollow, noarchive');
 header('Cache-Control: no-store');
 header('X-Frame-Options: DENY');
 header('Referrer-Policy: no-referrer');
-header("Content-Security-Policy: default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
+header("Content-Security-Policy: default-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
 
 $authed = !empty($_SESSION['staff_bk']) && ($_SESSION['exp'] ?? 0) > time();
 if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(32));
@@ -92,9 +92,7 @@ $v = '2';
 <meta name="theme-color" content="#050608">
 <title>Foglalások – Mia Valentina (személyzet)</title>
 <link rel="icon" href="/logo.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&family=Sacramento&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/fonts/fonts.css">
 <link rel="stylesheet" href="bookings.css?v=<?= $v ?>">
 </head>
 <body data-authed="<?= $authed ? '1' : '0' ?>" data-csrf="<?= htmlspecialchars($_SESSION['csrf'], ENT_QUOTES) ?>">

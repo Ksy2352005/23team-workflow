@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 require __DIR__ . '/../../foglalas-app/lib.php';
-header("Content-Security-Policy: default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; script-src 'self'; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'");
+header("Content-Security-Policy: default-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; script-src 'self'; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'");
 header('X-Robots-Tag: noindex, nofollow');   // the widget is embedded; the homepage is what search engines should show
-$v = '12';
+$v = '13';
 ?><!doctype html>
 <html lang="hu">
 <head>
@@ -15,9 +15,7 @@ $v = '12';
 <title>Asztalfoglalás – Mia Valentina Budapest</title>
 <meta name="description" content="Foglalj asztalt a Mia Valentina étterembe vagy a Mia Bárba (élő sportközvetítések), Budapest.">
 <link rel="icon" href="/src/favicon.ico">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&family=Sacramento&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/fonts/fonts.css">
 <link rel="stylesheet" href="assets/app.css?v=<?= $v ?>">
 </head>
 <body>

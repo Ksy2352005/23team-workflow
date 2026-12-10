@@ -100,9 +100,7 @@ $bookTime = function ($time) { [$hh, $mm] = array_map('intval', explode(':', $ti
 <meta name="robots" content="noindex,nofollow">
 <title><?= $h($t['title']) ?></title>
 <link rel="icon" href="/logo.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&family=Sacramento&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/fonts/fonts.css">
 <style>
 :root{color-scheme:dark;--bg:#07080a;--s1:#0e1014;--s2:#14171c;--s3:#1c2027;--line:#262a31;--gold:#f7b136;--green:#2f7d3a;--green-l:#3d9a4a;--red:#c10a2d;--red-l:#e0213f;--white:#fff;--mute:#aeb2b9;--cs:46px}
 *{box-sizing:border-box}
@@ -258,6 +256,15 @@ footer{margin-top:clamp(28px,4vw,48px);border-top:1px solid var(--line);backgrou
   .sticky .b{border:1.5px solid rgba(255,255,255,.7)}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+.hours .hnote span{font-size:13px;color:var(--mute)}
+.map-ph{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:12px;width:100%;min-height:220px;margin-top:22px;padding:22px;border:1px solid var(--line);border-radius:20px;background:#111318;color:var(--mute);font-size:14px;line-height:1.55}
+.map-ph button{font:inherit;font-weight:700;font-size:15px;color:#050608;background:var(--gold);border:0;border-radius:999px;padding:11px 20px;cursor:pointer;min-height:44px}
+.map-ph button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.map-ph a{color:var(--gold)}
+.legal-foot nav{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;margin:0 0 10px;letter-spacing:.02em}
+.legal-foot nav a{display:inline-block;padding:6px 2px;color:var(--mute);text-underline-offset:3px}
+.legal-foot nav a:hover,.legal-foot nav a:focus-visible{color:var(--gold)}
+.legal-foot p{margin:0;letter-spacing:.06em}
 </style>
 </head>
 <body data-venue="<?= $venue ?>">
@@ -371,13 +378,16 @@ footer{margin-top:clamp(28px,4vw,48px);border-top:1px solid var(--line);backgrou
     <h2><?= $h($t['find']) ?></h2>
     <address>Bajcsy-Zsilinszky út 9<br>1065 Budapest</address>
     <p><a class="btn g" data-track="directions" href="<?= $maps ?>"><?= $h($t['map']) ?></a></p>
-    <iframe class="map" title="Mia Valentina Budapest, Bajcsy-Zsilinszky út 9, 1065 Budapest" src="<?= $embed ?>" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+    <div class="map-ph" id="map-ph" data-src="<?= htmlspecialchars($embed) ?>" data-title="Mia Valentina Budapest, Bajcsy-Zsilinszky út 9, 1065 Budapest">
+      <p style="margin:0"><?= $lang==='hu' ? 'A térkép a Google Térképről töltődik be. Ekkor a Google megkapja az IP-címedet, és sütiket állíthat be.' : 'The map loads from Google Maps. Google then receives your IP address and may set cookies.' ?> <a href="/adatvedelem<?= $lang==='hu' ? '' : '?lang=en' ?>"><?= $lang==='hu' ? 'Részletek' : 'Details' ?></a></p>
+      <button type="button" id="map-load"><?= $lang==='hu' ? 'Térkép megjelenítése' : 'Show map' ?></button>
+    </div>
   </div>
   <div class="card">
     <h2><?= $h($t['hours']) ?></h2>
     <ul class="hours">
-      <li><span><?= $h($t['wk']) ?></span><b>12:00 – 22:30</b></li>
-      <li><span><?= $h($t['we']) ?></span><b>12:00 – 22:30</b></li>
+      <li><span><?= $lang==='hu' ? 'Minden nap' : 'Every day' ?></span><b>12:00 – 22:30</b></li>
+      <li class="hnote"><span><?= $lang==='hu' ? 'Nagy meccsek estéjén a bár tovább nyitva.' : 'On big match nights the bar stays open later.' ?></span></li>
     </ul>
     <h2 class="h2b"><?= $h($t['touch']) ?></h2>
     <ul>
@@ -390,7 +400,15 @@ footer{margin-top:clamp(28px,4vw,48px);border-top:1px solid var(--line);backgrou
 </section>
 </div>
 </main>
-<footer>© MIA VALENTINA BUDAPEST</footer>
+<footer class="legal-foot">
+  <nav aria-label="<?= $lang==='hu' ? 'Jogi információk' : 'Legal information' ?>">
+    <a href="/adatvedelem<?= $lang==='hu' ? '' : '?lang=en' ?>"><?= $lang==='hu' ? 'Adatkezelési tájékoztató' : 'Privacy policy' ?></a>
+    <a href="/aszf<?= $lang==='hu' ? '' : '?lang=en' ?>"><?= $lang==='hu' ? 'Általános feltételek' : 'Terms' ?></a>
+    <a href="/cookie<?= $lang==='hu' ? '' : '?lang=en' ?>"><?= $lang==='hu' ? 'Cookie tájékoztató' : 'Cookie policy' ?></a>
+    <a href="/impresszum<?= $lang==='hu' ? '' : '?lang=en' ?>"><?= $lang==='hu' ? 'Impresszum' : 'Legal notice' ?></a>
+  </nav>
+  <p>© <?= date('Y') ?> Mia Valentina Kft. · 1065 Budapest, Bajcsy-Zsilinszky út 9.</p>
+</footer>
 
 <div class="sticky" role="complementary" aria-label="Quick actions">
   <a class="a" data-track="call_sticky" href="tel:<?= $phone ?>"><?= $h($t['callShort']) ?></a>
@@ -458,6 +476,14 @@ footer{margin-top:clamp(28px,4vw,48px);border-top:1px solid var(--line);backgrou
     if(e.data.type==='mv-booking-top'){var r=f.getBoundingClientRect(); if(r.top<0||r.top>window.innerHeight*0.4) window.scrollTo({top:window.scrollY+r.top-80,behavior:'smooth'});}
   });
 })();
+</script>
+<script>
+// Google Maps loads only after a click (privacy: no data to Google before the visitor asks for the map).
+(function(){var b=document.getElementById('map-load'); if(!b) return; b.addEventListener('click',function(){
+  var ph=document.getElementById('map-ph'), f=document.createElement('iframe');
+  f.className='map'; f.title=ph.getAttribute('data-title'); f.src=ph.getAttribute('data-src'); f.referrerPolicy='no-referrer-when-downgrade'; f.allowFullscreen=true;
+  ph.replaceWith(f); f.focus();
+});})();
 </script>
 </body>
 </html>
