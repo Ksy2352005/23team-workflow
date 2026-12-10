@@ -29,7 +29,7 @@ $T = [
   'altB5' => 'Two glasses of Peroni beer with thick foam', 'altB6' => 'Friends raising their glasses at a long table on the terrace at night',
   'altB7' => 'Guests chatting and drinking at the terrace tables on a summer night',
   'find' => 'Find us', 'map' => 'OPEN IN GOOGLE MAPS', 'touch' => 'Get in touch', 'hours' => 'Opening hours', 'wk' => 'Mon–Fri', 'we' => 'Sat–Sun',
-  'mH' => 'Matches at Mia Bar', 'mSub' => 'Live on our big screens – the next two weeks', 'mBook' => 'Book a table', 'mLive' => 'LIVE NOW', 'mMore' => 'more matches',
+  'mH' => 'Matches at Mia Bar', 'mSub' => 'Live on our big screens', 'mSub2' => 'The next two weeks', 'mBook' => 'Book a table', 'mLive' => 'LIVE NOW', 'mMore' => 'more matches',
   'gH' => 'Gallery', 'gSub' => 'A taste of the evening', 'close' => 'Close', 'prev' => 'Previous photo', 'next' => 'Next photo', 'swR' => ['Mia Valentina', 'Restaurant'], 'swB' => ['Mia Bar', '(Live Sports)'], 'photos' => 'Photos', 'photoN' => 'Photo %d of %d', 'pause' => 'Pause slideshow', 'play' => 'Play slideshow', 'mNav' => 'MATCHES', 'scroll' => 'Scroll down',
   'nBook' => 'BOOKING', 'nVisit' => 'VISIT', 'callShort' => 'Call us', 'view' => 'View Menu', 
  ],
@@ -47,7 +47,7 @@ $T = [
   'altB5' => 'Két pohár habos Peroni sör', 'altB6' => 'Baráti társaság koccint egy hosszú asztalnál a teraszon, este',
   'altB7' => 'Vendégek beszélgetnek és isznak a terasz asztalainál egy nyári estén',
   'find' => 'Itt találsz', 'map' => 'MEGNYITÁS A GOOGLE TÉRKÉPEN', 'touch' => 'Kapcsolat', 'hours' => 'Nyitvatartás', 'wk' => 'Hétfő–Péntek', 'we' => 'Szombat–Vasárnap',
-  'mH' => 'Meccsek a Mia Barban', 'mSub' => 'Élőben a kivetítőkön – a következő két hét', 'mBook' => 'Asztalfoglalás', 'mLive' => 'MOST ÉLŐ', 'mMore' => 'további meccs',
+  'mH' => 'Meccsek a Mia Barban', 'mSub' => 'Élőben a kivetítőkön', 'mSub2' => 'A következő két hét', 'mBook' => 'Asztalfoglalás', 'mLive' => 'MOST ÉLŐ', 'mMore' => 'további meccs',
   'gH' => 'Galéria', 'gSub' => 'Egy kis ízelítő az estéből', 'close' => 'Bezárás', 'prev' => 'Előző fotó', 'next' => 'Következő fotó', 'swR' => ['Mia Valentina', 'Étterem'], 'swB' => ['Mia Bar', '(Élő sport)'], 'photos' => 'Fotók', 'photoN' => '%d. fotó / %d', 'pause' => 'Diavetítés szüneteltetése', 'play' => 'Diavetítés indítása', 'mNav' => 'MECCSEK', 'scroll' => 'Görgess lejjebb',
   'nBook' => 'FOGLALÁS', 'nVisit' => 'LÁTOGATÁS', 'callShort' => 'Hívj minket', 'view' => 'Étlap', 
  ],
@@ -94,6 +94,12 @@ try {
     $lib = ($_SERVER['DOCUMENT_ROOT'] ?? '') . '/../foglalas-app/lib.php';
     if (is_file($lib)) { require_once $lib; $matches = MV::fixtures(date('Y-m-d'), 14, true); }
 } catch (Throwable $e) { error_log('[home matches] ' . $e->getMessage()); $matches = []; }
+$range = (function ($lang) {
+    $a = time(); $b = strtotime('+13 days');
+    $huM = ['jan.','febr.','márc.','ápr.','máj.','jún.','júl.','aug.','szept.','okt.','nov.','dec.'];
+    if ($lang === 'hu') return $huM[date('n', $a) - 1] . ' ' . date('j', $a) . '. – ' . (date('n', $a) === date('n', $b) ? '' : $huM[date('n', $b) - 1] . ' ') . date('j', $b) . '.';
+    return date('j', $a) . (date('n', $a) === date('n', $b) ? '' : ' ' . date('M', $a)) . ' – ' . date('j M', $b);
+})($lang);
 $byDay = [];
 foreach ($matches as $m) $byDay[$m['date']][] = $m;
 $dayName = function ($d) use ($lang) {
@@ -230,6 +236,8 @@ body[data-venue="restaurant"] [data-for="restaurant"],body[data-venue="bar"] [da
 .sec-h{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:clamp(18px,3vw,30px)}
 .sec-h h2{font-size:clamp(50px,6.5vw,80px);color:var(--white)}
 .sec-h p{margin:0;color:var(--mute);letter-spacing:.08em;font-size:14px;text-transform:uppercase}
+.sec-h .msub{line-height:1.7;text-align:right}.sec-h .msub .nw{white-space:nowrap;color:var(--gold)}
+@media (max-width:760px){.sec-h .msub{text-align:left}}
 .outer{padding:0 clamp(12px,2vw,24px)}
 
 
@@ -308,7 +316,7 @@ footer{margin-top:clamp(28px,4vw,48px);border-top:1px solid var(--line);backgrou
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
 .hours .hnote span{font-size:13px;color:var(--mute)}
-.map-ph{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:12px;width:100%;min-height:220px;margin-top:22px;padding:22px;border:1px solid var(--line);border-radius:20px;background:#111318;color:var(--mute);font-size:14px;line-height:1.55}
+.map-ph{background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px)!important;background-size:28px 28px!important;background-color:#111318!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;width:100%;min-height:220px;margin-top:22px;padding:22px;border:1px solid var(--line);border-radius:20px;background:#111318;color:var(--mute);font-size:14px;line-height:1.55}
 .map-ph button{font:inherit;font-weight:700;font-size:15px;color:#050608;background:var(--gold);border:0;border-radius:999px;padding:11px 20px;cursor:pointer;min-height:44px}
 .map-ph button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 .map-ph a{color:var(--gold)}
@@ -404,7 +412,7 @@ footer{margin-top:clamp(28px,4vw,48px);border-top:1px solid var(--line);backgrou
 <?php if ($byDay): ?>
   <div class="outer" data-for="bar">
   <section class="panel matches" id="matches" aria-labelledby="matches-h">
-    <div class="sec-h"><h2 id="matches-h"><?= $h($t['mH']) ?></h2><p><?= $h($t['mSub']) ?></p></div>
+    <div class="sec-h"><h2 id="matches-h"><?= $h($t['mH']) ?></h2><p class="msub"><?= $h($t['mSub']) ?><br><?= $h($t['mSub2']) ?> · <span class="nw"><?= $h($range) ?></span></p></div>
 <?php $i = 0; foreach ($byDay as $d => $list): $i++; ?>
     <details class="mday"<?= $i <= 3 ? ' open' : '' ?>>
       <summary><span><?= $h($dayName($d)) ?></span><small><?= count($list) ?></small></summary>
@@ -430,7 +438,7 @@ footer{margin-top:clamp(28px,4vw,48px);border-top:1px solid var(--line);backgrou
     <address>Bajcsy-Zsilinszky út 9<br>1065 Budapest</address>
     <p><a class="btn g" data-track="directions" href="<?= $maps ?>"><?= $h($t['map']) ?></a></p>
     <div class="map-ph" id="map-ph" data-src="<?= htmlspecialchars($embed) ?>" data-title="Mia Valentina Budapest, Bajcsy-Zsilinszky út 9, 1065 Budapest">
-      <p style="margin:0"><?= $lang==='hu' ? 'A térkép a Google Térképről töltődik be. Ekkor a Google megkapja az IP-címedet, és sütiket állíthat be.' : 'The map loads from Google Maps. Google then receives your IP address and may set cookies.' ?> <a href="/adatvedelem<?= $lang==='hu' ? '' : '?lang=en' ?>"><?= $lang==='hu' ? 'Részletek' : 'Details' ?></a></p>
+      <svg width="34" height="44" viewBox="0 0 24 32" aria-hidden="true"><path d="M12 0C5.4 0 0 5.3 0 11.9 0 20.8 12 32 12 32s12-11.2 12-20.1C24 5.3 18.6 0 12 0z" fill="#f7b136"/><circle cx="12" cy="12" r="4.6" fill="#07080a"/></svg>
       <button type="button" id="map-load"><?= $lang==='hu' ? 'Térkép megjelenítése' : 'Show map' ?></button>
     </div>
   </div>
