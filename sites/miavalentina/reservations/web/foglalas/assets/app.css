@@ -6,7 +6,7 @@
   --radius:18px;color-scheme:dark;
 }
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;touch-action:manipulation}
 body{margin:0;background:var(--black);color:var(--text);font:500 16px/1.55 Quicksand,system-ui,sans-serif;min-height:100vh}
 button,input,select{font:inherit;color:inherit}
 a{color:var(--gold)}

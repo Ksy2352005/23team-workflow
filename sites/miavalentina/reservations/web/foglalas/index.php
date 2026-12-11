@@ -3,7 +3,7 @@ declare(strict_types=1);
 require __DIR__ . '/../../foglalas-app/lib.php';
 header("Content-Security-Policy: default-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; script-src 'self'; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'");
 header('X-Robots-Tag: noindex, nofollow');   // the widget is embedded; the homepage is what search engines should show
-$v = '15';
+$v = '16';
 ?><!doctype html>
 <html lang="hu">
 <head>

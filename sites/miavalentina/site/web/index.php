@@ -162,7 +162,7 @@ $bookTime = function ($time) { [$hh, $mm] = array_map('intval', explode(':', $ti
 <style>
 :root{color-scheme:dark;--bg:#07080a;--s1:#0e1014;--s2:#14171c;--s3:#1c2027;--line:#262a31;--gold:#f7b136;--red:#c10a2d;--red-l:#e0213f;--white:#fff;--mute:#aeb2b9;--cs:46px}
 *{box-sizing:border-box}
-html{scroll-behavior:smooth;background:var(--bg)}
+html{scroll-behavior:smooth;background:var(--bg);touch-action:manipulation}
 body{margin:0;background:var(--bg);color:var(--white);font:500 17px/1.6 Quicksand,system-ui,sans-serif}
 h1,h2{margin:0;font-family:Sacramento,"Brush Script MT",cursive;font-weight:400;line-height:1}
 a{color:inherit}
@@ -201,7 +201,7 @@ body [data-for]{display:none}
 body[data-venue="restaurant"] [data-for="restaurant"],body[data-venue="bar"] [data-for="bar"]{display:block}
 
 /* full-screen hero */
-.hero{position:relative;height:92vh;height:92svh;min-height:520px;overflow:hidden;background:#0a0b0d}
+.hero{position:relative;height:100vh;height:100svh;min-height:560px;overflow:hidden;background:#0a0b0d}
 .hero .bgimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 45%}
 .hero .shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(7,8,10,.6) 0%,rgba(7,8,10,0) 24%,rgba(7,8,10,0) 72%,rgba(7,8,10,.55) 100%)}
 .hero.b{background:radial-gradient(70% 60% at 80% 15%,rgba(193,10,45,.5),transparent 70%),radial-gradient(50% 45% at 8% 95%,rgba(47,125,58,.22),transparent 70%),linear-gradient(180deg,#0c0d10,#07080a)}
@@ -311,7 +311,7 @@ footer{margin-top:clamp(28px,4vw,48px);border-top:3px solid var(--red);backgroun
   .vs-opt span{display:block}
   .sctl{bottom:14px;gap:6px}
   .dots{gap:0}
-  .hero{height:78vh;height:78svh;min-height:460px}
+  .hero{height:90vh;height:90svh;min-height:520px}
   .intro h1{font-size:clamp(52px,15vw,76px)}
   .intro .btns{gap:8px}
   .intro .btn{padding:11px 17px;font-size:12.5px;letter-spacing:.06em}
