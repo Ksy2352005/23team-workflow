@@ -52,6 +52,7 @@
   ABM.render = () => {
     const app = $('#app');
     const { h, dept, sub } = route();
+    if (h === 'reset') { ABM.store.clear(); ABM.state.profile = null; ABM.state.D = null; ABM.entry.resetDraft(); app.innerHTML = ''; location.replace('#start'); return; }
     const P = ABM.state.profile;
     document.body.classList.toggle('in-app', false);
     if (!P && !ENTRY.includes(h) && dept !== 'soon') { location.replace('#start'); return; }
@@ -101,6 +102,7 @@
           <img src="assets/abm-logo.png" alt="ABM" class="top-logo">
           <div class="top-t"><h1 id="top-title"></h1><span class="top-biz">${esc(P.businessName)}</span></div>
           <span class="demo-banner" title="Everything you see is sample data, not your real business">DEMO · sample data</span>
+          <button class="btn ghost sm restart" data-reset title="Clear this demo and start again from industry selection">Start over</button>
           <button class="icon-btn bell" data-bell aria-label="Notifications">${ABM.icon('bell')}<span class="dot" data-badge="notif" hidden></span></button>
           <button class="icon-btn only-m" data-more aria-label="Menu">${ABM.icon('menu')}</button>
         </header>
