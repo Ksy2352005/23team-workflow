@@ -9,6 +9,7 @@
       h1: 'Foglalj asztalt', chooseVenue: 'Hová szeretnél jönni?', venueMeta: 'Maximális létszám: {g} fő',
       details: 'Mikor és hányan jöttök?', guests: 'Vendégek száma', persons: 'fő', date: 'Dátum', time: 'Időpont',
       bigGroup: 'Nagyobb társaság? Hívj minket: {p}', otherDate: 'Másik dátum', today: 'Ma', tomorrow: 'Holnap',
+      dayClosed: 'Ezen a napon zárva vagyunk. Válassz másik napot.', dayWalkin: 'Ezen a napon nem lehet asztalt foglalni: csak érkezési sorrendben fogadunk vendégeket. Gyere be bátran, szeretettel várunk!',
       noSlots: 'Erre a napra nincs szabad időpont. Válassz másik napot.', full: 'betelt', free: '{n} szabad',
       loading: 'Betöltés…', tableTitle: 'Válaszd ki az asztalod', tableLead: 'Koppints egy zöld asztalra a térképen, vagy válaszd ki a listából.',
       legendAv: 'Szabad', legendSel: 'Kiválasztva', legendBk: 'Foglalt', legendUn: 'Nem megfelelő létszám',
@@ -41,6 +42,7 @@
       h1: 'Book a table', chooseVenue: 'Where would you like to go?', venueMeta: 'Maximum guests: {g}',
       details: 'When, and how many of you?', guests: 'Guests', persons: 'guests', date: 'Date', time: 'Time',
       bigGroup: 'Bigger group? Call us: {p}', otherDate: 'Other date', today: 'Today', tomorrow: 'Tomorrow',
+      dayClosed: 'We are closed on this day. Please pick another day.', dayWalkin: 'No bookings on this day: walk-ins only, first come, first served. Just come by, we look forward to seeing you!',
       noSlots: 'No free times on this day. Please pick another day.', full: 'full', free: '{n} free',
       loading: 'Loading…', tableTitle: 'Choose your table', tableLead: 'Tap a green table on the floor plan, or pick one from the list.',
       legendAv: 'Available', legendSel: 'Selected', legendBk: 'Booked', legendUn: 'Wrong party size',
@@ -362,7 +364,7 @@
     api('slots', Object.assign({ venue: S.venue, date: S.date, guests: S.guests }, modifyParams())).then(function (j) {
       if (S.view !== 'details' || want !== S.venue + S.date + S.guests) return;
       S.slots = j.slots;
-      if (!j.slots.length) { S.slotsHtml = null; box.innerHTML = '<p class="empty">' + esc(t('noSlots')) + '</p>'; reportHeight(); return; }
+      if (!j.slots.length) { S.slotsHtml = null; box.innerHTML = j.notice ? '<p class="notice daynote">' + esc(t(j.notice === 'closed' ? 'dayClosed' : 'dayWalkin')) + '</p>' : '<p class="empty">' + esc(t('noSlots')) + '</p>'; reportHeight(); return; }
       if (S.time && !j.slots.some(function (s) { return s.time === S.time && s.free > 0; })) {
         if (!(S.mode === 'modify' && j.slots.some(function (s) { return s.time === S.time; }))) S.time = null;
       }

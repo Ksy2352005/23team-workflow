@@ -32,7 +32,7 @@ try {
         if (!empty($_GET['code'])) {   // modifying: own booking does not block itself
             $exclude = (int)MV::findByCodePhone($_GET['code'], $_GET['phone'] ?? '')['id'];
         }
-        mv_json(['slots' => MV::daySlots($venue, $date, $guests, $exclude)]);
+        mv_json(['slots' => MV::daySlots($venue, $date, $guests, $exclude), 'notice' => MV::dayNotice($venue, $date)]);
     }
 
     if ($method === 'GET' && $action === 'tables') {

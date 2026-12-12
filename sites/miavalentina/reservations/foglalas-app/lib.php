@@ -156,13 +156,22 @@ final class MV
         return $me === null || ($t['seats'] - $guests) <= (int)$me;
     }
 
+    /** 'closed' or 'walkin' (open, but no bookings) for special days, else null. */
+    public static function dayNotice(string $venue, string $date): ?string
+    {
+        $vc = self::$cfg['venues'][$venue] ?? [];
+        if (in_array($date, $vc['closed_dates'] ?? [], true)) return 'closed';
+        if (in_array($date, $vc['walkin_dates'] ?? [], true)) return 'walkin';
+        return null;
+    }
+
     /** Valid start times (minutes) for a venue/date, honouring hours, lead time and closed dates. */
     public static function slots(string $venue, string $date, bool $ignoreLead = false): array
     {
         self::venue($venue);
         $vc = self::$cfg['venues'][$venue];
         $d = self::parseDate($date);
-        if (in_array($date, $vc['closed_dates'], true)) return [];
+        if (self::dayNotice($venue, $date)) return [];   // closed or walk-in only
         $today = new DateTimeImmutable('today');
         if (!$ignoreLead) {
             if ($d < $today) return [];
