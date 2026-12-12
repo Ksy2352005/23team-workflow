@@ -200,7 +200,7 @@
         '<span class="hint">' + esc(t('bigGroup', { p: S.cfg.phone })) + '</span></div>' +
         '<div class="field"><span class="flabel">' + esc(t('date')) + '</span><div class="times" role="group" aria-label="' + esc(t('date')) + '">' + chips + '</div>' +
         '<label class="hint" for="date">' + esc(t('otherDate')) + '</label><input class="input" type="date" id="date" value="' + esc(S.date) + '" min="' + S.cfg.today + '" max="' + addDays(S.cfg.today, S.cfg.maxDays) + '"></div></div>' +
-        '<div class="field mt"><span class="flabel">' + esc(t('time')) + ' · <span class="hint plain">' + esc(fmtDate(S.date)) + '</span></span><div id="slots" aria-live="polite">' + (S.slotsHtml ? '<div class="stale" aria-hidden="true">' + S.slotsHtml + '</div>' : '<p class="hint">' + esc(t('loading')) + '</p>') + '</div></div></div>' +
+        '<div class="field mt"><span class="flabel">' + esc(t('time')) + ' · <span class="hint plain" id="slotday">' + esc(fmtDate(S.date)) + '</span></span><div id="slots" aria-live="polite">' + (S.slotsHtml ? '<div class="stale" aria-hidden="true">' + S.slotsHtml + '</div>' : '<p class="hint">' + esc(t('loading')) + '</p>') + '</div></div></div>' +
         '<div class="actions sticky">' + (LOCK && S.mode !== 'modify' ? '<span></span>' : '<button type="button" class="btn ghost" id="back">' + esc(t('back')) + '</button>') + '<button type="button" class="btn" id="next" ' + (S.time ? '' : 'disabled') + '>' + esc(t('next')) + '</button></div>';
     },
     table: function () {
@@ -273,14 +273,19 @@
       loadSlots();
       app.querySelectorAll('[data-g]').forEach(function (b) {
         b.addEventListener('click', function () {
-          S.guests = Math.max(1, Math.min(S.cfg.venues[S.venue].maxGuests, S.guests + +b.dataset.g));
-          render(false); var x = $('[data-g="' + b.dataset.g + '"]'); if (x && !x.disabled) x.focus();
+          var max = S.cfg.venues[S.venue].maxGuests;
+          S.guests = Math.max(1, Math.min(max, S.guests + +b.dataset.g));
+          // update in place (no re-render, so nothing blinks)
+          $('.stepper output').textContent = S.guests + ' ' + t('persons');
+          $('[data-g="-1"]').disabled = S.guests <= 1; $('[data-g="1"]').disabled = S.guests >= max;
+          if (b.disabled) { var o = $('[data-g="' + (b.dataset.g === '1' ? '-1' : '1') + '"]'); if (o) o.focus(); }
+          loadSlots();
         });
       });
       app.querySelectorAll('[data-day]').forEach(function (b) {
-        b.addEventListener('click', function () { S.date = b.dataset.day; S.time = null; render(false); var x = $('[data-day="' + S.date + '"]'); if (x) x.focus(); });
+        b.addEventListener('click', function () { setDay(b.dataset.day); });
       });
-      $('#date').addEventListener('change', function (e) { if (e.target.value) { S.date = e.target.value; S.time = null; render(false); $('#date').focus(); } });
+      $('#date').addEventListener('change', function (e) { if (e.target.value) setDay(e.target.value); });
       if ($('#back')) $('#back').addEventListener('click', function () { if (S.mode === 'modify') { go('managed'); } else go('venue'); });
       $('#next').addEventListener('click', function () { if (S.time) go('table'); });
     },
@@ -359,10 +364,22 @@
   }
   if (phone.addEventListener) phone.addEventListener('change', function () { if (S.view === 'table' && $('#planscroll')) drawPlan(); });
 
+  // change the day in place: only the chips, the date label and the times change (no re-render, no blink)
+  function setDay(d) {
+    S.date = d; S.time = null;
+    app.querySelectorAll('[data-day]').forEach(function (x) { x.setAttribute('aria-pressed', String(x.dataset.day === d)); });
+    var inp = $('#date'); if (inp && inp.value !== d) inp.value = d;
+    var lbl = $('#slotday'); if (lbl) lbl.textContent = fmtDate(d);
+    var nx = $('#next'); if (nx) nx.disabled = true;
+    loadSlots();
+  }
+
   function loadSlots() {
     var box = $('#slots'), want = S.venue + S.date + S.guests;
+    if (box) box.classList.add('pending');
     api('slots', Object.assign({ venue: S.venue, date: S.date, guests: S.guests }, modifyParams())).then(function (j) {
       if (S.view !== 'details' || want !== S.venue + S.date + S.guests) return;
+      box.classList.remove('pending');
       S.slots = j.slots;
       if (!j.slots.length) { S.slotsHtml = null; box.innerHTML = j.notice ? '<p class="notice daynote">' + esc(t(j.notice === 'closed' ? 'dayClosed' : 'dayWalkin')) + '</p>' : '<p class="empty">' + esc(t('noSlots')) + '</p>'; reportHeight(); return; }
       if (S.time && !j.slots.some(function (s) { return s.time === S.time && s.free > 0; })) {
@@ -381,7 +398,7 @@
         });
       });
       $('#next').disabled = !S.time;
-    }, function (err) { box.innerHTML = '<p class="notice bad">' + esc(errText(err.code)) + '</p>'; });
+    }, function (err) { box.classList.remove('pending'); box.innerHTML = '<p class="notice bad">' + esc(errText(err.code)) + '</p>'; });
   }
 
   function loadTables() {
