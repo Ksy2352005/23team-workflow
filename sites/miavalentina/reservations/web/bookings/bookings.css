@@ -118,3 +118,18 @@ dialog{background:transparent;border:0;padding:0;max-width:min(460px,94vw);width
 dialog::backdrop{background:rgba(0,0,0,.7)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
 @media (max-width:860px){.row.match{grid-template-columns:auto 1fr;grid-template-areas:"time where" "meta meta" "acts acts"}.row.match .meta{grid-area:meta}.row.match .acts{grid-area:acts}}
+
+/* owner: edit / cancel bookings */
+@media (min-width:861px){.row:not(.match){grid-template-columns:96px 150px 64px minmax(160px,1fr) minmax(180px,1.1fr) auto}}
+.row .acts{display:flex;gap:8px;justify-content:flex-end}
+.ghost.sm{min-height:34px;padding:5px 12px;font-size:13px}
+.ghost.danger:hover{border-color:var(--red);color:#ff8fa3}
+.row.is-cancelled{opacity:.55}
+.row.is-cancelled .who b,.row.is-cancelled .time b{text-decoration:line-through}
+.chk{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--mute);cursor:pointer;margin-left:6px}
+.chk input{width:18px;height:18px;accent-color:var(--gold)}
+.card .sub{margin:-6px 0 4px;color:var(--mute);font-size:14px}
+select.input{appearance:auto}
+@media (max-width:860px){.row:not(.match){grid-template-areas:"time where party" "who who who" "meta meta meta" "acts acts acts"}.row:not(.match) .acts{grid-area:acts;justify-content:flex-start}}
+.two>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.two>div .input{width:100%}

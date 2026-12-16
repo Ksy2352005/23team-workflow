@@ -514,14 +514,14 @@ final class MV
     }
 
     /** Staff list: confirmed bookings in a date range, one venue or all, optional text search. */
-    public static function listRange(?string $venue, string $from, string $to, string $q = ''): array
+    public static function listRange(?string $venue, string $from, string $to, string $q = '', bool $withCancelled = false): array
     {
         if ($venue !== null) self::venue($venue);
         self::parseDate($from);
         self::parseDate($to);
         if ($to < $from) [$from, $to] = [$to, $from];
         if ((int)self::parseDate($from)->diff(self::parseDate($to))->days > 400) throw new UserError('bad_range');
-        $sql = "SELECT * FROM reservations WHERE status = 'confirmed' AND res_date >= ? AND res_date <= ?";
+        $sql = "SELECT * FROM reservations WHERE status " . ($withCancelled ? "IN ('confirmed','cancelled')" : "= 'confirmed'") . " AND res_date >= ? AND res_date <= ?";
         $args = [$from, $to];
         if ($venue !== null) { $sql .= ' AND venue = ?'; $args[] = $venue; }
         $q = trim(mb_substr($q, 0, 60));

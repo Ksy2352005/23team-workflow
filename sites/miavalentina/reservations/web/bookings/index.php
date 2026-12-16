@@ -50,10 +50,37 @@ if ($a !== '') {
             $venue = (string)($_GET['venue'] ?? 'all');
             $from = (string)($_GET['from'] ?? date('Y-m-d'));
             $to = (string)($_GET['to'] ?? $from);
-            $rows = MV::listRange($venue === 'all' ? null : $venue, $from, $to, (string)($_GET['q'] ?? ''));
+            $rows = MV::listRange($venue === 'all' ? null : $venue, $from, $to, (string)($_GET['q'] ?? ''), !empty($_GET['cancelled']));
             $venues = [];
-            foreach (MV::$venues as $k => $v) $venues[$k] = ['name' => $v['name'], 'seats' => array_sum(array_column($v['tables'], 'seats')), 'tables' => count($v['tables'])];
+            foreach (MV::$venues as $k => $v) $venues[$k] = ['name' => $v['name'], 'seats' => array_sum(array_column($v['tables'], 'seats')), 'tables' => count($v['tables']), 'maxGuests' => MV::maxSeats($k)];
             mv_json(['bookings' => $rows, 'venues' => $venues, 'now' => date('Y-m-d H:i:s'), 'today' => date('Y-m-d'), 'test' => !empty(MV::$cfg['test_mode'])]);
+        }
+        // ---- owner/staff: edit and cancel bookings ----
+        if ($a === 'slots') {   // times for the edit form (staff: no lead-time limit; closed / walk-in days have none)
+            $venue = (string)($_GET['venue'] ?? ''); $date = (string)($_GET['date'] ?? '');
+            MV::venue($venue); MV::parseDate($date);
+            $id = (int)($_GET['id'] ?? 0);
+            $times = array_map(fn($m) => MV::toHHMM($m), MV::slots($venue, $date, true));
+            mv_json(['times' => $times, 'notice' => MV::dayNotice($venue, $date)]);
+        }
+        if ($a === 'tables') {
+            $venue = (string)($_GET['venue'] ?? ''); $date = (string)($_GET['date'] ?? ''); $time = (string)($_GET['time'] ?? '');
+            MV::venue($venue); MV::parseDate($date);
+            if (!preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $time)) throw new UserError('bad_time');
+            $guests = MV::cleanGuests((string)($_GET['guests'] ?? ''), $venue);
+            $id = (int)($_GET['id'] ?? 0);
+            mv_json(['tables' => MV::tableStates($venue, $date, MV::toMin($time), $guests, $id ?: null, true)]);
+        }
+        if ($a === 'modify') {
+            $in = mv_body();
+            $id = (int)($in['id'] ?? 0);
+            if (isset($in['guests'])) $in['guests'] = (string)(int)$in['guests'];
+            unset($in['id']);
+            mv_json(['reservation' => MV::modify($id, $in, 'staff', true)]);
+        }
+        if ($a === 'cancel') {
+            $in = mv_body();
+            mv_json(['reservation' => MV::cancel((int)($in['id'] ?? 0), 'staff')]);
         }
         // ---- Sport Bar matches ----
         if ($a === 'fx_list') {
@@ -81,7 +108,7 @@ if ($a !== '') {
         mv_json(['error' => 'server'], 500);
     }
 }
-$v = '2';
+$v = '4';
 ?><!doctype html>
 <html lang="hu">
 <head>

@@ -15,6 +15,11 @@
       hidden: 'rejtve', auto: 'automatikus', manual: 'kézi', locked: 'kézzel módosítva', noMatches: 'Nincs meccs a következő 45 napban.',
       lastImport: 'Utolsó automatikus frissítés: {at} · {a} új, {u} módosult, {r} törölve', noImport: 'Még nem volt automatikus frissítés.',
       matchesHelp: 'Ezek a meccsek jelennek meg a weboldalon (a rejtettek nem). Amit itt módosítasz, azt a havi automatikus frissítés nem írja felül.',
+      allUp: 'Minden közelgő', showCancelled: 'Lemondottak is', cancelBk: 'Lemondás', cancelledBadge: 'LEMONDVA', editTitle: 'Foglalás szerkesztése', timeLbl: 'Időpont', nameLbl: 'Név', phoneLbl: 'Telefon',
+      cancelQ: 'Biztosan lemondod {n} foglalását ({d}, {t})?', stBooked: 'foglalt', stSize: 'kevés hely', noTable: 'Ebben az időben nincs szabad asztal ennyi főre.', noTimes: 'Erre a napra nincs foglalható időpont.',
+      dayClosed: 'Ezen a napon zárva vagyunk.', dayWalkin: 'Ezen a napon csak érkezési sorrendben fogadunk vendéget (nincs foglalás).',
+      e_table_taken: 'Ez az asztal ebben az időben foglalt.', e_time_unavailable: 'Ez az időpont nem foglalható.', e_bad_name: 'Adj meg egy nevet (2–80 karakter).', e_bad_phone: 'Érvénytelen telefonszám.',
+      e_bad_guests: 'Érvénytelen létszám.', e_table_unsuitable: 'Ez az asztal nem megfelelő ennyi főre.', e_not_active: 'Ez a foglalás már nem érvényes.', e_already_booked: 'Ennek a vendégnek már van foglalása aznap.', e_generic: 'Hiba történt. Próbáld újra.',
       ruleTip: 'Legkésőbbi kezdés: {a}, nagyon fontos meccsnél {b}.', delQ: 'Biztosan törlöd ezt a meccset?', tooLate: 'Ez a kezdés {a} utáni – biztosan?'
     },
     en: {
@@ -30,6 +35,11 @@
       hidden: 'hidden', auto: 'automatic', manual: 'manual', locked: 'changed by staff', noMatches: 'No matches in the next 45 days.',
       lastImport: 'Last automatic update: {at} · {a} new, {u} changed, {r} removed', noImport: 'No automatic update yet.',
       matchesHelp: 'These matches are shown on the website (hidden ones are not). What you change here is never overwritten by the monthly automatic update.',
+      allUp: 'All upcoming', showCancelled: 'Show cancelled', cancelBk: 'Cancel', cancelledBadge: 'CANCELLED', editTitle: 'Edit booking', timeLbl: 'Time', nameLbl: 'Name', phoneLbl: 'Phone',
+      cancelQ: 'Cancel the booking of {n} ({d}, {t})?', stBooked: 'booked', stSize: 'too small', noTable: 'No free table for this party size at this time.', noTimes: 'No bookable times on this day.',
+      dayClosed: 'We are closed on this day.', dayWalkin: 'Walk-ins only on this day (no bookings).',
+      e_table_taken: 'This table is booked at that time.', e_time_unavailable: 'This time cannot be booked.', e_bad_name: 'Enter a name (2–80 characters).', e_bad_phone: 'Invalid phone number.',
+      e_bad_guests: 'Invalid number of guests.', e_table_unsuitable: 'This table does not fit this party size.', e_not_active: 'This booking is no longer active.', e_already_booked: 'This guest already has a booking that day.', e_generic: 'Something went wrong. Please try again.',
       ruleTip: 'Latest kick-off: {a}, {b} for a very important match.', delQ: 'Delete this match?', tooLate: 'This kick-off is after {a} – are you sure?'
     }
   };
@@ -137,7 +147,8 @@
       '<section class="filters" aria-label="Filters"><div class="seg" role="group" aria-label="Venue">' +
       ['all', 'restaurant', 'bar'].map(function (v) { return '<button type="button" data-v="' + v + '" class="v-' + v + '" aria-pressed="' + (S.venue === v) + '">' + esc(t(v)) + '</button>'; }).join('') + '</div>' +
       '<div class="dates"><button type="button" class="ghost sq" id="pd" aria-label="' + esc(t('prev')) + '">‹</button><input type="date" class="input" id="dt" aria-label="' + esc(t('date')) + '"><button type="button" class="ghost sq" id="nd" aria-label="' + esc(t('next')) + '">›</button>' +
-      '<div class="quick"><button type="button" class="chip" data-q="today">' + esc(t('today')) + '</button><button type="button" class="chip" data-q="tomorrow">' + esc(t('tomorrow')) + '</button><button type="button" class="chip" data-q="week">' + esc(t('week')) + '</button></div></div>' +
+      '<div class="quick"><button type="button" class="chip" data-q="today">' + esc(t('today')) + '</button><button type="button" class="chip" data-q="tomorrow">' + esc(t('tomorrow')) + '</button><button type="button" class="chip" data-q="week">' + esc(t('week')) + '</button><button type="button" class="chip" data-q="all">' + esc(t('allUp')) + '</button></div>' +
+      '<label class="chk"><input type="checkbox" id="cx"' + (S.cancelled ? ' checked' : '') + '> ' + esc(t('showCancelled')) + '</label></div>' +
       '<input type="search" class="input search" id="q" placeholder="' + esc(t('search')) + '" value="' + esc(S.q) + '"></section>' +
       '<section class="stats" id="stats" aria-live="polite"></section><section id="list" class="list"></section>';
     bindLang();
@@ -147,7 +158,8 @@
     $('#dt').addEventListener('change', function (e) { if (e.target.value) { S.from = S.to = e.target.value; S.mode = 'day'; load(); } });
     $('#pd').addEventListener('click', function () { S.from = S.to = addDays(S.from, -1); S.mode = 'day'; load(); });
     $('#nd').addEventListener('click', function () { S.from = S.to = addDays(S.mode === 'week' ? S.to : S.from, 1); S.mode = 'day'; load(); });
-    app.querySelectorAll('[data-q]').forEach(function (b) { b.addEventListener('click', function () { var td = S.today; if (b.dataset.q === 'today') { S.from = S.to = td; S.mode = 'day'; } else if (b.dataset.q === 'tomorrow') { S.from = S.to = addDays(td, 1); S.mode = 'day'; } else { S.from = td; S.to = addDays(td, 6); S.mode = 'week'; } load(); }); });
+    app.querySelectorAll('[data-q]').forEach(function (b) { b.addEventListener('click', function () { var td = S.today; if (b.dataset.q === 'today') { S.from = S.to = td; S.mode = 'day'; } else if (b.dataset.q === 'tomorrow') { S.from = S.to = addDays(td, 1); S.mode = 'day'; } else if (b.dataset.q === 'week') { S.from = td; S.to = addDays(td, 6); S.mode = 'week'; } else { S.from = td; S.to = addDays(td, 365); S.mode = 'all'; } load(); }); });
+    $('#cx').addEventListener('change', function (e) { S.cancelled = e.target.checked; load(); });
     var qt; $('#q').addEventListener('input', function (e) { clearTimeout(qt); qt = setTimeout(function () { S.q = e.target.value; load(); }, 250); });
     $('#rf').addEventListener('click', manualRefresh);
     $('#lo').addEventListener('click', function () { call('logout', null, {}).then(function () { location.reload(); }, function () { location.reload(); }); });
@@ -171,9 +183,9 @@
 
   function load() {
     syncFilters();
-    var want = [S.venue, S.from, S.to, S.q].join('|');
-    return call('list', { venue: S.venue, from: S.from, to: S.to, q: S.q }).then(function (j) {
-      if (want !== [S.venue, S.from, S.to, S.q].join('|')) return;
+    var want = [S.venue, S.from, S.to, S.q, S.cancelled ? 1 : 0].join('|');
+    return call('list', { venue: S.venue, from: S.from, to: S.to, q: S.q, cancelled: S.cancelled ? 1 : '' }).then(function (j) {
+      if (want !== [S.venue, S.from, S.to, S.q, S.cancelled ? 1 : 0].join('|')) return;
       S.err = false; S.today = j.today;
       var ids = {};
       j.bookings.forEach(function (b) { ids[b.id] = 1; if (S.seen && S.seenKey === want && !S.seen[b.id]) S.fresh[b.id] = Date.now(); });
@@ -188,13 +200,13 @@
   function syncFilters() {
     var d = $('#dt'); if (d) d.value = S.from;
     app.querySelectorAll('[data-q]').forEach(function (b) {
-      var on = (b.dataset.q === 'week' && S.mode === 'week') || (S.mode === 'day' && ((b.dataset.q === 'today' && S.from === S.today) || (b.dataset.q === 'tomorrow' && S.from === addDays(S.today || '', 1))));
+      var on = (b.dataset.q === 'week' && S.mode === 'week') || (b.dataset.q === 'all' && S.mode === 'all') || (S.mode === 'day' && ((b.dataset.q === 'today' && S.from === S.today) || (b.dataset.q === 'tomorrow' && S.from === addDays(S.today || '', 1))));
       b.setAttribute('aria-pressed', String(!!on));
     });
   }
 
   function render() {
-    var j = S.data, list = j.bookings;
+    var j = S.data, all = j.bookings, list = all.filter(function (b) { return b.status === 'confirmed'; });
     $('#stamp').textContent = t('updated') + ' ' + j.now.slice(11, 19); $('#live').classList.remove('off');
     syncFilters();
     // stats
@@ -207,24 +219,93 @@
     });
     $('#stats').innerHTML = html;
     // list grouped by day
+    list = all;
     if (!list.length) { $('#list').innerHTML = '<p class="empty">' + esc(t('none')) + '</p>'; return; }
     var days = {}, order = [];
     list.forEach(function (b) { if (!days[b.date]) { days[b.date] = []; order.push(b.date); } days[b.date].push(b); });
     var now = Date.now();
     $('#list').innerHTML = order.map(function (d) {
-      var ds = days[d], dg = ds.reduce(function (s, b) { return s + b.guests; }, 0);
-      return '<section class="day"><h2>' + esc(fmtDay(d)) + (d === S.today ? ' <span class="tag">' + esc(t('today')) + '</span>' : '') + '<small>' + ds.length + ' ' + esc(t('bookings').toLowerCase()) + ' · ' + dg + ' ' + esc(t('persons')) + '</small></h2>' +
+      var ds = days[d], live = ds.filter(function (b) { return b.status === 'confirmed'; }), dg = live.reduce(function (s, b) { return s + b.guests; }, 0);
+      return '<section class="day"><h2>' + esc(fmtDay(d)) + (d === S.today ? ' <span class="tag">' + esc(t('today')) + '</span>' : '') + '<small>' + live.length + ' ' + esc(t('bookings').toLowerCase()) + ' · ' + dg + ' ' + esc(t('persons')) + '</small></h2>' +
         '<ul class="rows">' + ds.map(function (b) {
           var isNew = S.fresh[b.id] && now - S.fresh[b.id] < 10 * 60 * 1000;
-          return '<li class="row v-' + b.venue + (isNew ? ' new' : '') + '">' +
+          return '<li class="row v-' + b.venue + (isNew ? ' new' : '') + (b.status !== 'confirmed' ? ' is-cancelled' : '') + '">' +
             '<div class="time"><b>' + esc(b.time) + '</b><span>– ' + esc(b.end) + '</span></div>' +
             '<div class="where"><span class="venue">' + esc(t(b.venue)) + '</span><span class="tbl">' + esc(t('table')) + ' <b>' + esc(b.table) + '</b></span></div>' +
             '<div class="party"><b>' + b.guests + '</b><span>' + esc(t('persons')) + '</span></div>' +
             '<div class="who"><b>' + esc(b.name) + '</b><a href="tel:' + esc(b.phone) + '">' + esc(b.phone) + '</a></div>' +
             '<div class="meta"><span>' + esc(t('code')) + ' <b>' + esc(b.code) + '</b></span><span>' + esc(t('booked')) + ' ' + esc(fmtStamp(b.created_at)) + ' · ' + esc(t(b.source === 'staff' ? 'staff' : 'web')) + '</span>' +
-            (isNew ? '<span class="badge new">' + esc(t('nw')) + '</span>' : '') + '</div></li>';
+            (isNew ? '<span class="badge new">' + esc(t('nw')) + '</span>' : '') + (b.status !== 'confirmed' ? '<span class="badge no">' + esc(t('cancelledBadge')) + '</span>' : '') + '</div>' + rowActions(b) + '</li>';
         }).join('') + '</ul></section>';
     }).join('');
+    bindRowActions();
+  }
+
+  // ---------- owner/staff: edit or cancel a booking ----------
+  function rowActions(b) {
+    if (b.status !== 'confirmed') return '';
+    return '<div class="acts"><button type="button" class="ghost sm" data-bedit="' + b.id + '">' + esc(t('edit')) + '</button><button type="button" class="ghost sm danger" data-bcancel="' + b.id + '">' + esc(t('cancelBk')) + '</button></div>';
+  }
+  function bindRowActions() {
+    var byId = {}; S.data.bookings.forEach(function (b) { byId[b.id] = b; });
+    app.querySelectorAll('[data-bcancel]').forEach(function (x) { x.addEventListener('click', function () {
+      var b = byId[x.dataset.bcancel];
+      if (!confirm(t('cancelQ', { n: b.name, d: fmtDay(b.date), t: b.time }))) return;
+      x.disabled = true;
+      call('cancel', null, { id: b.id }).then(load, function (e) { x.disabled = false; alert(errMsg(e)); });
+    }); });
+    app.querySelectorAll('[data-bedit]').forEach(function (x) { x.addEventListener('click', function () { editBooking(byId[x.dataset.bedit]); }); });
+  }
+  function errMsg(e) { var k = 'e_' + (e && e.code); return T[S.lang][k] ? t(k) : t('e_generic'); }
+  function editBooking(b) {
+    var d = document.getElementById('bd'); if (!d) { d = document.createElement('dialog'); d.id = 'bd'; document.body.appendChild(d); }
+    var q = function (sel) { return d.querySelector(sel); };
+    var max = (S.data.venues[b.venue] || {}).maxGuests || 12;
+    d.innerHTML = '<form method="dialog" id="bf" class="card"><h1>' + esc(t('editTitle')) + ' · ' + esc(b.code) + '</h1><p class="sub">' + esc(t(b.venue)) + '</p>' +
+      '<div class="two"><div><label for="bdt">' + esc(t('date')) + '</label><input id="bdt" class="input" type="date" required value="' + esc(b.date) + '"></div>' +
+      '<div><label for="bg">' + esc(t('guests')) + '</label><input id="bg" class="input" type="number" min="1" max="' + max + '" required value="' + b.guests + '"></div></div>' +
+      '<div class="two"><div><label for="btm">' + esc(t('timeLbl')) + '</label><select id="btm" class="input" required></select></div>' +
+      '<div><label for="btb">' + esc(t('table')) + '</label><select id="btb" class="input" required></select></div></div>' +
+      '<label for="bn">' + esc(t('nameLbl')) + '</label><input id="bn" class="input" required maxlength="80" value="' + esc(b.name) + '">' +
+      '<label for="bp">' + esc(t('phoneLbl')) + '</label><input id="bp" class="input" type="tel" required maxlength="24" value="' + esc(b.phone) + '">' +
+      '<p class="err" id="be" role="alert"></p><div class="two"><button type="button" class="ghost" id="bx">' + esc(t('cancel')) + '</button><button type="submit" class="btn" id="bs">' + esc(t('save')) + '</button></div></form>';
+    d.showModal();
+    var dt = q('#bdt'), g = q('#bg'), tm = q('#btm'), tb = q('#btb'), er = q('#be'), pending = null;
+    function loadTables() {
+      if (!tm.value) { tb.innerHTML = ''; return; }   // otherwise keep the current list until the new one arrives (an empty list would block Save)
+      return pending = call('tables', { venue: b.venue, date: dt.value, time: tm.value, guests: g.value, id: b.id }).then(function (j) {
+        var cur = tb.dataset.want || b.table;
+        tb.innerHTML = j.tables.map(function (x) {
+          var lbl = x.id + ' · ' + x.seats + ' ' + t('persons') + (x.state === 'booked' ? ' – ' + t('stBooked') : x.state === 'unsuitable' ? ' – ' + t('stSize') : '');
+          return '<option value="' + esc(x.id) + '"' + (x.state !== 'available' ? ' disabled' : '') + (x.id === cur && x.state === 'available' ? ' selected' : '') + '>' + esc(lbl) + '</option>';
+        }).join('');
+        var sel = tb.selectedOptions[0];
+        if (!sel || sel.disabled || sel.value !== cur) {   // wanted table not free / too small: smallest free table that fits
+          var fit = j.tables.filter(function (x) { return x.state === 'available'; }).sort(function (a, c) { return a.seats - c.seats; })[0];
+          if (fit) tb.value = fit.id; else er.textContent = t('noTable');
+        }
+      }, function (e) { er.textContent = errMsg(e); });
+    }
+    function loadTimes() {
+      er.textContent = '';
+      call('slots', { venue: b.venue, date: dt.value, id: b.id }).then(function (j) {
+        if (!j.times.length) { tm.innerHTML = '<option value="">—</option>'; tb.innerHTML = ''; er.textContent = j.notice === 'closed' ? t('dayClosed') : j.notice === 'walkin' ? t('dayWalkin') : t('noTimes'); return; }
+        var want = tm.value || b.time;
+        tm.innerHTML = j.times.map(function (x) { return '<option' + (x === want ? ' selected' : '') + '>' + x + '</option>'; }).join('');
+        loadTables();
+      }, function (e) { er.textContent = errMsg(e); });
+    }
+    dt.addEventListener('change', loadTimes);
+    tm.addEventListener('change', loadTables);
+    g.addEventListener('change', function () { tb.dataset.want = tb.value; loadTables(); });
+    tb.addEventListener('change', function () { tb.dataset.want = tb.value; });
+    q('#bx').addEventListener('click', function () { d.close(); });
+    q('#bf').addEventListener('submit', function (e) {
+      e.preventDefault(); er.textContent = '';
+      var s = q('#bs'); s.disabled = true;
+      Promise.resolve(pending).then(function () { return call('modify', null, { id: b.id, date: dt.value, time: tm.value, guests: +g.value, table: tb.value, name: q('#bn').value, phone: q('#bp').value }); }).then(function () { d.close(); load(); }, function (x) { s.disabled = false; er.textContent = errMsg(x); });
+    });
+    loadTimes();
   }
 
   function start() {
