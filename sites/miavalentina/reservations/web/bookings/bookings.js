@@ -15,6 +15,7 @@
       hidden: 'rejtve', auto: 'automatikus', manual: 'kézi', locked: 'kézzel módosítva', noMatches: 'Nincs meccs a következő 45 napban.',
       lastImport: 'Utolsó automatikus frissítés: {at} · {a} új, {u} módosult, {r} törölve', noImport: 'Még nem volt automatikus frissítés.',
       matchesHelp: 'Ezek a meccsek jelennek meg a weboldalon (a rejtettek nem). Amit itt módosítasz, azt a havi automatikus frissítés nem írja felül.',
+      ovTitle: 'Összesítés', ovSince: '{d} óta', ovTotal: 'Összes foglalás', ovPast: 'Lezajlott', ovUp: 'Közelgő', ovMonth: 'Ebben a hónapban', ovLast: 'előző hónap: {n}', ovSplit: 'Étterem / Bár', ovOnline: 'Online foglalás', ovCancelled: 'Lemondva', ovGuests: '{n} vendég', ovOf: 'az összesből',
       allUp: 'Minden közelgő', showCancelled: 'Lemondottak is', cancelBk: 'Lemondás', cancelledBadge: 'LEMONDVA', editTitle: 'Foglalás szerkesztése', timeLbl: 'Időpont', nameLbl: 'Név', phoneLbl: 'Telefon',
       cancelQ: 'Biztosan lemondod {n} foglalását ({d}, {t})?', stBooked: 'foglalt', stSize: 'kevés hely', noTable: 'Ebben az időben nincs szabad asztal ennyi főre.', noTimes: 'Erre a napra nincs foglalható időpont.',
       dayClosed: 'Ezen a napon zárva vagyunk.', dayWalkin: 'Ezen a napon csak érkezési sorrendben fogadunk vendéget (nincs foglalás).',
@@ -35,6 +36,7 @@
       hidden: 'hidden', auto: 'automatic', manual: 'manual', locked: 'changed by staff', noMatches: 'No matches in the next 45 days.',
       lastImport: 'Last automatic update: {at} · {a} new, {u} changed, {r} removed', noImport: 'No automatic update yet.',
       matchesHelp: 'These matches are shown on the website (hidden ones are not). What you change here is never overwritten by the monthly automatic update.',
+      ovTitle: 'Overview', ovSince: 'since {d}', ovTotal: 'Total bookings', ovPast: 'Completed', ovUp: 'Upcoming', ovMonth: 'This month', ovLast: 'last month: {n}', ovSplit: 'Restaurant / Bar', ovOnline: 'Booked online', ovCancelled: 'Cancelled', ovGuests: '{n} guests', ovOf: 'of all',
       allUp: 'All upcoming', showCancelled: 'Show cancelled', cancelBk: 'Cancel', cancelledBadge: 'CANCELLED', editTitle: 'Edit booking', timeLbl: 'Time', nameLbl: 'Name', phoneLbl: 'Phone',
       cancelQ: 'Cancel the booking of {n} ({d}, {t})?', stBooked: 'booked', stSize: 'too small', noTable: 'No free table for this party size at this time.', noTimes: 'No bookable times on this day.',
       dayClosed: 'We are closed on this day.', dayWalkin: 'Walk-ins only on this day (no bookings).',
@@ -144,6 +146,7 @@
       '<div class="tools"><span class="live" id="live"><i></i><span id="stamp"></span></span><button class="ghost" id="rf" type="button">' + esc(t('refresh')) + '</button>' + langSwitch() + '<button class="ghost" id="lo" type="button">' + esc(t('logout')) + '</button></div></header>' +
       '<nav class="pages" role="tablist"><button type="button" role="tab" data-page="bookings" aria-selected="' + (S.page !== 'matches') + '">' + esc(t('pgBookings')) + '</button><button type="button" role="tab" data-page="matches" aria-selected="' + (S.page === 'matches') + '">' + esc(t('pgMatches')) + '</button></nav>' +
       (S.page === 'matches' ? '<section id="matches"></section>' : '') +
+      '<section class="overview" id="ov" aria-live="polite"></section>' +
       '<section class="filters" aria-label="Filters"><div class="seg" role="group" aria-label="Venue">' +
       ['all', 'restaurant', 'bar'].map(function (v) { return '<button type="button" data-v="' + v + '" class="v-' + v + '" aria-pressed="' + (S.venue === v) + '">' + esc(t(v)) + '</button>'; }).join('') + '</div>' +
       '<div class="dates"><button type="button" class="ghost sq" id="pd" aria-label="' + esc(t('prev')) + '">‹</button><input type="date" class="input" id="dt" aria-label="' + esc(t('date')) + '"><button type="button" class="ghost sq" id="nd" aria-label="' + esc(t('next')) + '">›</button>' +
@@ -153,7 +156,7 @@
       '<section class="stats" id="stats" aria-live="polite"></section><section id="list" class="list"></section>';
     bindLang();
     app.querySelectorAll('[data-page]').forEach(function (b) { b.addEventListener('click', function () { S.page = b.dataset.page; shell(); }); });
-    if (S.page === 'matches') { app.querySelectorAll('.filters,.stats,#list').forEach(function (x) { x.remove(); }); $('#rf').addEventListener('click', manualRefresh); $('#lo').addEventListener('click', function () { call('logout', null, {}).then(function () { location.reload(); }); }); loadMatches(); return; }
+    if (S.page === 'matches') { app.querySelectorAll('.filters,.stats,#list,#ov').forEach(function (x) { x.remove(); }); $('#rf').addEventListener('click', manualRefresh); $('#lo').addEventListener('click', function () { call('logout', null, {}).then(function () { location.reload(); }); }); loadMatches(); return; }
     app.querySelectorAll('[data-v]').forEach(function (b) { b.addEventListener('click', function () { S.venue = b.dataset.v; try { localStorage.setItem('mv_bk_venue', S.venue); } catch (e) {} app.querySelectorAll('[data-v]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); load(); }); });
     $('#dt').addEventListener('change', function (e) { if (e.target.value) { S.from = S.to = e.target.value; S.mode = 'day'; load(); } });
     $('#pd').addEventListener('click', function () { S.from = S.to = addDays(S.from, -1); S.mode = 'day'; load(); });
@@ -184,6 +187,7 @@
   function load() {
     syncFilters();
     var want = [S.venue, S.from, S.to, S.q, S.cancelled ? 1 : 0].join('|');
+    loadOverview();
     return call('list', { venue: S.venue, from: S.from, to: S.to, q: S.q, cancelled: S.cancelled ? 1 : '' }).then(function (j) {
       if (want !== [S.venue, S.from, S.to, S.q, S.cancelled ? 1 : 0].join('|')) return;
       S.err = false; S.today = j.today;
@@ -195,6 +199,25 @@
       if (e.status === 401) { body.dataset.authed = '0'; loginView(); return; }
       S.err = true; var st = $('#stamp'); if (st) { st.textContent = t('offline'); $('#live').classList.add('off'); }
     });
+  }
+
+  // all-time overview for the owner
+  function loadOverview() {
+    if (S.ovBusy) return; S.ovBusy = true;
+    call('overview').then(function (o) { S.ovBusy = false; S.ov = o; renderOverview(); }, function () { S.ovBusy = false; });
+  }
+  function renderOverview() {
+    var o = S.ov, box = $('#ov'); if (!o || !box) return;
+    var tile = function (cls, big, label, sub) { return '<div class="ovt ' + cls + '"><b>' + big + '</b><span>' + esc(label) + '</span>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div>'; };
+    var pct = o.total.bookings ? Math.round(100 * o.online.bookings / o.total.bookings) : 0;
+    box.innerHTML = '<h2>' + esc(t('ovTitle')) + (o.since ? ' <small>' + esc(t('ovSince', { d: (function (d) { var p = d.split('-'); return new Intl.DateTimeFormat(S.lang === 'hu' ? 'hu-HU' : 'en-GB', { year: 'numeric', month: 'long', day: 'numeric' }).format(new Date(+p[0], +p[1] - 1, +p[2])); })(o.since) })) + '</small>' : '') + '</h2><div class="ovg">' +
+      tile('main', o.total.bookings, t('ovTotal'), t('ovGuests', { n: o.total.guests })) +
+      tile('', o.past.bookings, t('ovPast'), t('ovGuests', { n: o.past.guests })) +
+      tile('', o.upcoming.bookings, t('ovUp'), t('ovGuests', { n: o.upcoming.guests })) +
+      tile('', o.thisMonth.bookings, t('ovMonth'), t('ovLast', { n: o.lastMonth.bookings })) +
+      tile('split', o.restaurant.bookings + ' <i>/</i> ' + o.bar.bookings, t('ovSplit'), t('ovGuests', { n: o.restaurant.guests }) + ' / ' + t('ovGuests', { n: o.bar.guests })) +
+      tile('', pct + '%', t('ovOnline'), o.online.bookings + ' ' + t('ovOf')) +
+      tile('muted', o.cancelled, t('ovCancelled'), '') + '</div>';
   }
 
   function syncFilters() {

@@ -13,6 +13,7 @@ return [
   'venues' => [
     'restaurant' => [
       'duration_min' => 120,    // how long a table stays booked
+      'first_booking' => '13:00',   // owner 2026-12-20: first table at 13:00 (open from 12:00, time to prepare)
       'last_start_before_close_min' => 120, // last start time = closing time - this
       // ISO weekday 1 = Monday … 7 = Sunday => [open, close]; null = closed. Owner 2026-12-10: 12:00–22:30 every day (last table 20:30)
       'hours' => [1=>['12:00','22:30'],2=>['12:00','22:30'],3=>['12:00','22:30'],4=>['12:00','22:30'],5=>['12:00','22:30'],6=>['12:00','22:30'],7=>['12:00','22:30']],
@@ -21,6 +22,7 @@ return [
     ],
     'bar' => [
       'duration_min' => 120,
+      'first_booking' => '13:00',   // owner 2026-12-20: first table at 13:00 (open from 12:00, time to prepare)
       'last_start_before_close_min' => 90,   // last table 21:00, so guests can book for 21:00 kick-offs (the bar stays open longer on big match nights)
       'hours' => [1=>['12:00','22:30'],2=>['12:00','22:30'],3=>['12:00','22:30'],4=>['12:00','22:30'],5=>['12:00','22:30'],6=>['12:00','22:30'],7=>['12:00','22:30']],
       'closed_dates' => ['2026-12-24', '2026-12-25'],

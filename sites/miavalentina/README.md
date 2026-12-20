@@ -100,3 +100,9 @@ A client website that 23 Team maintains. Chats about it are named "MiaValentina'
 - Backend (`web/bookings/index.php`): `slots`, `tables`, `modify`, `cancel` actions (login + CSRF like the rest), `list` takes `cancelled=1`; `MV::listRange(..., $withCancelled)`. Changes and cancellations send the usual Telegram alerts.
 - Bug found and fixed in testing: changing guests and pressing Save at once emptied the table list for a moment and the browser refused to submit; the list now stays until the new one arrives and Save waits for it.
 - Tested locally (desktop + iPhone) and live on iPhone with a booking named "TESZT Rendszer" (MV-MDB2C5U): edited 18:00 → 19:30, 2 → 3 guests, table 5 → 1, then cancelled (3 Telegram alerts).
+
+## First booking 13:00 + owner overview (2026-12-20)
+- Bookings start at **13:00** in both venues (`first_booking` in config.php; doors still open at 12:00, staff time to prepare). Restaurant 13:00–20:30, bar 13:00–21:00 (checked live).
+- Staff page: **Összesítés / Overview** panel above the filters (bookings tab only): total bookings + guests since the first booking, completed, upcoming, this month vs last month, restaurant / bar split, share booked online, cancelled. `MV::overview()`, `?a=overview` (login). Counts confirmed bookings only (anonymised old bookings still count). Compact 3-column layout on phones.
+- Live figures on 2026-12-20: 15 bookings / 47 guests since 2 Dec (13 completed, 2 upcoming; restaurant 12, bar 3; all online). Claude's 8 cancelled test bookings (names "Rendszer Ellenőrzés", "TESZT – Rendszer", "TESZT Rendszer", phones +3630000…) were deleted with a one-time script (deleted after use), so the cancelled count is real (0).
+- Note: after many test requests the host briefly answered 429 to the test browser; normal visitors are not affected.

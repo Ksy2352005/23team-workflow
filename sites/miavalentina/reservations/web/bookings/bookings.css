@@ -133,3 +133,16 @@ select.input{appearance:auto}
 @media (max-width:860px){.row:not(.match){grid-template-areas:"time where party" "who who who" "meta meta meta" "acts acts acts"}.row:not(.match) .acts{grid-area:acts;justify-content:flex-start}}
 .two>div{display:flex;flex-direction:column;gap:2px;min-width:0}
 .two>div .input{width:100%}
+
+/* all-time overview */
+.overview{margin:4px 0 18px;padding:16px 18px;border-radius:18px;border:1px solid var(--line);background:linear-gradient(135deg,#1a0a0f,var(--panel) 55%)}
+.overview h2{margin:0 0 10px;font-size:15px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
+.overview h2 small{font-size:12px;letter-spacing:.04em;text-transform:none;color:var(--mute);font-weight:500;margin-left:6px}
+.ovg{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.ovt{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid var(--line)}
+.ovt b{font-size:26px;line-height:1.1}.ovt b i{font-style:normal;color:var(--mute);font-weight:500}
+.ovt span{font-size:13px;color:var(--text);font-weight:700}
+.ovt small{font-size:12px;color:var(--mute)}
+.ovt.main{background:linear-gradient(160deg,#c10a2d,#7d0619);border-color:#d8304d}.ovt.main span,.ovt.main small{color:#fff}
+.ovt.muted b{color:var(--mute)}
+@media (max-width:640px){.overview{padding:12px}.ovg{grid-template-columns:repeat(3,1fr);gap:6px}.ovt{padding:8px 9px;border-radius:12px}.ovt b{font-size:19px}.ovt span{font-size:11px;line-height:1.25}.ovt small{font-size:10.5px;line-height:1.3}}

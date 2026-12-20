@@ -55,6 +55,7 @@ if ($a !== '') {
             foreach (MV::$venues as $k => $v) $venues[$k] = ['name' => $v['name'], 'seats' => array_sum(array_column($v['tables'], 'seats')), 'tables' => count($v['tables']), 'maxGuests' => MV::maxSeats($k)];
             mv_json(['bookings' => $rows, 'venues' => $venues, 'now' => date('Y-m-d H:i:s'), 'today' => date('Y-m-d'), 'test' => !empty(MV::$cfg['test_mode'])]);
         }
+        if ($a === 'overview') mv_json(MV::overview());
         // ---- owner/staff: edit and cancel bookings ----
         if ($a === 'slots') {   // times for the edit form (staff: no lead-time limit; closed / walk-in days have none)
             $venue = (string)($_GET['venue'] ?? ''); $date = (string)($_GET['date'] ?? '');
@@ -108,7 +109,7 @@ if ($a !== '') {
         mv_json(['error' => 'server'], 500);
     }
 }
-$v = '4';
+$v = '5';
 ?><!doctype html>
 <html lang="hu">
 <head>

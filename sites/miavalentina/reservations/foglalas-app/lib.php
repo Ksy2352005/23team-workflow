@@ -180,6 +180,7 @@ final class MV
         $h = $vc['hours'][(int)$d->format('N')] ?? null;
         if (!$h) return [];
         $open = self::toMin($h[0]);
+        if (!empty($vc['first_booking'])) $open = max($open, self::toMin($vc['first_booking']));   // first bookable time
         $close = self::toMin($h[1]);
         $last = $close - (int)$vc['last_start_before_close_min'];
         $step = (int)self::$cfg['slot_interval_min'];
@@ -514,6 +515,33 @@ final class MV
     }
 
     /** Staff list: confirmed bookings in a date range, one venue or all, optional text search. */
+    /** All-time figures for the owner (cancelled bookings are not counted, except in 'cancelled'). */
+    public static function overview(): array
+    {
+        $db = self::db();
+        $today = date('Y-m-d');
+        $m0 = date('Y-m-01'); $m1 = date('Y-m-01', strtotime('first day of last month')); $m1end = date('Y-m-t', strtotime('first day of last month'));
+        $one = function (string $where, array $args = []) use ($db) {
+            $st = $db->prepare("SELECT COUNT(*) n, COALESCE(SUM(guests),0) g FROM reservations WHERE status='confirmed' AND $where");
+            $st->execute($args); $r = $st->fetch(); $st->closeCursor();
+            return ['bookings' => (int)$r['n'], 'guests' => (int)$r['g']];
+        };
+        $st = $db->query("SELECT COUNT(*) FROM reservations WHERE status='cancelled'"); $cancelled = (int)$st->fetchColumn(); $st->closeCursor();
+        $st = $db->query("SELECT MIN(res_date) FROM reservations WHERE status='confirmed'"); $since = $st->fetchColumn() ?: null; $st->closeCursor();
+        return [
+            'total' => $one('1=1'),
+            'past' => $one('res_date < ?', [$today]),
+            'upcoming' => $one('res_date >= ?', [$today]),
+            'thisMonth' => $one('res_date >= ? AND res_date <= ?', [$m0, date('Y-m-t')]),
+            'lastMonth' => $one('res_date >= ? AND res_date <= ?', [$m1, $m1end]),
+            'restaurant' => $one("venue = 'restaurant'"),
+            'bar' => $one("venue = 'bar'"),
+            'online' => $one("source = 'web'"),
+            'cancelled' => $cancelled,
+            'since' => $since,
+        ];
+    }
+
     public static function listRange(?string $venue, string $from, string $to, string $q = '', bool $withCancelled = false): array
     {
         if ($venue !== null) self::venue($venue);
