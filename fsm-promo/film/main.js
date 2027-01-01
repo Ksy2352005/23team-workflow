@@ -23,7 +23,7 @@ const memo = {};
 // T(word, after): start time of the first word (exact match, punctuation/apostrophes ignored) at or after `after`
 // `after` values are in the recorded voice's own time; T() returns film time (voice sped up SP×, with a GAP s pause before every station)
 const T0 = (w, after = 0, pre = false) => { const n = norm(w); for (let i = 0; i < WORDS.length; i++) { const x = WORDS[i]; if (x[1] >= after - .01 && (pre ? norm(x[0]).startsWith(n) : norm(x[0]) === n)) return i; } throw new Error('word ' + w + '@' + after); };
-const SP = 1.18, GAP = 1.0; let BRK = [];
+const SP = 1.22, GAP = 1.0; let BRK = [];
 const tmap = t => t / SP + GAP * BRK.filter(b => b <= t).length;
 const T = (w, after = 0, pre = false) => { const k = w + '@' + after + pre; if (k in memo) return memo[k]; return memo[k] = tmap(WORDS[T0(w, after, pre)][1]); };
 const img = src => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
@@ -55,13 +55,15 @@ const LP = ST.map(s => [s.x, s.y + LY]); const PATH = [], CORN = [];
 // the road is a real growth chart (user 2027-01-01, reference: glowing stock graph): straight edges with sharp corners,
 // a small drop after most stations, steep-then-flat or flat-then-steep kinks elsewhere; never linear
 // v9 (user 2027-01-01, hand sketch): a sawtooth: every station is a peak, a long gentle drop down-right, then a steep climb to the next, taller peak
-const MID = [[.7, 1100], [.74, 1350], [.66, 1000], [.72, 1450], [.68, 1200], [.75, 1500], [.7, 1150], [.64, 1600], [.73, 1300], [.69, 1550], [.71, 1250]];
-for (let i = 0; i < N - 1; i++) { const p1 = LP[i], p2 = LP[i + 1], [fx, dr] = MID[i % MID.length], m = [lerp(p1[0], p2[0], fx), p1[1] + dr], raw = []; CORN.push(p1, m); if (i === N - 2) CORN.push(p2);
+// v10: 7 teeth, not 11 (user: "around 7-8"); null = the road keeps climbing through that station
+const MID = [[.7, 1100], null, [.68, 1250], null, [.72, 1500], [.68, 1300], null, [.66, 1650], [.73, 1450], null, [.7, 1600]];
+for (let i = 0; i < N - 1; i++) { const p1 = LP[i], p2 = LP[i + 1], md = MID[i % MID.length], raw = []; if (md || i === 0) CORN.push(p1); if (i === N - 2) CORN.push(p2);
+  if (!md) { for (let k = 0; k <= 80; k++) raw.push([lerp(p1[0], p2[0], k / 80), lerp(p1[1], p2[1], k / 80)]); } else { const [fx, dr] = md, m = [lerp(p1[0], p2[0], fx), p1[1] + dr]; CORN.push(m);
   const R = 90; // tiny fillet at the middle corner so the camera doesn't snap; at map scale it is a sharp edge
   const d1 = Math.hypot(m[0] - p1[0], m[1] - p1[1]), d2 = Math.hypot(p2[0] - m[0], p2[1] - m[1]), q1 = [m[0] + (p1[0] - m[0]) * R / d1, m[1] + (p1[1] - m[1]) * R / d1], q2 = [m[0] + (p2[0] - m[0]) * R / d2, m[1] + (p2[1] - m[1]) * R / d2];
   for (let k = 0; k <= 30; k++) raw.push([lerp(p1[0], q1[0], k / 30), lerp(p1[1], q1[1], k / 30)]);
   for (let k = 1; k <= 10; k++) { const u = k / 10; raw.push([0, 1].map(d => (1 - u) ** 2 * q1[d] + 2 * u * (1 - u) * m[d] + u * u * q2[d])); }
-  for (let k = 1; k <= 40; k++) raw.push([lerp(q2[0], p2[0], k / 40), lerp(q2[1], p2[1], k / 40)]);
+  for (let k = 1; k <= 40; k++) raw.push([lerp(q2[0], p2[0], k / 40), lerp(q2[1], p2[1], k / 40)]); }
   const L = [0]; for (let k = 1; k < raw.length; k++) L.push(L[k - 1] + Math.hypot(raw[k][0] - raw[k - 1][0], raw[k][1] - raw[k - 1][1])); const LL = L[L.length - 1];
   for (let j = 0; j < SPS; j++) { const l = j / SPS * LL; let k = 1; while (L[k] < l) k++; const f = (l - L[k - 1]) / (L[k] - L[k - 1] || 1); PATH.push([lerp(raw[k - 1][0], raw[k][0], f), lerp(raw[k - 1][1], raw[k][1], f)]); } }
 PATH.push(LP[N - 1]);
@@ -128,7 +130,7 @@ function sphere(x, y, r, m = 'turq', sh = .35) { if (r <= 0) return; const [t0, 
 function logoImg(x, y, w, im = LOGO_W, a = 1) { if (w <= 1 || a <= 0) return; const h = w * LOGO.height / LOGO.width; c.save(); c.globalAlpha *= a; c.drawImage(im, x - w / 2, y - h / 2, w, h); c.restore(); }
 // icon tile: glossy rounded square with a glyph name, 'logo', or a painter fn(s, palette)
 function tile(x, y, s, m, icon, a = 1, rot = 0, p = 1) { if (s <= 1 || a <= 0) return; c.save(); c.globalAlpha *= a; c.translate(x, y); c.rotate(rot);
-  gbox(0, 0, s, s, s * .26, m, .07, .45); if (typeof icon === 'function') icon(s, PAL[m]); else if (icon === 'logo') logoImg(0, -s * .01, s * .62, m === 'white' ? LOGO_N : LOGO_W); else if (icon) glyph(c, icon, 0, -s * .02, s * .3, PAL[m], p); c.restore(); }
+  if (icon === 'logo') sphere(0, 0, s * .5, m, .45); else gbox(0, 0, s, s, s * .26, m, .07, .45); if (typeof icon === 'function') icon(s, PAL[m]); else if (icon === 'logo') logoImg(0, -s * .01, s * .56, m === 'white' ? LOGO_N : LOGO_W); else if (icon) glyph(c, icon, 0, -s * .02, s * .3, PAL[m], p); c.restore(); }
 function brandLogo(x, y, s, k, a = 1, rot = 0) { const im = BRAND[k]; if (!im || s <= 1 || a <= 0) return; const w = k === 'yt' ? s * 1.18 : s, h = w * im.height / im.width;
   c.save(); c.globalAlpha *= a; c.translate(x, y); c.rotate(rot); c.shadowColor = 'rgba(0,0,8,.5)'; c.shadowBlur = s * .22 * K; c.shadowOffsetY = s * .09 * K; c.drawImage(im, -w / 2, -h / 2, w, h); c.restore(); }
 function txt(s, x, y, size, col, font = 'MBlack', align = 'center', a = 1) { if (a <= 0) return; c.save(); c.globalAlpha *= a; c.font = `${font === 'MBlack' ? 900 : 700} ${size}px ${font}`; c.textAlign = align; c.textBaseline = 'middle'; c.fillStyle = col; c.fillText(s, x, y); c.restore(); }
@@ -228,7 +230,7 @@ S[0] = t => {
   const draw = it => tile(it.x, it.y, 128 * it.p * (.78 + .22 * (it.z + 1) / 2), it.m, it.n, clamp(it.p * 2) * (.6 + .4 * (it.z + 1) / 2));
   items.filter(i => i.z < 0).forEach(draw);
   const lp = sc * (1 + .04 * spring(t, tG - .05, .5) * (1 - seg(t, tG + .5, tG + 1)));
-  c.save(); c.translate(0, -10); c.scale(lp, lp); gbox(0, 0, 310, 310, 80, 'navy', .07, .55); logoImg(0, 0, 200); c.restore();
+  c.save(); c.translate(0, -10); c.scale(lp, lp); sphere(0, 0, 160, 'navy', .55); logoImg(0, 0, 180); c.restore();
   items.filter(i => i.z >= 0).forEach(draw);
   const g = eOut(seg(t, tG - .1, tG + .6)); if (g > 0) { const pts = [[-160, 330], [-40, 280], [40, 300], [200, 190]]; const e = glowLine(pts, g, 10); if (e) { disc(e[0], e[1], 16 * g, WHITE); glow(e[0], e[1], 70, .5 * g); } }
 };
@@ -398,7 +400,7 @@ S[11] = t => {
   arcDraw(0, 20, 380 * k0, `rgba(${TQ},.6)`, 6, eInOut(seg(t, tAll - .2, tTo + .3)), 1, -PI / 2);
   P.forEach(([x, y], k) => { const u = eOut(seg(t, tTo - .3 + k * .06, tTo + .3 + k * .06)); if (u > 0) glowLine([[0, -20], [x * k0, (y - 60) * k0]], u, 5, .8); });
   [tOne, tD].forEach(t0 => { const a = seg(t, t0, t0 + .9); if (a > 0 && a < 1) ring(0, -20, 200 + 500 * eOut(a), TURQ, 10 * (1 - a), 1 - a); });
-  c.save(); c.translate(0, -20); c.scale(lg * pulse, lg * pulse); gbox(0, 0, 250, 250, 66, 'navy', .07, .55); logoImg(0, 0, 160); c.restore();
+  c.save(); c.translate(0, -20); c.scale(lg * pulse, lg * pulse); sphere(0, 0, 130, 'navy', .55); logoImg(0, 0, 146); c.restore();
   roles.forEach(([tt, ic], k) => { const p = spring(t, tt - .2, .7); if (p <= 0) return; const [x, y] = P[k], X = x * k0, Y = y * k0 + 60, on = t > tOne - .1;
     person(X, Y + (1 - p) * 40, 98, on ? 'turq' : 'white', 1, clamp(p * 2), x > 0 ? -.6 : x < 0 ? .6 : 0, { hop: -16 * sin(PI * seg(t, tOne + k * .06, tOne + .4 + k * .06)) });
     tile(X + (x >= 0 ? 74 : -74), Y - 170 + 5 * sin(t * 1.6 + k), 84 * p, on ? 'white' : 'turq', ic); });
@@ -432,6 +434,8 @@ const SUM = ['logo', 'target', 'camera', 'palette', 'megaphone', 'calendar', 'te
   { let tt = T('day', 84), gap = .55, n = 0; while (n < 4) { fx(tt + .02, 'flip-1', .2 - n * .03); tt += gap; gap = Math.max(.14, gap * .72); n++; } } // calendar pages
   ['photographer', 'videographer', 'designer', 'social', 'advertising'].forEach(w => fx(T(w, 88) - .15, 'pop-1', .2));   // team joins
   { const tb = T('Book', 104); fx(tb - .4, 'swoosh-1', .3); fx(tb + .1, 'pop-1', .2); fx(tb + .7, 'pop-1', .18); fx(tb + .75, 'check-2', .45); }  // meeting, booked day
+  KW.forEach((k, n) => { if (n && k.t0 < T12) fx(k.t0 - .06, n % 2 ? 'swoosh-3' : 'swoosh-2', .12); });   // soft air on each headline change
+  ST.slice(1).forEach(s => fx(s.T - PRE * .45, 'swoosh-1', .16));                                  // the climb up to each station
   window.CUES.sfx = F.sort((a, b) => a[0] - b[0]); }
 
 // ——— scene ———
