@@ -1,33 +1,43 @@
-"""Sound for the Full Service Marketing promo (EN): the voiceover (refs/vo.wav) is the master timeline, an original minimal music bed
-(../partner-promo/refs/music-minimal.mp3, felt piano + airy pads) ducked under the voice, and only a few quiet effects on clear motions:
-  - one soft whoosh on each camera whip between stations (film/cues.json "whips", made by `node cues.mjs film film/cues.json`),
-  - a shimmer when the 23 badge appears, a camera shutter on "shooting", a soft stamp on "approval",
-  - a long whoosh for the final pull-back over the whole roadmap and a shimmer as the team gathers round the logo.
--> out/mix.wav (loudness is set to -14 LUFS by tools/master-hq.sh)"""
+"""Sound for the Full Service Marketing promo (EN), v3.
+- Voice: refs/vo.wav sped up SP× (pitch kept) with a GAP s pause inserted before every station, exactly as the film's time map
+  (film/main.js tmap; SP, GAP and the break points come from film/cues.json, made by `node cues.mjs film film/cues.json`).
+- Effects: every cue in cues.json "sfx" (a travel whoosh + landing hit per station, pops, ticks, shutter, stamp, draws, shimmers),
+  from tools/sfx-lib, clearly audible under the voice.
+- Music: refs/music-promo.mp3 (original ElevenLabs track, 110 BPM, premium tech groove), clearly audible, lightly ducked under the voice.
+-> out/mix.wav (loudness is set to -14 LUFS when mastering)."""
 import os, subprocess, json
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); SR = 48000
-C = json.load(open(os.path.join(HERE, 'film', 'cues.json'))); END = C['dur']
-def load(p): return np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', p, '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, np.float32).astype(np.float64)
-N = int(END * SR); vo = np.zeros(N); v = load(os.path.join(HERE, 'refs', 'vo.wav')); vo[:min(N, len(v))] = v[:N]
+C = json.load(open(os.path.join(HERE, 'film', 'cues.json'))); END = C['dur']; N = int(END * SR)
+def load(p, af=None):
+    cmd = ['ffmpeg', '-v', 'error', '-i', p] + (['-af', af] if af else []) + ['-ac', '1', '-ar', str(SR), '-f', 'f32le', '-']
+    return np.frombuffer(subprocess.run(cmd, capture_output=True, check=True).stdout, np.float32).astype(np.float64)
+# —— voice: faster + pauses before stations ——
+v = load(os.path.join(HERE, 'refs', 'vo.wav'), f"atempo={C['sp']}")
+cuts = [0] + [int(b / C['sp'] * SR) for b in C['brk']] + [len(v)]
+parts = []
+for k in range(len(cuts) - 1):
+    parts.append(v[cuts[k]:cuts[k + 1]])
+    if k < len(cuts) - 2: parts.append(np.zeros(int(C['gap'] * SR)))
+v = np.concatenate(parts); vo = np.zeros(N); vo[:min(N, len(v))] = v[:N]
+act = np.convolve(vo ** 2, np.ones(int(.05 * SR)) / int(.05 * SR), 'same'); speech = act > act.max() * .01
+vrms = np.sqrt(np.mean(vo[speech] ** 2)); vpk = np.abs(vo).max()
+# —— effects ——
 fx = np.zeros(N); LIB = {}
 def add(name, t, g):
-    if name not in LIB: x = load(os.path.join(HERE, '..', 'tools', 'sfx-lib', name + '.mp3')); LIB[name] = x / (np.abs(x).max() + 1e-9)
+    if name not in LIB: x = load(os.path.join(HERE, '..', 'tools', 'sfx-lib', name + '.mp3')); LIB[name] = x / (np.sqrt(np.mean(x[np.abs(x) > np.abs(x).max() * .05] ** 2)) + 1e-9)
     x = LIB[name]; a = int(t * SR); b = min(N, a + len(x))
     if 0 <= a < N: fx[a:b] += x[:b - a] * g
-for k, t in enumerate(C['whips']): add('whoosh-soft-a' if k % 2 else 'whoosh-soft-b', t + .05, .15)
-W = json.load(open(os.path.join(HERE, 'film', 'words.json')))
-first = lambda p, after=0: next(w[1] for w in W if w[0].lower().startswith(p) and w[1] >= after)
-add('reveal-shimmer', .2, .14)
-add('camera-shutter', first('shooting'), .09)
-add('stamp-thud', first('approval') + .1, .10)
-add('whoosh-long', C['final'] - .2, .13)
-add('reveal-shimmer', first('one', 96) - .1, .15)
-m = load(os.path.join(HERE, '..', 'partner-promo', 'refs', 'music-minimal.mp3')); m = m / (np.abs(m).max() + 1e-9)
-mus = np.zeros(N); mus[:min(N, len(m))] = m[:N]
-env = np.convolve(np.abs(vo), np.ones(int(.4 * SR)) / int(.4 * SR), 'same'); duck = 1 - .45 * np.clip(env / (env.max() * .2), 0, 1)
-mus *= .40 * duck; k = int(3 * SR); mus[-k:] *= np.linspace(1, 0, k); mus[:int(.4 * SR)] *= np.linspace(0, 1, int(.4 * SR))
+for t, name, g in C['sfx']: add(name, t, g)
+fx *= vrms * .7  # effects clearly audible, a few dB under the voice
+# —— music ——
+m = load(os.path.join(HERE, 'refs', 'music-promo.mp3')); mus = np.zeros(N); mus[:min(N, len(m))] = m[:N]
+mrms = np.sqrt(np.mean(mus[int(2 * SR):int(90 * SR)] ** 2))
+env = np.convolve(speech.astype(float), np.ones(int(.3 * SR)) / int(.3 * SR), 'same')
+mus *= vrms / mrms * .62 * (1 - .3 * env)  # ~-8 LU under the voice while she speaks, louder in the pauses
+fi, fo = int(.3 * SR), int(2.5 * SR); mus[:fi] *= np.linspace(0, 1, fi); mus[-fo:] *= np.linspace(1, 0, fo)
 mix = vo + fx + mus; mix = mix / np.abs(mix).max() * .9
 os.makedirs(os.path.join(HERE, 'out'), exist_ok=True)
-subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f64le', '-ar', str(SR), '-ac', '1', '-i', '-', '-ac', '2', os.path.join(HERE, 'out', 'mix.wav')], input=mix.tobytes(), check=True)
-print('mix.wav', END, 's;', len(C['whips']), 'whooshes + 5 accents')
+for nm, x in [('mix', mix), ('stem-fx', fx), ('stem-music', mus), ('stem-vo', vo)]:
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f64le', '-ar', str(SR), '-ac', '1', '-i', '-', '-ac', '2', os.path.join(HERE, 'out', nm + '.wav')], input=x.tobytes(), check=True)
+print('mix.wav', END, 's;', len(C['sfx']), 'effects; voice ends at', round(len(v) / SR, 2))
