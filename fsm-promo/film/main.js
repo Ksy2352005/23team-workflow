@@ -23,7 +23,7 @@ const memo = {};
 // T(word, after): start time of the first word (exact match, punctuation/apostrophes ignored) at or after `after`
 // `after` values are in the recorded voice's own time; T() returns film time (voice sped up SP×, with a GAP s pause before every station)
 const T0 = (w, after = 0, pre = false) => { const n = norm(w); for (let i = 0; i < WORDS.length; i++) { const x = WORDS[i]; if (x[1] >= after - .01 && (pre ? norm(x[0]).startsWith(n) : norm(x[0]) === n)) return i; } throw new Error('word ' + w + '@' + after); };
-const SP = 1.18, GAP = .7; let BRK = [];
+const SP = 1.18, GAP = 1.0; let BRK = [];
 const tmap = t => t / SP + GAP * BRK.filter(b => b <= t).length;
 const T = (w, after = 0, pre = false) => { const k = w + '@' + after + pre; if (k in memo) return memo[k]; return memo[k] = tmap(WORDS[T0(w, after, pre)][1]); };
 const img = src => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
@@ -38,41 +38,45 @@ const ASSET = {}; for (const [k, f] of Object.entries(MAN)) if (typeof f === 'st
 BRK = TL.stations.slice(1).map(s => { const i = T0(s.word, s.after || 0, true); return +((WORDS[i - 1][2] + WORDS[i][1]) / 2).toFixed(3); });
 const ST = TL.stations.map(s => ({ ...s, T: T(s.word, s.after || 0, true) }));
 const N = ST.length, T12 = T('We', 100.9), DUR = +(tmap(WORDS[WORDS.length - 1][2]) + 2.6).toFixed(2); window.DUR = DUR;
-const PRE = 1.3, POST = .3; // camera travel between stations: starts PRE s before the station's word, lands POST s after
+const PRE = 1.75, POST = .45; // camera travel between stations: starts PRE s before the station's word, lands POST s after
 const KW = TL.keywords.map(k => { const a = T(k.word, k.after || 0, true); return { lines: k.text.split('\n'), swap: k.in === 'swap', t0: a + (k.dt || 0) - .08, t1: T(k.until, k.after2 ?? a + .01, true) + (k.dtu || 0) - .1 }; });
+ST.slice(1).forEach(st => { const ws = st.T - PRE + .2; KW.forEach(k => { if (k.t0 < ws && k.t1 > ws) k.t1 = ws; }); });
 window.CUES = { whips: ST.slice(1).map(s => +(s.T - PRE).toFixed(3)), lands: ST.slice(1).map(s => +(s.T + POST).toFixed(3)), final: T12, sp: SP, gap: GAP, brk: BRK };
 
 // ——— roadmap path (Catmull-Rom through each station's line point) ———
-const LY = 520, SPS = 40;
+const LY = 520, SPS = 60, RT = 900;
 const LP = ST.map(s => [s.x, s.y + LY]); const PATH = [];
-for (let i = 0; i < N - 1; i++) { const p0 = LP[Math.max(0, i - 1)], p1 = LP[i], p2 = LP[i + 1], p3 = LP[Math.min(N - 1, i + 2)];
-  for (let j = 0; j < SPS; j++) { const u = j / SPS, u2 = u * u, u3 = u2 * u; PATH.push([0, 1].map(d => .5 * (2 * p1[d] + (-p0[d] + p2[d]) * u + (2 * p0[d] - 5 * p1[d] + 4 * p2[d] - p3[d]) * u2 + (-p0[d] + 3 * p1[d] - 3 * p2[d] + p3[d]) * u3))); } }
+for (let i = 0; i < N - 1; i++) { const [ax, ay] = LP[i], [bx, by] = LP[i + 1], d = Math.sign(bx - ax), R = Math.min(RT, Math.abs(bx - ax), Math.abs(ay - by) * .5), raw = [];
+  if (!d) raw.push([ax, ay], [bx, by]); else { raw.push([ax, ay], [bx - d * R, ay]); for (let k = 1; k <= 24; k++) { const q = k / 24 * PI / 2; raw.push([bx - d * R * cos(q), ay - R * sin(q)]); } raw.push([bx, by]); }
+  const L = [0]; for (let k = 1; k < raw.length; k++) L.push(L[k - 1] + Math.hypot(raw[k][0] - raw[k - 1][0], raw[k][1] - raw[k - 1][1]));
+  for (let j = 0; j < SPS; j++) { const l = j / SPS * L[L.length - 1]; let k = 1; while (L[k] < l) k++; const f = (l - L[k - 1]) / (L[k] - L[k - 1] || 1); PATH.push([lerp(raw[k - 1][0], raw[k][0], f), lerp(raw[k - 1][1], raw[k][1], f)]); } }
 PATH.push(LP[N - 1]);
 const pathAt = s => { const f = clamp(s, 0, N - 1) * SPS, i = Math.min(PATH.length - 2, Math.floor(f)), k = f - i; return [lerp(PATH[i][0], PATH[i + 1][0], k), lerp(PATH[i][1], PATH[i + 1][1], k)]; };
 
 // ——— camera ———
-const MC = [0, 6200 + 300], ZEND = .092;
+const YS = ST.map(s => s.y), YB = Math.max(...YS), YT = Math.min(...YS), ZEND = .08, MSY = (980 / ZEND - 1500) / Math.max(1, YB - YT), MC = [(Math.max(...ST.map(s => s.x)) + Math.min(...ST.map(s => s.x))) / 2, (YB + YT) / 2 + LY * .5];
 let MAPU = 0;
-function mp(x, y, u = MAPU) { if (u <= 0) return [x, y]; const th = -.12 * u, sy = 1 - .38 * u, dx = x - MC[0], dy = (y - MC[1]) * sy; return [MC[0] + dx * cos(th) - dy * sin(th), MC[1] + dx * sin(th) + dy * cos(th)]; }
+function mp(x, y, u = MAPU) { if (u <= 0) return [x, y]; const th = -.05 * u, sy = 1 - (1 - MSY) * u, dx = x - MC[0], dy = (y - MC[1]) * sy; return [MC[0] + dx * cos(th) - dy * sin(th), MC[1] + dx * sin(th) + dy * cos(th)]; }
 function stIndex(t) { let i = 0; for (let k = 1; k < N; k++) if (t >= ST[k].T - PRE) i = k; return i; }
 function camAt(t) {
   const i = stIndex(t), wS = ST[i].T - PRE, wE = ST[i].T + POST, nS = i < N - 1 ? ST[i + 1].T - PRE : T12;
   let s = i, Z = 1, roll = 0;
   const hold = u => 1 + .05 * eSine(u);
-  if (i > 0 && t < wE) { const u = seg(t, wS, wE), e = eInOut(u); s = i - 1 + e; Z = lerp(1.05, 1, e) * (1 - .5 * sin(PI * u) ** 1.5); roll = Math.sign(ST[i].x - ST[i - 1].x || (i % 2 ? 1 : -1)) * .085 * sin(PI * u); }
+  if (i > 0 && t < wE) { const u = seg(t, wS, wE); s = i - 1 + eInOut(u); Z = lerp(1.05, 1, eInOut(u)) * (1 - .56 * sin(PI * u) ** 1.2);
+    const a = pathAt(s - .01), b = pathAt(s + .01), dx = (b[0] - a[0]) / (Math.hypot(b[0] - a[0], b[1] - a[1]) || 1); roll = .07 * dx * sin(PI * u) ** .8; }
   else if (i === 0) { const u = seg(t, 0, 1.4); Z = lerp(.32, 1, eInOut(u)) * hold(seg(t, 1.4, nS)); roll = .07 * (1 - eInOut(u)); }
   else Z = hold(seg(t, wE, nS));
   Z *= 1.08; let [x, y] = pathAt(s); y -= LY; x += 10 * sin(t * .6); y += 8 * sin(t * .45 + 1);
   let mapu = 0;
-  if (t > T12) { const u = eInOut(seg(t, T12 + .1, T12 + 3.6)); mapu = eInOut(seg(t, T12 + .4, T12 + 3.4)); Z = Math.exp(lerp(Math.log(Z), Math.log(ZEND), u)); x = lerp(x, MC[0], u); y = lerp(y, MC[1], u) + u * 90 / Z; roll = 0; }
+  if (t > T12) { const u = eInOut(seg(t, T12 + .1, T12 + 3.6)); mapu = eInOut(seg(t, T12 + .4, T12 + 3.4)); Z = Math.exp(lerp(Math.log(Z), Math.log(ZEND), u)); const m = mp(MC[0], MC[1], 1); x = lerp(x, m[0], u); y = lerp(y, m[1], u) + u * 90 / Z; roll = lerp(roll, 0, u); }
   return { x, y, Z, roll, s, i, mapu };
 }
-// line head: leads the camera
+// line head: always a little ahead of the camera, drawing the road it travels on
 function lineAt(t) {
-  const i = stIndex(t), wS = ST[i].T - PRE, wE = ST[i].T + POST;
+  const i = stIndex(t), wS = ST[i].T - PRE, wE = ST[i].T + POST, H = .1;
   if (t > T12) return N - 1;
-  if (i > 0 && t < wE) return lerp(i - 1 + .2, i, eOut(seg(t, wS - .1, wE - .2)));
-  const a = i === 0 ? T('grow') - .2 : ST[i].T + .5; return i === N - 1 ? i : i + .2 * eOut(seg(t, a, a + 1));
+  if (i > 0 && t < wE) return lerp(i - 1 + H, i, eInOut(seg(t, wS - .2, wE - .3)));
+  const a = i === 0 ? T('grow') - .2 : ST[i].T + .6; return i === N - 1 ? i : i + H * eOut(seg(t, a, a + 1.2));
 }
 
 // ——— seeded random ———
@@ -201,7 +205,7 @@ const S = [];
 S[0] = t => {
   const tE = T('everything'), tG = T('grow'), sc = spring(t, .25, .9);
   glow(0, -20, 620, .3 * sc);
-  const ic = ['camera', 'play', 'palette', 'phone', 'megaphone'], ms = ['white', 'turq', 'white', 'turq', 'white'];
+  const ic = ['camera', 'video', 'palette', 'phone', 'megaphone'], ms = ['white', 'turq', 'white', 'turq', 'white'];
   const items = ic.map((n, k) => { const p = spring(t, tE - .1 + k * .07, .8), q = k / 5 * PI * 2 + t * .45 - 1.9, z = sin(q); return { n, m: ms[k], p, x: cos(q) * 370 * p, y: z * 150 * p - 10, z }; });
   const draw = it => tile(it.x, it.y, 128 * it.p * (.78 + .22 * (it.z + 1) / 2), it.m, it.n, clamp(it.p * 2) * (.6 + .4 * (it.z + 1) / 2));
   items.filter(i => i.z < 0).forEach(draw);
@@ -239,7 +243,7 @@ S[2] = t => {
       fillRR(cx - cw / 2, cy - ch / 2, cw, ch, sw * .05, '#dfe6f4'); c.save(); c.globalAlpha *= 1 - u; c.strokeStyle = '#b9c3d8'; c.lineWidth = sw * .012; c.setLineDash([sw * .03, sw * .025]); rr(c, cx - cw / 2 + 4, cy - ch / 2 + 4, cw - 8, ch - 8, sw * .04); c.stroke(); c.restore();
       if (u > 0) { c.save(); c.globalAlpha *= u; picture(cx - cw / 2, cy - ch / 2, cw, ch, 'post' + (k % 3 + 1), sw * .05); if (k % 2) { disc(cx, cy, sw * .06, 'rgba(0,17,63,.5)'); c.fillStyle = WHITE; c.beginPath(); c.moveTo(cx - sw * .02, cy - sw * .03); c.lineTo(cx + sw * .035, cy); c.lineTo(cx - sw * .02, cy + sw * .03); c.fill(); } c.restore(); } } });
   const na = 1 - seg(t, tTwo - .6, tTwo - .2);
-  [[-300, -230, 'camera', tPh], [330, -230, 'play', tV]].forEach(([x, y, ic, tt]) => { const p = spring(t, tt - .15, .5); if (p <= 0 || na <= 0) return; tile(x, y, 120 * p, 'dim', ic, na); stroke([[x - 52, y - 52], [x + 52, y + 52]], WHITE, 10, eOut(seg(t, tt + .15, tt + .45)), na * .9); });
+  [[-300, -230, 'camera', tPh], [330, -230, 'video', tV]].forEach(([x, y, ic, tt]) => { const p = spring(t, tt - .15, .5); if (p <= 0 || na <= 0) return; tile(x, y, 120 * p, 'dim', ic, na); stroke([[x - 52, y - 52], [x + 52, y + 52]], WHITE, 10, eOut(seg(t, tt + .15, tt + .45)), na * .9); });
   const lit = eOut(seg(t, f1 + .5, f2 + .9));
   [[-330, 390, 0], [-200, 420, 1], [330, 410, 2]].forEach(([x, y, k]) => { const p = spring(t, tC - .3 + k * .12, .6); if (p <= 0) return; const away = seg(t, tN, tN + .4) * (1 - lit);
     person(x, y + (1 - p) * 40, 92, lit > .5 && k === 1 ? 'turq' : lit > .5 ? 'white' : 'dim', lit > .5 ? 1 : 0, clamp(p * 2), lit > .5 ? (x < 0 ? 1 : -1) : (x < 0 ? -1 : 1) * away);
@@ -339,7 +343,7 @@ S[8] = t => {
   person(ox, 430, 135, 'white', relax ? 1 : -1, clamp(op * 2), relax ? 1 : 0, { tilt: relax ? 0 : .6 * sin(t * 7) });
   const bp = spring(t, tFo - .5, .7), bx = -290, by = -290, glowU = seg(t, tWe - .1, tWe + .5);
   if (bp > .01) { glow(bx, by, 280, .45 * glowU + .15); tile(bx, by, 170 * bp * (1 + .06 * sin(PI * glowU)), 'navy', 'logo'); }
-  [[tCo, -230, 110, 'post'], [tAd, 0, -60, 'megaphone'], [tSo, 230, 110, 'heart']].forEach(([tt, x, y, ic], k) => { const p = spring(t, tt - .15, .5); if (p <= 0) return; const f = eInOut(seg(t, tFo - .1 + k * .12, tFo + .55 + k * .12));
+  [[tCo, -230, 110, 'post'], [tAd, 0, -60, 'megaphone'], [tSo, 230, 110, 'phone']].forEach(([tt, x, y, ic], k) => { const p = spring(t, tt - .15, .5); if (p <= 0) return; const f = eInOut(seg(t, tFo - .1 + k * .12, tFo + .55 + k * .12));
     const sh = (1 - f) * 7 * sin(t * 31 + k * 2), q = t * 1.6 + k * 2.1, ob = seg(t, tMk - .3, tMk + .3);
     let x2 = lerp(x + ox * .3 + sh, bx, f), y2 = lerp(y + 80, by, f), s = 120 * p * (1 - .35 * f);
     if (ob > 0) { x2 = lerp(x2, bx + cos(q) * 150, eOut(ob)); y2 = lerp(y2, by + sin(q) * 70, eOut(ob)); s = lerp(s, 64, ob); }
@@ -368,7 +372,7 @@ S[10] = t => {
   const g = eOut(seg(t, tOp - .3, tCm + .8)); if (g > 0) { const pts = [[40, 340], [150, 250], [230, 280], [380, 20]]; stroke(pts, 'rgba(255,255,255,.18)', 32, g); const e = stroke(pts, WHITE, 11, g); if (e) { glow(e[0], e[1], 120, .4, '255,255,255'); c.save(); c.translate(e[0], e[1]); c.rotate(.6); c.fillStyle = WHITE; c.beginPath(); c.moveTo(0, -30); c.lineTo(28, 14); c.lineTo(-28, 14); c.fill(); c.restore(); } }
 };
 S[11] = t => {
-  const tY = ST[11].T, roles = [[T('photographer'), 'camera'], [T('videographer'), 'play'], [T('designer'), 'palette'], [T('social', 90.8), 'phone'], [T('advertising', 92), 'megaphone']];
+  const tY = ST[11].T, roles = [[T('photographer'), 'camera'], [T('videographer'), 'video'], [T('designer'), 'palette'], [T('social', 90.8), 'phone'], [T('advertising', 92), 'megaphone']];
   const tAll = T('All', 94), tTo = T('together'), tOne = T('one', 96), tD = T('dedicated'), tMk = T('marketing', 99.5);
   const gather = eInOut(seg(t, tOne - .3, tOne + .5)), k0 = lerp(1, .84, gather);
   const P = [[-300, -200], [300, -200], [380, 170], [0, 380], [-380, 170]];
@@ -387,21 +391,17 @@ const SUM = ['logo', 'target', 'camera', 'palette', 'megaphone', 'calendar', 'ch
 
 // ——— sound cues (film time): node cues.mjs film film/cues.json → mix.py places these effects ———
 { const F = []; const fx = (t, n, g = 1) => F.push([+t.toFixed(3), n, g]);
-  ST.slice(1).forEach((s, k) => { fx(s.T - PRE - .05, k % 2 ? 'zoom-through' : 'whoosh-long', 1); fx(s.T + POST - .35, 'impact-soft-' + (k % 2 ? 'a' : 'b'), .8); });
-  fx(.15, 'reveal-shimmer', .8); fx(T('everything') - .1, 'sparkle-soft', .7); fx(T('grow') - .1, 'draw-on-a', .7);
-  fx(ST[1].T + .1, 'pop-soft', .6); fx(T('goals') - .55, 'impact-soft-a', .7); fx(T('goals') + .25, 'impact-soft-b', .8); ['structured', 'planning'].forEach(w => fx(T(w) - .1, 'counter-tick', .8)); fx(T('strategy', 11) - .1, 'counter-tick', .8); fx(T('growth', 12) - .25, 'draw-on-b', .7);
-  fx(ST[2].T - .2, 'pop-soft', .6); fx(T('two', 19) + .35, 'camera-shutter', .9); fx(T('shooting') + .35, 'camera-shutter', .9); fx(T('month', 21) - .1, 'pop-soft', .6);
-  fx(T('design', 26) - .25, 'morph-liquid', .6); ['posters', 'menus', 'promotions', 'special'].forEach(w => fx(T(w) - .2, 'pop-soft', .7)); fx(T('more', 29.5) - .2, 'sparkle-soft', .6);
-  fx(ST[4].T - .15, 'pop-soft', .6); fx(T('find', 38) + .2, 'counter-tick', .8); fx(T('interested') - .1, 'counter-tick', .8); fx(T('interested') + .45, 'counter-tick', .8); fx(T('interested') + 1.0, 'counter-tick', .8);
-  fx(T('reach', 41) - 1, 'swell-glow', .6); fx(T('targeted') - .4, 'draw-on-a', .7);
-  fx(ST[5].T + .1, 'draw-on-b', .5); fx(T('scheduling') - .45, 'morph-liquid', .5); fx(T('publishing') + .15, 'whoosh-soft-a', .6); fx(T('manage') - .1, 'pop-soft', .6); fx(T('views') - .15, 'upgrade-shine', .6); fx(T('followers') - .15, 'sparkle-soft', .6);
-  fx(ST[6].T - .2, 'pop-soft', .6); fx(T('track') - .35, 'whoosh-soft-b', .6); fx(T('review', 56) - .2, 'draw-on-a', .6); fx(T('plan', 57.5) - .2, 'draw-on-b', .6); fx(T('goals', 58.5) - .15, 'pop-soft', .7);
-  fx(ST[7].T, 'pop-soft', .6); fx(T('decision') - .2, 'whoosh-soft-a', .5); fx(T('approval') - .05, 'stamp-thud', 1);
-  fx(ST[8].T - .1, 'counter-tick', .6); fx(T('business', 70) - .35, 'pop-soft', .6); fx(T('focus', 69) - .1, 'whoosh-soft-b', .6); fx(T('well', 70.5) - .1, 'upgrade-shine', .7);
-  fx(ST[9].T - .2, 'pop-soft', .6); fx(T('competitors', 75) - .2, 'pop-soft', .5); [['see', 78], ['recognize', 0], ['trust', 80]].forEach(([w, a]) => fx(T(w, a) - .15, 'sparkle-soft', .6)); fx(T('thats') - .1, 'whoosh-soft-a', .6);
-  { let tt = T('day', 84), gap = .55; const tc = T('competitors', 86); while (tt < tc + 1.2) { fx(tt, 'counter-tick', .7); tt += gap; gap = Math.max(.14, gap * .8); } fx(T('opportunity') - .3, 'draw-on-a', .6); }
-  [['photographer'], ['videographer'], ['designer'], ['social', 90.8], ['advertising', 92]].forEach(([w, a]) => fx(T(w, a || 0) - .2, 'pop-soft', .7)); fx(T('together') - .3, 'draw-on-b', .6); fx(T('one', 96) - .3, 'swell-glow', .8); fx(T('dedicated') - .1, 'reveal-shimmer', .7);
-  fx(T12 - .1, 'whoosh-long', 1); fx(T12 + .5, 'impact-soft-a', .8); fx(T('limited') - .15, 'sparkle-soft', .6); fx(T('Book', 104) - .2, 'pop-soft', .8); fx(T('meeting', 104.5) + .3, 'settle-soft', .6);
+  // v4 (user 2027-01-01: v3 effects were "veryyy bad and wrong"): few sounds, each one on a visible action. Set: sfx/ (make_sfx.py).
+  fx(.05, 'reveal-1', .6);                                                                       // logo appears
+  ST.slice(1).forEach((s, k) => { fx(s.T - PRE + .4, k % 2 ? 'travel-2' : 'travel-1', 1); fx(s.T + POST - .12, 'arrive-2', .3); }); // fly along the road, soft landing
+  ['structured', 'planning'].forEach(w => fx(T(w) - .02, 'check-1', .8)); fx(T('strategy', 11) - .02, 'check-1', .8);   // three ticks
+  fx(T('two', 19) + .35, 'shutter-1', .8); fx(T('shooting') + .35, 'shutter-1', .8);                                 // two shoots
+  ['posters', 'menus', 'promotions', 'special', 'more'].forEach(w => fx(T(w, w === 'more' ? 29.5 : 0) - .22, 'swoosh-3', .45)); // designs fly out
+  fx(T('reach', 41) - 1.05, 'swoosh-1', .4);                                                      // platform logos
+  fx(T('publishing') + .1, 'swoosh-2', .5);                                                      // paper plane
+  fx(T('approval') - .16, 'stamp-2', .9);                                                        // approval stamp
+  fx(T('one', 96) - .75, 'reveal-1', .5);                                                        // one team
+  fx(T12, 'travel-3', .8); fx(T('Book', 104) - .2, 'check-1', .7);                               // pull back to the map, CTA
   window.CUES.sfx = F.sort((a, b) => a[0] - b[0]); }
 
 // ——— scene ———
@@ -411,7 +411,7 @@ function background() {
 function drawScene(t) {
   const cam = camAt(t); MAPU = cam.mapu; background();
   c.setTransform(K, 0, 0, K, 0, 0); c.translate(540, 1000); c.rotate(cam.roll); c.scale(cam.Z, cam.Z); c.translate(-cam.x, -cam.y);
-  if (MAPU > 0) { c.save(); c.globalAlpha = .16 * MAPU; c.strokeStyle = TURQ; c.lineWidth = 1.5 / cam.Z; c.beginPath(); for (let x = -3600; x <= 3600; x += 900) { c.moveTo(...mp(x, -1800)); c.lineTo(...mp(x, 14400)); } for (let y = -1800; y <= 14400; y += 900) { c.moveTo(...mp(-3600, y)); c.lineTo(...mp(3600, y)); } c.stroke(); c.restore(); }
+  if (MAPU > 0) { c.save(); c.globalAlpha = .16 * MAPU; c.strokeStyle = TURQ; c.lineWidth = 1.5 / cam.Z; c.beginPath(); for (let x = -4000; x <= 4000; x += 1000) { c.moveTo(...mp(x, YT - 4000)); c.lineTo(...mp(x, YB + 4000)); } for (let y = YT - 4000; y <= YB + 4000; y += 4000) { c.moveTo(...mp(-4000, y)); c.lineTo(...mp(4000, y)); } c.stroke(); c.restore(); }
   const vis = i => { const [x, y] = mp(ST[i].x, ST[i].y); return Math.abs(x - cam.x) < 1500 / cam.Z && Math.abs(y - cam.y) < 1900 / cam.Z && (t > ST[i].T - 1.1 || MAPU > 0); };
   // roadmap: faint dashed full route + bright drawn part with a glowing head
   const ls = lineAt(t), pts = PATH.map(p => mp(p[0], p[1])), nk = Math.floor(ls * SPS);
@@ -419,14 +419,11 @@ function drawScene(t) {
   c.save(); c.globalAlpha = .22; c.strokeStyle = TURQ; c.lineWidth = 5 * lw; c.setLineDash([10 * lw, 22 * lw]); c.beginPath(); pts.forEach((p, k) => k ? c.lineTo(...p) : c.moveTo(...p)); c.stroke(); c.restore();
   const drawn = pts.slice(0, nk + 1); if (nk < pts.length - 1) { const f = ls * SPS - nk; drawn.push([lerp(pts[nk][0], pts[nk + 1][0], f), lerp(pts[nk][1], pts[nk + 1][1], f)]); }
   if (drawn.length > 1) { glowLine(drawn, 1, 11 * lw); const e = drawn[drawn.length - 1]; if (MAPU < 1) { glow(e[0], e[1], 90 * lw, .7 * (1 - MAPU)); disc(e[0], e[1], 15 * lw, WHITE, 1 - MAPU); } }
-  // road markers: chevrons along the route that light up as the line passes
-  if (MAPU < 1) { c.save(); c.lineCap = 'round'; c.lineJoin = 'round'; for (let k = 6; k < PATH.length - 3; k += 7) { if (k % SPS < 5 || k % SPS > SPS - 5) continue; const p = pts[k], q = pts[k + 1], an = Math.atan2(q[1] - p[1], q[0] - p[0]), on = seg(ls * SPS, k - 1, k + 2);
-      c.save(); c.translate(p[0], p[1]); c.rotate(an); c.globalAlpha = (.16 + .7 * on) * (1 - MAPU); c.strokeStyle = on > 0 ? TURQ : WHITE; c.lineWidth = 7 * lw; c.beginPath(); c.moveTo(-14 * lw, -44 * lw); c.lineTo(8 * lw, -30 * lw); c.lineTo(-14 * lw, -16 * lw); c.moveTo(-14 * lw, 16 * lw); c.lineTo(8 * lw, 30 * lw); c.lineTo(-14 * lw, 44 * lw); c.stroke(); c.restore(); } c.restore(); }
   for (let i = 0; i < N; i++) { if (ls < i - .02) continue; const [x, y] = mp(LP[i][0], LP[i][1]); const a = seg(ls, i - .02, i + .04); ring(x, y, 34 * lw, TURQ, 6 * lw, a); disc(x, y, 14 * lw, WHITE, a); if (MAPU > 0) glow(x, y, 120 * lw, .4 * MAPU * (.7 + .3 * sin(t * 4 + i))); }
   for (let i = 0; i < N; i++) { if (!vis(i)) continue; const [x, y] = mp(ST[i].x, ST[i].y); const tt = i < N - 1 ? Math.min(t, ST[i + 1].T + .4) : t;
     const det = seg(cam.Z, .3, .5); c.save(); c.translate(x, y);
     if (det > 0) { c.save(); c.globalAlpha *= det; glow(0, 0, 700, .12); if (i === N - 1) c.scale(.8, .8); S[i](tt); c.restore(); }
-    if (det < 1) { const a = (1 - det) * seg(t, T12 + .8 + i * .05, T12 + 1.6 + i * .05), s = i === N - 1 ? 1000 : 720; glow(0, 0, s * 1.2, .35 * a); tile(0, 0, s * eBack(a), i === 0 || i === N - 1 ? 'navy' : i % 2 ? 'turq' : 'white', SUM[i], a); }
+    if (det < 1) { const a = (1 - det) * seg(t, T12 + .8 + i * .05, T12 + 1.6 + i * .05), s = i === N - 1 ? 1750 : 1400; glow(0, 0, s * 1.2, .35 * a); tile(0, 0, s * eBack(a), i === 0 || i === N - 1 ? 'navy' : i % 2 ? 'turq' : 'white', SUM[i], a); }
     c.restore(); }
 }
 // ——— screen-space overlays: keywords + end texts (drawn sharp, after the blur) ———

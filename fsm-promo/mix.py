@@ -2,7 +2,7 @@
 - Voice: refs/vo.wav sped up SP× (pitch kept) with a GAP s pause inserted before every station, exactly as the film's time map
   (film/main.js tmap; SP, GAP and the break points come from film/cues.json, made by `node cues.mjs film film/cues.json`).
 - Effects: every cue in cues.json "sfx" (a travel whoosh + landing hit per station, pops, ticks, shutter, stamp, draws, shimmers),
-  from tools/sfx-lib, clearly audible under the voice.
+  from fsm-promo/sfx (v4 set, make_sfx.py; falls back to tools/sfx-lib), clearly audible under the voice.
 - Music: refs/music-promo.mp3 (original ElevenLabs track, 110 BPM, premium tech groove), clearly audible, lightly ducked under the voice.
 -> out/mix.wav (loudness is set to -14 LUFS when mastering)."""
 import os, subprocess, json
@@ -25,7 +25,7 @@ vrms = np.sqrt(np.mean(vo[speech] ** 2)); vpk = np.abs(vo).max()
 # —— effects ——
 fx = np.zeros(N); LIB = {}
 def add(name, t, g):
-    if name not in LIB: x = load(os.path.join(HERE, '..', 'tools', 'sfx-lib', name + '.mp3')); LIB[name] = x / (np.sqrt(np.mean(x[np.abs(x) > np.abs(x).max() * .05] ** 2)) + 1e-9)
+    if name not in LIB: f = os.path.join(HERE, 'sfx', name + '.mp3'); x = load(f if os.path.exists(f) else os.path.join(HERE, '..', 'tools', 'sfx-lib', name + '.mp3')); LIB[name] = x / (np.sqrt(np.mean(x[np.abs(x) > np.abs(x).max() * .05] ** 2)) + 1e-9)
     x = LIB[name]; a = int(t * SR); b = min(N, a + len(x))
     if 0 <= a < N: fx[a:b] += x[:b - a] * g
 for t, name, g in C['sfx']: add(name, t, g)
