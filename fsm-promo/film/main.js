@@ -35,7 +35,7 @@ const MAN = await (await fetch('assets/manifest.json')).json().catch(() => ({}))
 const ASSET = {}; for (const [k, f] of Object.entries(MAN)) if (typeof f === 'string') ASSET[k] = await img('assets/' + f);
 
 // ——— timeline ———
-BRK = TL.stations.slice(1).map(s => { const i = T0(s.word, s.after || 0, true); return +((WORDS[i - 1][2] + WORDS[i][1]) / 2).toFixed(3); }); { const i = T0('Book', 104, true); const b = +((WORDS[i - 1][2] + WORDS[i][1]) / 2).toFixed(3); BRK.push(b, b); } // 2 s hold on the graph before the meeting CTA
+BRK = TL.stations.slice(1).map(s => { const i = T0(s.word, s.after || 0, true); return +((WORDS[i - 1][2] + WORDS[i][1]) / 2).toFixed(3); }); { const i = T0('Book', 104, true); const b = +((WORDS[i - 1][2] + WORDS[i][1]) / 2).toFixed(3); BRK.push(b, b, b); } // 3 s pause before "Book": the finished graph holds ~2.3 s before the meeting CTA
 const ST = TL.stations.map(s => ({ ...s, T: T(s.word, s.after || 0, true) }));
 const N = ST.length, T12 = T('We', 100.9), DUR = +(tmap(WORDS[WORDS.length - 1][2]) + 2.6).toFixed(2); window.DUR = DUR;
 const PRE = 1.75, POST = .45; // camera travel between stations: starts PRE s before the station's word, lands POST s after
