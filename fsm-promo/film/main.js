@@ -35,7 +35,7 @@ const MAN = await (await fetch('assets/manifest.json')).json().catch(() => ({}))
 const ASSET = {}; for (const [k, f] of Object.entries(MAN)) if (typeof f === 'string') ASSET[k] = await img('assets/' + f);
 
 // ——— timeline ———
-BRK = TL.stations.slice(1).map(s => { const i = T0(s.word, s.after || 0, true); return +((WORDS[i - 1][2] + WORDS[i][1]) / 2).toFixed(3); }); { const i = T0('Book', 104, true); BRK.push(+((WORDS[i - 1][2] + WORDS[i][1]) / 2).toFixed(3)); }
+BRK = TL.stations.slice(1).map(s => { const i = T0(s.word, s.after || 0, true); return +((WORDS[i - 1][2] + WORDS[i][1]) / 2).toFixed(3); }); { const i = T0('Book', 104, true); const b = +((WORDS[i - 1][2] + WORDS[i][1]) / 2).toFixed(3); BRK.push(b, b); } // 2 s hold on the graph before the meeting CTA
 const ST = TL.stations.map(s => ({ ...s, T: T(s.word, s.after || 0, true) }));
 const N = ST.length, T12 = T('We', 100.9), DUR = +(tmap(WORDS[WORDS.length - 1][2]) + 2.6).toFixed(2); window.DUR = DUR;
 const PRE = 1.75, POST = .45; // camera travel between stations: starts PRE s before the station's word, lands POST s after
@@ -54,8 +54,9 @@ const LY = 520, SPS = 60;
 const LP = ST.map(s => [s.x, s.y + LY]); const PATH = [], CORN = [];
 // the road is a real growth chart (user 2027-01-01, reference: glowing stock graph): straight edges with sharp corners,
 // a small drop after most stations, steep-then-flat or flat-then-steep kinks elsewhere; never linear
-const MID = [[.5, -.26], [.3, .72], [.55, -.32], [.5, -.18], [.65, .28], [.5, -.3], [.3, .7], [.55, -.24], [.62, .3], [.5, -.28], [.35, .68]];
-for (let i = 0; i < N - 1; i++) { const p1 = LP[i], p2 = LP[i + 1], [fx, fy] = MID[i % MID.length], m = [lerp(p1[0], p2[0], fx), lerp(p1[1], p2[1], fy)], raw = []; CORN.push(p1, m); if (i === N - 2) CORN.push(p2);
+// v9 (user 2027-01-01, hand sketch): a sawtooth: every station is a peak, a long gentle drop down-right, then a steep climb to the next, taller peak
+const MID = [[.7, 1100], [.74, 1350], [.66, 1000], [.72, 1450], [.68, 1200], [.75, 1500], [.7, 1150], [.64, 1600], [.73, 1300], [.69, 1550], [.71, 1250]];
+for (let i = 0; i < N - 1; i++) { const p1 = LP[i], p2 = LP[i + 1], [fx, dr] = MID[i % MID.length], m = [lerp(p1[0], p2[0], fx), p1[1] + dr], raw = []; CORN.push(p1, m); if (i === N - 2) CORN.push(p2);
   const R = 90; // tiny fillet at the middle corner so the camera doesn't snap; at map scale it is a sharp edge
   const d1 = Math.hypot(m[0] - p1[0], m[1] - p1[1]), d2 = Math.hypot(p2[0] - m[0], p2[1] - m[1]), q1 = [m[0] + (p1[0] - m[0]) * R / d1, m[1] + (p1[1] - m[1]) * R / d1], q2 = [m[0] + (p2[0] - m[0]) * R / d2, m[1] + (p2[1] - m[1]) * R / d2];
   for (let k = 0; k <= 30; k++) raw.push([lerp(p1[0], q1[0], k / 30), lerp(p1[1], q1[1], k / 30)]);
@@ -70,9 +71,10 @@ const camPathAt = s => { const f = clamp(s, 0, N - 1) * SPS, i = Math.min(CPATH.
 const pathAt = s => { const f = clamp(s, 0, N - 1) * SPS, i = Math.min(PATH.length - 2, Math.floor(f)), k = f - i; return [lerp(PATH[i][0], PATH[i + 1][0], k), lerp(PATH[i][1], PATH[i + 1][1], k)]; };
 
 // ——— camera ———
-const YS = ST.map(s => s.y), YB = Math.max(...YS), YT = Math.min(...YS), ZEND = .08, MSY = (980 / ZEND - 1500) / Math.max(1, YB - YT), MC = [(Math.max(...ST.map(s => s.x)) + Math.min(...ST.map(s => s.x))) / 2, (YB + YT) / 2 + LY * .5];
+const YS = ST.map(s => s.y), YB = Math.max(...YS), YT = Math.min(...YS), GX0 = Math.min(...ST.map(s => s.x)), GX1 = Math.max(...ST.map(s => s.x)), GYT = YT + LY, GYB = YB + LY + 1600,
+  ZEND = Math.min(860 / (GX1 - GX0 + 1400), 800 / (GYB - GYT + 600)), MSY = 1, MC = [(GX0 + GX1) / 2 - 10 / ZEND, (GYT + GYB) / 2 + 30 / ZEND];
 let MAPU = 0;
-function mp(x, y, u = MAPU) { if (u <= 0) return [x, y]; const th = 0, sy = 1 - (1 - MSY) * u, dx = x - MC[0], dy = (y - MC[1]) * sy; return [MC[0] + dx * cos(th) - dy * sin(th), MC[1] + dx * sin(th) + dy * cos(th)]; }
+function mp(x, y, u = MAPU) { return [x, y]; const th = 0, sy = 1 - (1 - MSY) * u, dx = x - MC[0], dy = (y - MC[1]) * sy; return [MC[0] + dx * cos(th) - dy * sin(th), MC[1] + dx * sin(th) + dy * cos(th)]; }
 function stIndex(t) { let i = 0; for (let k = 1; k < N; k++) if (t >= ST[k].T - PRE) i = k; return i; }
 function camAt(t) {
   const i = stIndex(t), wS = ST[i].T - PRE, wE = ST[i].T + POST, nS = i < N - 1 ? ST[i + 1].T - PRE : T12;
@@ -84,7 +86,7 @@ function camAt(t) {
   else Z = hold(seg(t, wE, nS));
   Z *= 1.08; let [x, y] = camPathAt(s); y -= LY; x += 10 * sin(t * .6); y += 8 * sin(t * .45 + 1);
   let mapu = 0;
-  if (t > T12) { const u = eInOut(seg(t, T12 + .1, T12 + 3.2)); mapu = eInOut(seg(t, T12 + .3, T12 + 3.0)); Z = Math.exp(lerp(Math.log(Z), Math.log(ZEND), u)); const m = mp(MC[0], MC[1], 1); x = lerp(x, m[0], u); y = lerp(y, m[1], u) + u * 90 / Z; roll = lerp(roll, 0, u); }
+  if (t > T12) { const u = eInOut(seg(t, T12 + .1, T12 + 3.2)); mapu = eInOut(seg(t, T12 + .3, T12 + 3.0)); Z = Math.exp(lerp(Math.log(Z), Math.log(ZEND), u)); x = lerp(x, MC[0], u); y = lerp(y, MC[1], u); roll = lerp(roll, 0, u); }
   return { x, y, Z, roll, s, i, mapu };
 }
 // line head: always a little ahead of the camera, drawing the road it travels on
@@ -439,10 +441,10 @@ function background() {
 function drawScene(t) {
   const cam = camAt(t); MAPU = cam.mapu; background();
   c.setTransform(K, 0, 0, K, 0, 0); c.translate(540, 1000); c.rotate(cam.roll); c.scale(cam.Z, cam.Z); c.translate(-cam.x, -cam.y);
-  if (MAPU > 0) { const x0 = Math.min(...ST.map(s => s.x)) - 650, x1 = Math.max(...ST.map(s => s.x)) + 650, yb = YB + LY + 1500, yt = YT - 900, o = mp(x0, yb), r = mp(x1, yb), tp = mp(x0, yt), w = 3 / cam.Z, ah = 16 / cam.Z, ax = eInOut(seg(t, T12 + 1.6, T12 + 2.8));
+  if (MAPU > 0) { const x0 = GX0 - 700, x1 = GX1 + 700, yb = GYB, yt = GYT - 900, o = mp(x0, yb), r = mp(x1, yb), tp = mp(x0, yt), w = 3 / cam.Z, ah = 16 / cam.Z, ax = eInOut(seg(t, T12 + 1.6, T12 + 2.8));
     if (ax > 0) { c.save(); c.globalAlpha = .4 * MAPU; c.strokeStyle = WHITE; c.fillStyle = WHITE; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); c.moveTo(o[0], lerp(o[1], tp[1], 0)); c.lineTo(o[0], lerp(o[1], tp[1], ax)); c.moveTo(o[0], o[1]); c.lineTo(lerp(o[0], r[0], ax), o[1]); c.stroke();
       const yT = lerp(o[1], tp[1], ax), xR = lerp(o[0], r[0], ax); c.beginPath(); c.moveTo(o[0], yT - ah); c.lineTo(o[0] - ah * .7, yT + ah * .3); c.lineTo(o[0] + ah * .7, yT + ah * .3); c.fill(); c.beginPath(); c.moveTo(xR + ah, o[1]); c.lineTo(xR - ah * .3, o[1] - ah * .7); c.lineTo(xR - ah * .3, o[1] + ah * .7); c.fill(); c.restore(); } }
-  if (MAPU > 0) { const fa = MAPU * eOut(seg(t, T12 + 1.2, T12 + 2.6)), by = mp(0, YB + LY + 1500)[1];
+  if (MAPU > 0) { const fa = MAPU * eOut(seg(t, T12 + 1.2, T12 + 2.6)), by = GYB;
     if (fa > 0) { const pm = PATH.map(p => mp(p[0], p[1])), ty = Math.min(...pm.map(p => p[1])), g = c.createLinearGradient(0, ty, 0, by); g.addColorStop(0, `rgba(${TQ},${.34 * fa})`); g.addColorStop(.6, `rgba(${TQ},${.12 * fa})`); g.addColorStop(1, `rgba(${TQ},0)`);
       c.save(); c.fillStyle = g; c.beginPath(); c.moveTo(pm[0][0], by); pm.forEach(p => c.lineTo(...p)); c.lineTo(pm[pm.length - 1][0], by); c.closePath(); c.fill();
       const vg = c.createLinearGradient(0, ty, 0, by); vg.addColorStop(0, `rgba(${TQ},${.5 * fa})`); vg.addColorStop(1, `rgba(${TQ},0)`); c.strokeStyle = vg; c.lineWidth = 2.5 / cam.Z; c.beginPath();
@@ -450,15 +452,15 @@ function drawScene(t) {
   const vis = i => { const [x, y] = mp(ST[i].x, ST[i].y); return Math.abs(x - cam.x) < 1500 / cam.Z && Math.abs(y - cam.y) < 1900 / cam.Z && (t > ST[i].T - 1.1 || MAPU > 0); };
   // roadmap: faint dashed full route + bright drawn part with a glowing head
   const ls = lineAt(t), pts = PATH.map(p => mp(p[0], p[1])), nk = Math.floor(ls * SPS);
-  const lw = 1 / Math.min(1, Math.max(cam.Z, .35));
+  const lw = Math.max(1 / Math.min(1, Math.max(cam.Z, .35)), .34 / cam.Z);
   c.save(); c.globalAlpha = .22; c.strokeStyle = TURQ; c.lineWidth = 5 * lw; c.setLineDash([10 * lw, 22 * lw]); c.beginPath(); pts.forEach((p, k) => k ? c.lineTo(...p) : c.moveTo(...p)); c.stroke(); c.restore();
   const drawn = pts.slice(0, nk + 1); if (nk < pts.length - 1) { const f = ls * SPS - nk; drawn.push([lerp(pts[nk][0], pts[nk + 1][0], f), lerp(pts[nk][1], pts[nk + 1][1], f)]); }
   if (drawn.length > 1) { glowLine(drawn, 1, 11 * lw); const e = drawn[drawn.length - 1]; if (MAPU < 1) { glow(e[0], e[1], 90 * lw, .7 * (1 - MAPU)); disc(e[0], e[1], 15 * lw, WHITE, 1 - MAPU); } }
-  for (let i = 0; i < N; i++) { if (ls < i - .02) continue; const [x, y] = mp(LP[i][0], LP[i][1]); const a = seg(ls, i - .02, i + .04); ring(x, y, 34 * lw, TURQ, 6 * lw, a); disc(x, y, 14 * lw, WHITE, a); if (MAPU > 0) glow(x, y, 120 * lw, .4 * MAPU * (.7 + .3 * sin(t * 4 + i))); }
+  for (let i = 0; i < N; i++) { if (ls < i - .02) continue; const [x, y] = mp(LP[i][0], LP[i][1]); const a = seg(ls, i - .02, i + .04); const b = a * (1 - MAPU); if (b > 0) { ring(x, y, 34 * lw, TURQ, 6 * lw, b); disc(x, y, 14 * lw, WHITE, b); } if (MAPU > 0 && i === N - 1) { glow(x, y, 60 / cam.Z, .5 * MAPU * (.8 + .2 * sin(t * 4))); disc(x, y, 7 / cam.Z, WHITE, MAPU); } }
   for (let i = 0; i < N; i++) { if (!vis(i)) continue; const [x, y] = mp(ST[i].x, ST[i].y); const tt = i < N - 1 ? Math.min(t, ST[i + 1].T + .4) : t;
     const det = seg(cam.Z, .3, .5), lv = i < N - 1 && t < T12 ? 1 - eIn(seg(t, ST[i + 1].T - PRE - .1, ST[i + 1].T - PRE + .45)) : 1; c.save(); c.translate(x, y);
     if (det > 0 && lv > 0) { c.save(); c.globalAlpha *= det * lv; c.translate(0, -(1 - lv) * 160); c.scale(.9 + .1 * lv, .9 + .1 * lv); glow(0, 0, 700, .12); if (i === N - 1) c.scale(.8, .8); S[i](tt); c.restore(); }
-    if (det < 1) { const a = (1 - det) * seg(t, T12 + .8 + i * .05, T12 + 1.6 + i * .05), s = i === N - 1 ? 820 : 640, side = 0; c.translate(0, -(s * .5 + 380) * a); if (side) { c.save(); c.globalAlpha = a * .6; c.strokeStyle = TURQ; c.lineWidth = 2.5 / cam.Z; c.beginPath(); c.moveTo(0, 0); c.lineTo(side, 0); c.stroke(); c.restore(); } glow(side, 0, s * 1.2, .35 * a); tile(side, 0, s * eBack(a), i === 0 || i === N - 1 ? 'navy' : i % 2 ? 'turq' : 'white', SUM[i], a); }
+    // v9: the final graph has no icons (user 2027-01-01)
     c.restore(); }
 }
 // ——— screen-space overlays: keywords + end texts (drawn sharp, after the blur) ———
