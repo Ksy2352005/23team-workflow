@@ -35,7 +35,7 @@ const MAN = await (await fetch('assets/manifest.json')).json().catch(() => ({}))
 const ASSET = {}; for (const [k, f] of Object.entries(MAN)) if (typeof f === 'string') ASSET[k] = await img('assets/' + f);
 
 // ——— timeline ———
-BRK = TL.stations.slice(1).map(s => { const i = T0(s.word, s.after || 0, true); return +((WORDS[i - 1][2] + WORDS[i][1]) / 2).toFixed(3); });
+BRK = TL.stations.slice(1).map(s => { const i = T0(s.word, s.after || 0, true); return +((WORDS[i - 1][2] + WORDS[i][1]) / 2).toFixed(3); }); { const i = T0('Book', 104, true); BRK.push(+((WORDS[i - 1][2] + WORDS[i][1]) / 2).toFixed(3)); }
 const ST = TL.stations.map(s => ({ ...s, T: T(s.word, s.after || 0, true) }));
 const N = ST.length, T12 = T('We', 100.9), DUR = +(tmap(WORDS[WORDS.length - 1][2]) + 2.6).toFixed(2); window.DUR = DUR;
 const PRE = 1.75, POST = .45; // camera travel between stations: starts PRE s before the station's word, lands POST s after
@@ -62,7 +62,7 @@ const pathAt = s => { const f = clamp(s, 0, N - 1) * SPS, i = Math.min(PATH.leng
 // ——— camera ———
 const YS = ST.map(s => s.y), YB = Math.max(...YS), YT = Math.min(...YS), ZEND = .08, MSY = (980 / ZEND - 1500) / Math.max(1, YB - YT), MC = [(Math.max(...ST.map(s => s.x)) + Math.min(...ST.map(s => s.x))) / 2, (YB + YT) / 2 + LY * .5];
 let MAPU = 0;
-function mp(x, y, u = MAPU) { if (u <= 0) return [x, y]; const th = -.05 * u, sy = 1 - (1 - MSY) * u, dx = x - MC[0], dy = (y - MC[1]) * sy; return [MC[0] + dx * cos(th) - dy * sin(th), MC[1] + dx * sin(th) + dy * cos(th)]; }
+function mp(x, y, u = MAPU) { if (u <= 0) return [x, y]; const th = 0, sy = 1 - (1 - MSY) * u, dx = x - MC[0], dy = (y - MC[1]) * sy; return [MC[0] + dx * cos(th) - dy * sin(th), MC[1] + dx * sin(th) + dy * cos(th)]; }
 function stIndex(t) { let i = 0; for (let k = 1; k < N; k++) if (t >= ST[k].T - PRE) i = k; return i; }
 function camAt(t) {
   const i = stIndex(t), wS = ST[i].T - PRE, wE = ST[i].T + POST, nS = i < N - 1 ? ST[i + 1].T - PRE : T12;
@@ -74,7 +74,7 @@ function camAt(t) {
   else Z = hold(seg(t, wE, nS));
   Z *= 1.08; let [x, y] = pathAt(s); y -= LY; x += 10 * sin(t * .6); y += 8 * sin(t * .45 + 1);
   let mapu = 0;
-  if (t > T12) { const u = eInOut(seg(t, T12 + .1, T12 + 3.6)); mapu = eInOut(seg(t, T12 + .4, T12 + 3.4)); Z = Math.exp(lerp(Math.log(Z), Math.log(ZEND), u)); const m = mp(MC[0], MC[1], 1); x = lerp(x, m[0], u); y = lerp(y, m[1], u) + u * 90 / Z; roll = lerp(roll, 0, u); }
+  if (t > T12) { const u = eInOut(seg(t, T12 + .1, T12 + 3.2)); mapu = eInOut(seg(t, T12 + .3, T12 + 3.0)); Z = Math.exp(lerp(Math.log(Z), Math.log(ZEND), u)); const m = mp(MC[0], MC[1], 1); x = lerp(x, m[0], u); y = lerp(y, m[1], u) + u * 90 / Z; roll = lerp(roll, 0, u); }
   return { x, y, Z, roll, s, i, mapu };
 }
 // line head: always a little ahead of the camera, drawing the road it travels on
@@ -215,7 +215,6 @@ S[0] = t => {
   const items = ic.map((n, k) => { const p = spring(t, tE - .1 + k * .07, .8), q = k / 5 * PI * 2 + t * .45 - 1.9, z = sin(q); return { n, m: ms[k], p, x: cos(q) * 370 * p, y: z * 150 * p - 10, z }; });
   const draw = it => tile(it.x, it.y, 128 * it.p * (.78 + .22 * (it.z + 1) / 2), it.m, it.n, clamp(it.p * 2) * (.6 + .4 * (it.z + 1) / 2));
   items.filter(i => i.z < 0).forEach(draw);
-  arcDraw(0, -10, 245, `rgba(${TQ},.5)`, 4, eOut(seg(t, .6, 1.9)), 1, -PI / 2 + t * .2);
   const lp = sc * (1 + .04 * spring(t, tG - .05, .5) * (1 - seg(t, tG + .5, tG + 1)));
   c.save(); c.translate(0, -10); c.scale(lp, lp); gbox(0, 0, 310, 310, 80, 'navy', .07, .55); logoImg(0, 0, 200); c.restore();
   items.filter(i => i.z >= 0).forEach(draw);
@@ -407,7 +406,20 @@ const SUM = ['logo', 'target', 'camera', 'palette', 'megaphone', 'calendar', 'te
   fx(T('publishing') + .1, 'swoosh-2', .5);                                                      // paper plane
   fx(T('approval') - .16, 'stamp-2', .9);                                                        // approval stamp
   fx(T('one', 96) - .75, 'reveal-1', .5);                                                        // one team
-  fx(T12, 'travel-3', .8); fx(T('Book', 104) - .2, 'check-1', .7);                               // pull back to the map, CTA
+  fx(T12, 'travel-3', .8);                               // pull back to the map, CTA
+  // v7 (user 2027-01-01: "more sound effects on each section, but subtle, low volume and making sense"): quiet, one per visible action
+  ['camera', 'video', 'palette', 'phone', 'megaphone'].forEach((_, k) => fx(T('everything') - .1 + k * .07 + .05, 'pop-1', .16));   // icons orbit out
+  fx(T('grow') - .05, 'chime-3', .22);                                                           // the logo pulses
+  fx(T('Without', 13) + .1, 'pop-1', .2); fx(T('never', 16) + .05, 'pop-1', .16);                 // photo / no one sees
+  fx(T('find', 38) - .05, 'tick-1', .3); ['interested', 'targeted'].forEach(w => fx(T(w, 38), 'pop-1', .18));  // crosshair locks on
+  fx(T('Consistency') - .1, 'flip-1', .25); fx(T('views', 52) + .05, 'chime-3', .18); fx(T('followers', 52) + .05, 'chime-3', .18); // calendar, views, followers
+  fx(T('Monthly') - .3, 'flip-2', .22); ['track', 'review', 'plan'].forEach(w => fx(T(w, 55) - .05, 'check-2', .35));    // meeting agenda ticks
+  fx(T('time', 63) - .1, 'tick-1', .35); fx(T('time', 63) + .35, 'tick-1', .28);                 // clock
+  ['content', 'advertising', 'social'].forEach(w => fx(T(w, 66) - .1, 'pop-1', .16));            // worries
+  fx(T('see', 78) - .1, 'pop-1', .2); fx(T('recognize', 79) - .1, 'pop-1', .2); fx(T('trust', 80) - .1, 'chime-3', .2); // eye, heart, shield
+  { let tt = T('day', 84), gap = .55, n = 0; while (n < 4) { fx(tt + .02, 'flip-1', .2 - n * .03); tt += gap; gap = Math.max(.14, gap * .72); n++; } } // calendar pages
+  ['photographer', 'videographer', 'designer', 'social', 'advertising'].forEach(w => fx(T(w, 88) - .15, 'pop-1', .2));   // team joins
+  { const tb = T('Book', 104); fx(tb - .4, 'swoosh-1', .3); fx(tb + .1, 'pop-1', .2); fx(tb + .7, 'pop-1', .18); fx(tb + .75, 'check-2', .45); }  // meeting, booked day
   window.CUES.sfx = F.sort((a, b) => a[0] - b[0]); }
 
 // ——— scene ———
@@ -417,9 +429,9 @@ function background() {
 function drawScene(t) {
   const cam = camAt(t); MAPU = cam.mapu; background();
   c.setTransform(K, 0, 0, K, 0, 0); c.translate(540, 1000); c.rotate(cam.roll); c.scale(cam.Z, cam.Z); c.translate(-cam.x, -cam.y);
-  if (MAPU < 1) { const g0 = 1000, x0 = Math.floor((cam.x - 3200) / g0) * g0, y0 = Math.floor((cam.y - 3200) / g0) * g0; c.save(); c.globalAlpha = .07 * (1 - MAPU); c.strokeStyle = TURQ; c.lineWidth = 2 / cam.Z; c.beginPath();
-    for (let k = 0; k <= 7; k++) { c.moveTo(x0 + k * g0, y0); c.lineTo(x0 + k * g0, y0 + 7 * g0); c.moveTo(x0, y0 + k * g0); c.lineTo(x0 + 7 * g0, y0 + k * g0); } c.stroke(); c.restore(); }
-  if (MAPU > 0) { c.save(); c.globalAlpha = .16 * MAPU; c.strokeStyle = TURQ; c.lineWidth = 1.5 / cam.Z; c.beginPath(); for (let x = -4000; x <= 4000; x += 1000) { c.moveTo(...mp(x, YT - 4000)); c.lineTo(...mp(x, YB + 4000)); } for (let y = YT - 4000; y <= YB + 4000; y += 4000) { c.moveTo(...mp(-4000, y)); c.lineTo(...mp(4000, y)); } c.stroke(); c.restore(); }
+  if (MAPU > 0) { const x0 = Math.min(...ST.map(s => s.x)) - 650, x1 = Math.max(...ST.map(s => s.x)) + 650, yb = YB + LY + 700, yt = YT - 900, o = mp(x0, yb), r = mp(x1, yb), tp = mp(x0, yt), w = 3 / cam.Z, ah = 16 / cam.Z, ax = eInOut(seg(t, T12 + 1.6, T12 + 2.8));
+    if (ax > 0) { c.save(); c.globalAlpha = .4 * MAPU; c.strokeStyle = WHITE; c.fillStyle = WHITE; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); c.moveTo(o[0], lerp(o[1], tp[1], 0)); c.lineTo(o[0], lerp(o[1], tp[1], ax)); c.moveTo(o[0], o[1]); c.lineTo(lerp(o[0], r[0], ax), o[1]); c.stroke();
+      const yT = lerp(o[1], tp[1], ax), xR = lerp(o[0], r[0], ax); c.beginPath(); c.moveTo(o[0], yT - ah); c.lineTo(o[0] - ah * .7, yT + ah * .3); c.lineTo(o[0] + ah * .7, yT + ah * .3); c.fill(); c.beginPath(); c.moveTo(xR + ah, o[1]); c.lineTo(xR - ah * .3, o[1] - ah * .7); c.lineTo(xR - ah * .3, o[1] + ah * .7); c.fill(); c.restore(); } }
   const vis = i => { const [x, y] = mp(ST[i].x, ST[i].y); return Math.abs(x - cam.x) < 1500 / cam.Z && Math.abs(y - cam.y) < 1900 / cam.Z && (t > ST[i].T - 1.1 || MAPU > 0); };
   // roadmap: faint dashed full route + bright drawn part with a glowing head
   const ls = lineAt(t), pts = PATH.map(p => mp(p[0], p[1])), nk = Math.floor(ls * SPS);
@@ -445,13 +457,33 @@ function keywords(t) {
       const u = k.keepIn[j] ? 1 : eOut(seg(t, k.t0 + d, k.t0 + d + k.ed)), v = k.keepOut[j] ? 0 : eIn(seg(t, k.t1 + d * .5, k.t1 + d * .5 + k.xd)); if (u <= 0 || v >= 1) return;
       c.save(); c.beginPath(); c.rect(0, y - size * .62, 1080, size * 1.22); c.clip(); txt(s, 540, y + (1 - u) * size * 1.1 - v * size * 1.1, size, acc ? TURQ : WHITE); c.restore(); }); }
 }
+// CTA: the map steps back and a meeting plays out: two people at a table talking, a calendar with the booked day
+function meeting(t, tb) {
+  const mu = eInOut(seg(t, tb - .55, tb + .05)); if (mu <= 0) return;
+  const g = c.createRadialGradient(540, 1000, 0, 540, 1000, 1300); g.addColorStop(0, `rgba(8,34,104,${.94 * mu})`); g.addColorStop(.5, `rgba(0,17,63,${.96 * mu})`); g.addColorStop(1, `rgba(0,2,8,${.97 * mu})`); c.fillStyle = g; c.fillRect(0, 420, 1080, 1500);
+  const pl = spring(t, tb - .35, .7), pr = spring(t, tb - .2, .7), tp = spring(t, tb - .45, .8), cp = spring(t, tb + .05, .75);
+  glow(540, 1050, 520, .22 * mu);
+  person(360 - (1 - pl) * 120, 1190, 190, 'white', 1, clamp(pl * 2), 1, { hop: -10 * sin(PI * seg(t, tb + 1.2, tb + 1.5)) });
+  person(720 + (1 - pr) * 120, 1190, 190, 'turq', 1, clamp(pr * 2), -1, { hop: -10 * sin(PI * seg(t, tb + 1.9, tb + 2.2)) });
+  if (tp > .01) { c.save(); c.translate(540, 1150); c.scale(tp, tp); softShadow(0, 110, 330, 30, .5); fillRR(-220, 20, 26, 90, 10, '#0a2466'); fillRR(194, 20, 26, 90, 10, '#0a2466'); gbox(0, 0, 640, 56, 28, 'white', .12, .55);
+    gbox(-150, -52, 78, 50, 12, 'turq', .1, .3); gbox(150, -52, 78, 50, 12, 'navy', .1, .3); c.restore(); }
+  // speech: the two take turns
+  const talk = [[tb + .15, 0], [tb + .75, 1], [tb + 1.35, 0], [tb + 1.95, 1], [tb + 2.55, 0]];
+  talk.forEach(([t0, k]) => { const u = spring(t, t0, .45), v = seg(t, t0 + .5, t0 + .7); if (u <= 0 || v >= 1) return; const x = k ? 760 : 320, y = 860, r = 58 * u;
+    c.save(); if (!k) { c.translate(2 * x, 0); c.scale(-1, 1); } bubble(x, y, r, '', 1 - v, k ? 'turq' : 'white'); c.restore();
+    [-1, 0, 1].forEach(j => disc(x + j * r * .34, y + r * .05, r * .1 * (1 + .25 * sin(t * 12 + j)), k ? WHITE : NAVY, 1 - v)); });
+  // the booked day
+  if (cp > .01) { c.save(); c.translate(540, 760 + 6 * sin(t * 1.6)); c.scale(cp, cp); c.rotate(-.04); glow(0, 0, 220, .3); const ck = eOut(seg(t, tb + .55, tb + .95));
+    calendarCard(0, 0, 230, 210, 4, 3, (n, x, y, w, h) => { if (n !== 6) return; fillRR(x - w / 2, y - h / 2, w, h, w * .2, `rgba(${TQ},${ck})`); if (ck > 0) check(x, y, w * .55, WHITE, ck, w * .12); }, 1); c.restore(); }
+}
 function endTexts(t) {
   if (t < T12) return; c.setTransform(K, 0, 0, K, 0, 0);
   const line = (s, y, size, col, t0, font = 'MBlack') => { const u = eOut(seg(t, t0, t0 + .6)); if (u <= 0) return; c.save(); c.beginPath(); c.rect(0, y - size * .65, 1080, size * 1.3); c.clip(); txt(s, 540, y + (1 - u) * size * 1.2, size, col, font); c.restore(); };
   line('ONE TEAM.', 250, 118, WHITE, T12 + .5); line('FULL SERVICE MARKETING.', 360, 62, TURQ, T12 + .8);
+  const tb = T('Book', 104); meeting(t, tb);
   const tl = T('limited'), lp = eOut(seg(t, tl - .15, tl + .45)); if (lp > 0) { c.save(); c.globalAlpha = lp; c.translate(0, (1 - lp) * 30); c.font = '700 38px Montserrat'; const w = c.measureText('LIMITED CLIENT AVAILABILITY').width + 110;
     c.strokeStyle = 'rgba(244,247,255,.55)'; c.lineWidth = 3; rr(c, 540 - w / 2, 1440, w, 76, 38); c.stroke(); glow(540 - w / 2 + 40, 1478, 30 + 10 * sin(t * 5), .6); disc(540 - w / 2 + 40, 1478, 10, TURQ); txt('LIMITED CLIENT AVAILABILITY', 540 + 18, 1480, 38, WHITE, 'Montserrat'); c.restore(); }
-  const tb = T('Book', 104), bp = spring(t, tb - .2, .7); if (bp > 0) { const pu = 1 + .035 * sin(Math.max(0, t - tb - .6) * 4); c.save(); c.translate(540, 1620); c.scale(bp * pu, bp * pu); glow(0, 0, 420, .35); gbox(0, 0, 620, 128, 64, 'turq', .07, .5); txt('BOOK A MEETING', 0, 4, 54, NAVY); c.restore(); }
+  const bp = spring(t, tb + .35, .7); if (bp > 0) { const pu = 1 + .035 * sin(Math.max(0, t - tb - .6) * 4); c.save(); c.translate(540, 1620); c.scale(bp * pu, bp * pu); glow(0, 0, 420, .35); gbox(0, 0, 620, 128, 64, 'turq', .07, .5); txt('BOOK A MEETING', 0, 4, 54, NAVY); c.restore(); }
   line('23team.hu', 1760, 50, WHITE, T('meeting', 104.5) + .3, 'Montserrat');
 }
 // ——— motion blur: average sub-frames while the camera moves fast ———

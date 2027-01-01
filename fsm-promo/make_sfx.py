@@ -11,6 +11,10 @@ LIB = {
   'shutter': (0.5, 'professional DSLR camera shutter click, crisp mechanical single shot'),
   'stamp': (0.7, 'rubber stamp pressed firmly onto paper on a desk, soft heavy muted thud'),
   'reveal': (2.2, 'elegant soft cinematic logo reveal, warm airy shimmer swell resolving into a soft low hit'),
+  'pop': (0.5, 'tiny soft muted bubble pop of a small icon appearing on screen, gentle, rounded, quiet'),
+  'flip': (0.6, 'single soft paper calendar page being torn off and flipped, light crisp paper rustle'),
+  'chime': (1.0, 'very soft gentle notification chime, single warm glassy bell tone, short tail, subtle'),
+  'tick': (0.5, 'single soft clock tick, muted, clean, subtle'),
   'swoosh': (0.7, 'short soft air swoosh of a small card sliding into place, subtle'),
 }
 os.makedirs(HERE, exist_ok=True)
