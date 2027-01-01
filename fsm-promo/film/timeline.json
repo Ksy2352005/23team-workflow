@@ -3,80 +3,80 @@
  "stations": [
   {
    "name": "One team",
-   "x": -5015,
+   "x": -4875,
    "y": 0,
    "word": "Need"
   },
   {
    "name": "Strategy",
-   "x": -3515,
-   "y": -4200,
+   "x": -3875,
+   "y": -2990,
    "word": "Posting"
   },
   {
    "name": "Content",
-   "x": -2265,
-   "y": -8400,
+   "x": -3025,
+   "y": -6180,
    "word": "Without",
    "after": 14
   },
   {
    "name": "Design",
-   "x": -815,
-   "y": -12600,
+   "x": -2075,
+   "y": -9580,
    "word": "The",
    "after": 22
   },
   {
    "name": "Advertising",
-   "x": 235,
-   "y": -16800,
+   "x": -1275,
+   "y": -13200,
    "word": "Even"
   },
   {
    "name": "Publishing",
-   "x": 1385,
-   "y": -21000,
+   "x": -375,
+   "y": -17060,
    "word": "Consistency"
   },
   {
    "name": "Monthly meeting",
-   "x": 2185,
-   "y": -25200,
+   "x": 475,
+   "y": -21180,
    "word": "Monthly"
   },
   {
    "name": "Approval",
-   "x": 3085,
-   "y": -29400,
+   "x": 1425,
+   "y": -25570,
    "word": "Every",
    "after": 59.9
   },
   {
    "name": "Your time",
-   "x": 3685,
-   "y": -33600,
+   "x": 2225,
+   "y": -30250,
    "word": "Your",
    "after": 63.5
   },
   {
    "name": "Trust",
-   "x": 4335,
-   "y": -37800,
+   "x": 3125,
+   "y": -35240,
    "word": "You",
    "after": 73
   },
   {
    "name": "Every day",
-   "x": 4715,
-   "y": -42000,
+   "x": 3975,
+   "y": -40560,
    "word": "Every",
    "after": 83.5
   },
   {
    "name": "One team",
-   "x": 5015,
-   "y": -46200,
+   "x": 4875,
+   "y": -46230,
    "word": "Your",
    "after": 87.5
   }
