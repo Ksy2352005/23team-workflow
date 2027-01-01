@@ -30,6 +30,7 @@ const img = src => new Promise(res => { const im = new Image(); im.onload = () =
 const LOGO = await img('logo-23.png');
 const tint = col => { const o = document.createElement('canvas'); o.width = LOGO.width; o.height = LOGO.height; const g = o.getContext('2d'); g.drawImage(LOGO, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, o.width, o.height); return o; };
 const LOGO_W = tint(WHITE), LOGO_N = tint(NAVY);
+const BRAND = { fb: await img('assets/logos/facebook.png'), ig: await img('assets/logos/instagram.png'), tt: await img('assets/logos/tiktok.png'), yt: await img('assets/logos/youtube.png') }; // the platforms' own app logos
 const MAN = await (await fetch('assets/manifest.json')).json().catch(() => ({}));
 const ASSET = {}; for (const [k, f] of Object.entries(MAN)) if (typeof f === 'string') ASSET[k] = await img('assets/' + f);
 
@@ -106,6 +107,8 @@ function logoImg(x, y, w, im = LOGO_W, a = 1) { if (w <= 1 || a <= 0) return; co
 // icon tile: glossy rounded square with a glyph name, 'logo', or a painter fn(s, palette)
 function tile(x, y, s, m, icon, a = 1, rot = 0, p = 1) { if (s <= 1 || a <= 0) return; c.save(); c.globalAlpha *= a; c.translate(x, y); c.rotate(rot);
   gbox(0, 0, s, s, s * .26, m, .07, .45); if (typeof icon === 'function') icon(s, PAL[m]); else if (icon === 'logo') logoImg(0, -s * .01, s * .62, m === 'white' ? LOGO_N : LOGO_W); else if (icon) glyph(c, icon, 0, -s * .02, s * .3, PAL[m], p); c.restore(); }
+function brandLogo(x, y, s, k, a = 1, rot = 0) { const im = BRAND[k]; if (!im || s <= 1 || a <= 0) return; const w = k === 'yt' ? s * 1.18 : s, h = w * im.height / im.width;
+  c.save(); c.globalAlpha *= a; c.translate(x, y); c.rotate(rot); c.shadowColor = 'rgba(0,0,8,.5)'; c.shadowBlur = s * .22 * K; c.shadowOffsetY = s * .09 * K; c.drawImage(im, -w / 2, -h / 2, w, h); c.restore(); }
 function txt(s, x, y, size, col, font = 'MBlack', align = 'center', a = 1) { if (a <= 0) return; c.save(); c.globalAlpha *= a; c.font = `${font === 'MBlack' ? 900 : 700} ${size}px ${font}`; c.textAlign = align; c.textBaseline = 'middle'; c.fillStyle = col; c.fillText(s, x, y); c.restore(); }
 // person: feet at (x,y), s ≈ body height unit
 function person(x, y, s, m = 'white', mood = 0, a = 1, look = 0, opt = {}) { if (a <= 0 || s <= 1) return; c.save(); c.globalAlpha *= a;
@@ -278,7 +281,7 @@ S[4] = t => {
   if (t > tF - .2 && t < tRe) { let px = 0, py = 120; for (let k = 0; k < locks.length; k++) { const [i, tt] = locks[k], [x, y] = crowd[i], prev = k ? crowd[locks[k - 1][0]] : [0, 200], u = eInOut(seg(t, tt - .3, tt + .05)); if (t >= tt - .3) { px = lerp(prev[0], x, u); py = lerp(prev[1] - 80, y - 80, u); } }
     crosshair(px, py, 60, spring(t, tF - .2, .4) * (1 - seg(t, tRe - .3, tRe)), t * .8); }
   const pl = [['fb', -310, -370, 'navy'], ['ig', -320, -170, 'turq'], ['tt', 320, -370, 'navy'], ['yt', 320, -170, 'turq']];
-  pl.forEach(([k, x, y, m], j) => { const p = spring(t, tRe - 1 + j * .16, .7); if (p <= 0) return; const e = clamp(p); tile(lerp(0, x, e), lerp(-255, y, e) + 6 * sin(t * 1.3 + j), 118 * p, m, s => PLAT[k](s), clamp(p * 2), (x < 0 ? -1 : 1) * .06); });
+  pl.forEach(([k, x, y, m], j) => { const p = spring(t, tRe - 1 + j * .16, .7); if (p <= 0) return; const e = clamp(p); brandLogo(lerp(0, x, e), lerp(-255, y, e) + 6 * sin(t * 1.3 + j), 118 * p, k, clamp(p * 2), (x < 0 ? -1 : 1) * .06); });
   locks.forEach(([i], k) => { const [x, y] = crowd[i], u = eOut(seg(t, tTa - .4 + k * .12, tTa + .3 + k * .12)); if (u <= 0) return; const pts = quad([0, -120], [x, y - 120], x * .3, -40, 20); glowLine(pts, u, 5, .9); if (u >= 1) { const d = pts[Math.floor(((t * 1.5 + k * .25) % 1) * 20)]; disc(d[0], d[1], 9, WHITE); } });
 };
 S[5] = t => {
