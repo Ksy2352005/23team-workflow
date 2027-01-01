@@ -52,7 +52,10 @@ window.CUES = { whips: ST.slice(1).map(s => +(s.T - PRE).toFixed(3)), lands: ST.
 // ——— roadmap path (Catmull-Rom through each station's line point) ———
 const LY = 520, SPS = 60;
 const LP = ST.map(s => [s.x, s.y + LY]); const PATH = [];
-for (let i = 0; i < N - 1; i++) for (let j = 0; j < SPS; j++) PATH.push([lerp(LP[i][0], LP[i + 1][0], j / SPS), lerp(LP[i][1], LP[i + 1][1], j / SPS)]);
+for (let i = 0; i < N - 1; i++) { const p0 = LP[Math.max(0, i - 1)], p1 = LP[i], p2 = LP[i + 1], p3 = LP[Math.min(N - 1, i + 2)], raw = [];
+  for (let k = 0; k <= 80; k++) { const u = k / 80, u2 = u * u, u3 = u2 * u; raw.push([0, 1].map(d => .5 * (2 * p1[d] + (-p0[d] + p2[d]) * u + (2 * p0[d] - 5 * p1[d] + 4 * p2[d] - p3[d]) * u2 + (-p0[d] + 3 * p1[d] - 3 * p2[d] + p3[d]) * u3))); }
+  const L = [0]; for (let k = 1; k < raw.length; k++) L.push(L[k - 1] + Math.hypot(raw[k][0] - raw[k - 1][0], raw[k][1] - raw[k - 1][1]));
+  for (let j = 0; j < SPS; j++) { const l = j / SPS * L[80]; let k = 1; while (L[k] < l) k++; const f = (l - L[k - 1]) / (L[k] - L[k - 1] || 1); PATH.push([lerp(raw[k - 1][0], raw[k][0], f), lerp(raw[k - 1][1], raw[k][1], f)]); } }
 PATH.push(LP[N - 1]);
 const pathAt = s => { const f = clamp(s, 0, N - 1) * SPS, i = Math.min(PATH.length - 2, Math.floor(f)), k = f - i; return [lerp(PATH[i][0], PATH[i + 1][0], k), lerp(PATH[i][1], PATH[i + 1][1], k)]; };
 
@@ -66,7 +69,7 @@ function camAt(t) {
   let s = i, Z = 1, roll = 0;
   const hold = u => 1 + .05 * eSine(u);
   if (i > 0 && t < wE) { const u = seg(t, wS, wE); s = i - 1 + eInOut(u); Z = lerp(1.05, 1, eInOut(u)) * (1 - .56 * sin(PI * u) ** 1.2);
-    roll = (i % 2 ? .045 : -.045) * sin(PI * u); }
+    const a = pathAt(s - .02), b = pathAt(s + .02), dx = (b[0] - a[0]) / (Math.hypot(b[0] - a[0], b[1] - a[1]) || 1); roll = .11 * dx * sin(PI * u) ** .7; }
   else if (i === 0) { const u = seg(t, 0, 1.4); Z = lerp(.32, 1, eInOut(u)) * hold(seg(t, 1.4, nS)); roll = .07 * (1 - eInOut(u)); }
   else Z = hold(seg(t, wE, nS));
   Z *= 1.08; let [x, y] = pathAt(s); y -= LY; x += 10 * sin(t * .6); y += 8 * sin(t * .45 + 1);
@@ -414,6 +417,8 @@ function background() {
 function drawScene(t) {
   const cam = camAt(t); MAPU = cam.mapu; background();
   c.setTransform(K, 0, 0, K, 0, 0); c.translate(540, 1000); c.rotate(cam.roll); c.scale(cam.Z, cam.Z); c.translate(-cam.x, -cam.y);
+  if (MAPU < 1) { const g0 = 1000, x0 = Math.floor((cam.x - 3200) / g0) * g0, y0 = Math.floor((cam.y - 3200) / g0) * g0; c.save(); c.globalAlpha = .07 * (1 - MAPU); c.strokeStyle = TURQ; c.lineWidth = 2 / cam.Z; c.beginPath();
+    for (let k = 0; k <= 7; k++) { c.moveTo(x0 + k * g0, y0); c.lineTo(x0 + k * g0, y0 + 7 * g0); c.moveTo(x0, y0 + k * g0); c.lineTo(x0 + 7 * g0, y0 + k * g0); } c.stroke(); c.restore(); }
   if (MAPU > 0) { c.save(); c.globalAlpha = .16 * MAPU; c.strokeStyle = TURQ; c.lineWidth = 1.5 / cam.Z; c.beginPath(); for (let x = -4000; x <= 4000; x += 1000) { c.moveTo(...mp(x, YT - 4000)); c.lineTo(...mp(x, YB + 4000)); } for (let y = YT - 4000; y <= YB + 4000; y += 4000) { c.moveTo(...mp(-4000, y)); c.lineTo(...mp(4000, y)); } c.stroke(); c.restore(); }
   const vis = i => { const [x, y] = mp(ST[i].x, ST[i].y); return Math.abs(x - cam.x) < 1500 / cam.Z && Math.abs(y - cam.y) < 1900 / cam.Z && (t > ST[i].T - 1.1 || MAPU > 0); };
   // roadmap: faint dashed full route + bright drawn part with a glowing head
@@ -426,7 +431,7 @@ function drawScene(t) {
   for (let i = 0; i < N; i++) { if (!vis(i)) continue; const [x, y] = mp(ST[i].x, ST[i].y); const tt = i < N - 1 ? Math.min(t, ST[i + 1].T + .4) : t;
     const det = seg(cam.Z, .3, .5), lv = i < N - 1 && t < T12 ? 1 - eIn(seg(t, ST[i + 1].T - PRE - .1, ST[i + 1].T - PRE + .45)) : 1; c.save(); c.translate(x, y);
     if (det > 0 && lv > 0) { c.save(); c.globalAlpha *= det * lv; c.translate(0, -(1 - lv) * 160); c.scale(.9 + .1 * lv, .9 + .1 * lv); glow(0, 0, 700, .12); if (i === N - 1) c.scale(.8, .8); S[i](tt); c.restore(); }
-    if (det < 1) { const a = (1 - det) * seg(t, T12 + .8 + i * .05, T12 + 1.6 + i * .05), s = i === N - 1 ? 1500 : 1150, side = i === 0 || i === N - 1 ? 0 : (i % 2 ? 1 : -1) * 1500 * a; if (side) { c.save(); c.globalAlpha = a * .6; c.strokeStyle = TURQ; c.lineWidth = 2.5 / cam.Z; c.beginPath(); c.moveTo(0, 0); c.lineTo(side, 0); c.stroke(); c.restore(); } glow(side, 0, s * 1.2, .35 * a); tile(side, 0, s * eBack(a), i === 0 || i === N - 1 ? 'navy' : i % 2 ? 'turq' : 'white', SUM[i], a); }
+    if (det < 1) { const a = (1 - det) * seg(t, T12 + .8 + i * .05, T12 + 1.6 + i * .05), s = i === N - 1 ? 1500 : 1150, side = 0; if (side) { c.save(); c.globalAlpha = a * .6; c.strokeStyle = TURQ; c.lineWidth = 2.5 / cam.Z; c.beginPath(); c.moveTo(0, 0); c.lineTo(side, 0); c.stroke(); c.restore(); } glow(side, 0, s * 1.2, .35 * a); tile(side, 0, s * eBack(a), i === 0 || i === N - 1 ? 'navy' : i % 2 ? 'turq' : 'white', SUM[i], a); }
     c.restore(); }
 }
 // ——— screen-space overlays: keywords + end texts (drawn sharp, after the blur) ———
