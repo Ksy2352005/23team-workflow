@@ -41,15 +41,18 @@ const N = ST.length, T12 = T('We', 100.9), DUR = +(tmap(WORDS[WORDS.length - 1][
 const PRE = 1.75, POST = .45; // camera travel between stations: starts PRE s before the station's word, lands POST s after
 const KW = TL.keywords.map(k => { const a = T(k.word, k.after || 0, true); return { lines: k.text.split('\n'), swap: k.in === 'swap', t0: a + (k.dt || 0) - .08, t1: T(k.until, k.after2 ?? a + .01, true) + (k.dtu || 0) - .1 }; });
 ST.slice(1).forEach(st => { const ws = st.T - PRE + .2; KW.forEach(k => { if (k.t0 < ws && k.t1 > ws) k.t1 = ws; }); });
+KW.sort((a, b) => a.t0 - b.t0);
+KW.forEach((k, n) => { const nx = KW[n + 1]; k.size = k.lines.length > 1 ? 104 : 118; if (n === KW.length - 1) k.t1 = Math.min(k.t1, T12 + .15);
+  if (nx) { const av = nx.t0 - k.t0; k.xd = clamp(av * .22, .12, .24); k.t1 = Math.min(k.t1, nx.t0 - k.xd); } else k.xd = .24;
+  k.ed = clamp((k.t1 - k.t0) * .35, .2, k.swap ? .32 : .42); });
+KW.forEach((k, n) => { const pv = KW[n - 1], nx = KW[n + 1]; const same = (a, b, j) => a && b && a.lines.length === b.lines.length && a.lines[j] === b.lines[j] && Math.abs(a.t1 + a.xd - b.t0) < .6;
+  k.keepIn = k.lines.map((_, j) => same(pv, k, j)); k.keepOut = k.lines.map((_, j) => same(k, nx, j)); k.next = nx; });
 window.CUES = { whips: ST.slice(1).map(s => +(s.T - PRE).toFixed(3)), lands: ST.slice(1).map(s => +(s.T + POST).toFixed(3)), final: T12, sp: SP, gap: GAP, brk: BRK };
 
 // ——— roadmap path (Catmull-Rom through each station's line point) ———
-const LY = 520, SPS = 60, RT = 900;
+const LY = 520, SPS = 60;
 const LP = ST.map(s => [s.x, s.y + LY]); const PATH = [];
-for (let i = 0; i < N - 1; i++) { const [ax, ay] = LP[i], [bx, by] = LP[i + 1], d = Math.sign(bx - ax), R = Math.min(RT, Math.abs(bx - ax), Math.abs(ay - by) * .5), raw = [];
-  if (!d) raw.push([ax, ay], [bx, by]); else { raw.push([ax, ay], [bx - d * R, ay]); for (let k = 1; k <= 24; k++) { const q = k / 24 * PI / 2; raw.push([bx - d * R * cos(q), ay - R * sin(q)]); } raw.push([bx, by]); }
-  const L = [0]; for (let k = 1; k < raw.length; k++) L.push(L[k - 1] + Math.hypot(raw[k][0] - raw[k - 1][0], raw[k][1] - raw[k - 1][1]));
-  for (let j = 0; j < SPS; j++) { const l = j / SPS * L[L.length - 1]; let k = 1; while (L[k] < l) k++; const f = (l - L[k - 1]) / (L[k] - L[k - 1] || 1); PATH.push([lerp(raw[k - 1][0], raw[k][0], f), lerp(raw[k - 1][1], raw[k][1], f)]); } }
+for (let i = 0; i < N - 1; i++) for (let j = 0; j < SPS; j++) PATH.push([lerp(LP[i][0], LP[i + 1][0], j / SPS), lerp(LP[i][1], LP[i + 1][1], j / SPS)]);
 PATH.push(LP[N - 1]);
 const pathAt = s => { const f = clamp(s, 0, N - 1) * SPS, i = Math.min(PATH.length - 2, Math.floor(f)), k = f - i; return [lerp(PATH[i][0], PATH[i + 1][0], k), lerp(PATH[i][1], PATH[i + 1][1], k)]; };
 
@@ -63,7 +66,7 @@ function camAt(t) {
   let s = i, Z = 1, roll = 0;
   const hold = u => 1 + .05 * eSine(u);
   if (i > 0 && t < wE) { const u = seg(t, wS, wE); s = i - 1 + eInOut(u); Z = lerp(1.05, 1, eInOut(u)) * (1 - .56 * sin(PI * u) ** 1.2);
-    const a = pathAt(s - .01), b = pathAt(s + .01), dx = (b[0] - a[0]) / (Math.hypot(b[0] - a[0], b[1] - a[1]) || 1); roll = .07 * dx * sin(PI * u) ** .8; }
+    roll = (i % 2 ? .045 : -.045) * sin(PI * u); }
   else if (i === 0) { const u = seg(t, 0, 1.4); Z = lerp(.32, 1, eInOut(u)) * hold(seg(t, 1.4, nS)); roll = .07 * (1 - eInOut(u)); }
   else Z = hold(seg(t, wE, nS));
   Z *= 1.08; let [x, y] = pathAt(s); y -= LY; x += 10 * sin(t * .6); y += 8 * sin(t * .45 + 1);
@@ -73,7 +76,7 @@ function camAt(t) {
 }
 // line head: always a little ahead of the camera, drawing the road it travels on
 function lineAt(t) {
-  const i = stIndex(t), wS = ST[i].T - PRE, wE = ST[i].T + POST, H = .1;
+  const i = stIndex(t), wS = ST[i].T - PRE, wE = ST[i].T + POST, H = 0;
   if (t > T12) return N - 1;
   if (i > 0 && t < wE) return lerp(i - 1 + H, i, eInOut(seg(t, wS - .2, wE - .3)));
   const a = i === 0 ? T('grow') - .2 : ST[i].T + .6; return i === N - 1 ? i : i + H * eOut(seg(t, a, a + 1.2));
@@ -296,7 +299,7 @@ S[5] = t => {
   if (cu < .7) { c.save(); c.globalAlpha *= 1 - seg(cu, .4, .7); const w = lerp(560, 150, cu), h = lerp(470, 150, cu); c.translate(0, lerp(-20, rowY, cu)); c.scale(kp, kp);
     calendarCard(0, 0, w, h, 7, 3, (i, x, y, cw, ch) => { const k = drops.indexOf(i); if (k < 0) return; const td = tC + .1 + k * .3, u = seg(t, td, td + .35); if (u <= 0) return; const b = eBack(u);
       c.save(); c.translate(x, y - (1 - eOut(u)) * 260); c.scale(b, b); picture(-cw * .4, -ch * .4, cw * .8, ch * .8, 'post' + (k % 3 + 1), cw * .12); c.restore(); }); c.restore();
-    upChip(230, -250, 170, (x, y, s) => glyph(c, 'chart', x, y, s * 1.1, PAL.navy), spring(t, tGr - .2, .5) * (1 - seg(cu, 0, .3))); }
+    }
   const trio = [[-300, 'bulb', tId, 'turq'], [0, 'calendar', tSc, 'white'], [300, 'phone', tPu, 'navy']];
   trio.forEach(([x, ic, tt, m], k) => { const p = k === 1 ? seg(cu, .4, 1) : spring(t, tt - .2, .6); if (p <= 0) return; if (k) stroke([[(trio[k - 1][0] + 85) * rowS, rowY], [(x - 85) * rowS, rowY]], `rgba(${TQ},.7)`, 6, eOut(seg(t, tt - .3, tt + .1)), 1, [4, 14]);
     tile(x * rowS, rowY + 5 * sin(t * 1.5 + k), 150 * rowS * (k === 1 ? 1 : p), m, ic, clamp(p * 2)); if (k === 0) glow(x * rowS, rowY, 200 * rowS, .35 * p * (1 - rowU)); });
@@ -320,7 +323,7 @@ S[6] = t => {
     c.restore(); }, clamp(lp * 2));
   tile(300, -300, 120 * spring(t, tMo + .1, .6), 'turq', 'calendar');
   const mg = eInOut(seg(t, tRv - .25, tRv + .4)); if (mg > 0) magnifier(lerp(330, 150, mg), lerp(150, -40, mg), 62, clamp(mg * 3) * (1 - seg(t, tPl - .2, tPl + .2)));
-  const pu = eOut(seg(t, tPl - .2, tGo)); if (pu > 0) { const pts = [[-250, 330], [-90, 290], [60, 350], [230, 300]]; stroke(pts, `rgba(${TQ},.35)`, 6, 1, 1, [4, 14]); glowLine(pts, pu, 7);
+  const pu = eOut(seg(t, tPl - .2, tGo)); if (pu > 0) { const pts = [[-250, 320], [-90, 320], [60, 320], [230, 320]]; stroke(pts, `rgba(${TQ},.35)`, 6, 1, 1, [4, 14]); glowLine(pts, pu, 7);
     pts.slice(0, 3).forEach((p, k) => { const a = seg(pu, k / 3 - .02, k / 3 + .05); if (a > 0) { disc(p[0], p[1], 18 * eBack(a), WHITE); disc(p[0], p[1], 9 * a, TURQ); } });
     const gp = spring(t, tGo - .15, .6); if (gp > 0) { c.save(); c.translate(230, 300); c.scale(gp, gp); glow(0, -60, 140, .4); stroke([[0, 0], [0, -130]], WHITE, 9); c.fillStyle = TURQ; c.beginPath(); c.moveTo(0, -130); c.lineTo(90, -102); c.lineTo(0, -74); c.fill(); c.restore(); } }
 };
@@ -369,7 +372,7 @@ S[10] = t => {
   c.save(); c.translate(-170, -40); c.scale(cp, cp); calendarCard(0, 0, 320, 340, 1, 1, null, 1); txt(String(12 + n), 0, 40, 150, NAVY); c.restore();
   tears.forEach((x, k) => { const u = seg(t, x, x + .7); if (u <= 0 || u >= 1) return; c.save(); c.translate(-170 + 220 * u + (k % 2 ? 40 : -40) * u, -40 + 340 * eIn(u) - 80 * sin(PI * u)); c.rotate((k % 2 ? 1 : -1) * 1.4 * u); c.globalAlpha *= 1 - u; gbox(0, 30, 300, 270, 18, 'white', .02, 0); txt(String(12 + k), 0, 40, 150, '#9aa7c4'); c.restore(); });
   const sp = spring(t, tEv + .2, .7); shop(230, 170, .42 * sp, 1, 'comp', clamp(sp * 2));
-  const g = eOut(seg(t, tOp - .3, tCm + .8)); if (g > 0) { const pts = [[40, 340], [150, 250], [230, 280], [380, 20]]; stroke(pts, 'rgba(255,255,255,.18)', 32, g); const e = stroke(pts, WHITE, 11, g); if (e) { glow(e[0], e[1], 120, .4, '255,255,255'); c.save(); c.translate(e[0], e[1]); c.rotate(.6); c.fillStyle = WHITE; c.beginPath(); c.moveTo(0, -30); c.lineTo(28, 14); c.lineTo(-28, 14); c.fill(); c.restore(); } }
+  const gs = eBack(seg(t, tOp - .2, tOp + .4)); if (gs > 0) { glow(230, 40, 260 * gs, .35); tile(230, -20, 120 * gs, 'turq', 'star', clamp(gs)); }
 };
 S[11] = t => {
   const tY = ST[11].T, roles = [[T('photographer'), 'camera'], [T('videographer'), 'video'], [T('designer'), 'palette'], [T('social', 90.8), 'phone'], [T('advertising', 92), 'megaphone']];
@@ -387,7 +390,7 @@ S[11] = t => {
     tile(X + (x >= 0 ? 74 : -74), Y - 170 + 5 * sin(t * 1.6 + k), 84 * p, on ? 'white' : 'turq', ic); });
 };
 // overview icons for the final pull-back
-const SUM = ['logo', 'target', 'camera', 'palette', 'megaphone', 'calendar', 'chart', s => check(0, 0, s * .42, TURQ, 1, s * .09), 'clock', 'heart', s => glyph(c, 'chart', 0, 0, s * .3, PAL.white), 'team'];
+const SUM = ['logo', 'target', 'camera', 'palette', 'megaphone', 'calendar', 'team', s => check(0, 0, s * .42, TURQ, 1, s * .09), 'clock', 'heart', 'star', 'team'];
 
 // ——— sound cues (film time): node cues.mjs film film/cues.json → mix.py places these effects ———
 { const F = []; const fx = (t, n, g = 1) => F.push([+t.toFixed(3), n, g]);
@@ -421,19 +424,21 @@ function drawScene(t) {
   if (drawn.length > 1) { glowLine(drawn, 1, 11 * lw); const e = drawn[drawn.length - 1]; if (MAPU < 1) { glow(e[0], e[1], 90 * lw, .7 * (1 - MAPU)); disc(e[0], e[1], 15 * lw, WHITE, 1 - MAPU); } }
   for (let i = 0; i < N; i++) { if (ls < i - .02) continue; const [x, y] = mp(LP[i][0], LP[i][1]); const a = seg(ls, i - .02, i + .04); ring(x, y, 34 * lw, TURQ, 6 * lw, a); disc(x, y, 14 * lw, WHITE, a); if (MAPU > 0) glow(x, y, 120 * lw, .4 * MAPU * (.7 + .3 * sin(t * 4 + i))); }
   for (let i = 0; i < N; i++) { if (!vis(i)) continue; const [x, y] = mp(ST[i].x, ST[i].y); const tt = i < N - 1 ? Math.min(t, ST[i + 1].T + .4) : t;
-    const det = seg(cam.Z, .3, .5); c.save(); c.translate(x, y);
-    if (det > 0) { c.save(); c.globalAlpha *= det; glow(0, 0, 700, .12); if (i === N - 1) c.scale(.8, .8); S[i](tt); c.restore(); }
-    if (det < 1) { const a = (1 - det) * seg(t, T12 + .8 + i * .05, T12 + 1.6 + i * .05), s = i === N - 1 ? 1750 : 1400; glow(0, 0, s * 1.2, .35 * a); tile(0, 0, s * eBack(a), i === 0 || i === N - 1 ? 'navy' : i % 2 ? 'turq' : 'white', SUM[i], a); }
+    const det = seg(cam.Z, .3, .5), lv = i < N - 1 && t < T12 ? 1 - eIn(seg(t, ST[i + 1].T - PRE - .1, ST[i + 1].T - PRE + .45)) : 1; c.save(); c.translate(x, y);
+    if (det > 0 && lv > 0) { c.save(); c.globalAlpha *= det * lv; c.translate(0, -(1 - lv) * 160); c.scale(.9 + .1 * lv, .9 + .1 * lv); glow(0, 0, 700, .12); if (i === N - 1) c.scale(.8, .8); S[i](tt); c.restore(); }
+    if (det < 1) { const a = (1 - det) * seg(t, T12 + .8 + i * .05, T12 + 1.6 + i * .05), s = i === N - 1 ? 1500 : 1150, side = i === 0 || i === N - 1 ? 0 : (i % 2 ? 1 : -1) * 1500 * a; if (side) { c.save(); c.globalAlpha = a * .6; c.strokeStyle = TURQ; c.lineWidth = 2.5 / cam.Z; c.beginPath(); c.moveTo(0, 0); c.lineTo(side, 0); c.stroke(); c.restore(); } glow(side, 0, s * 1.2, .35 * a); tile(side, 0, s * eBack(a), i === 0 || i === N - 1 ? 'navy' : i % 2 ? 'turq' : 'white', SUM[i], a); }
     c.restore(); }
 }
 // ——— screen-space overlays: keywords + end texts (drawn sharp, after the blur) ———
 function keywords(t) {
   c.setTransform(K, 0, 0, K, 0, 0);
   const g = c.createLinearGradient(0, 0, 0, 700); g.addColorStop(0, 'rgba(0,2,12,.55)'); g.addColorStop(1, 'rgba(0,2,12,0)'); c.fillStyle = g; c.fillRect(0, 0, 1080, 700);
-  for (const k of KW) { if (t < k.t0 || t > k.t1 + .45) continue; const size0 = k.lines.length > 1 ? 104 : 118; c.font = `900 ${size0}px MBlack`; const mw = Math.max(...k.lines.map(l => c.measureText(l.replace('*', '')).width)); const size = Math.min(size0, size0 * 880 / mw);
+  c.font = `900 104px MBlack`; KW.forEach(k => { if (k.fs) return; c.font = `900 ${k.size}px MBlack`; const mw = Math.max(...k.lines.map(l => c.measureText(l.replace('*', '')).width)); k.fs = Math.min(k.size, k.size * 880 / mw); });
+  for (const k of KW) { const end = k.t1 + k.xd + .1; if (t < k.t0 || t > Math.max(end, k.keepOut.some(x => x) ? k.next.t0 : 0)) continue; const size = k.fs;
     k.lines.forEach((l, j) => { const acc = l.startsWith('*'), s = l.replace('*', ''), y = 330 + j * size * 1.04 - (k.lines.length === 1 ? 0 : 20);
-      const u = eOut(seg(t, k.t0 + j * .06, k.t0 + j * .06 + (k.swap ? .35 : .55))), v = eInOut(seg(t, k.t1 + j * .04, k.t1 + j * .04 + .32)); if (u <= 0 || v >= 1) return;
-      c.save(); c.beginPath(); c.rect(0, y - size * .62, 1080, size * 1.22); c.clip(); txt(s, 540, y + (1 - u) * size * 1.15 - v * size * 1.15, size, acc ? TURQ : WHITE); c.restore(); }); }
+      if (k.keepOut[j]) { if (t >= k.next.t0) return; } const d = j * .05;
+      const u = k.keepIn[j] ? 1 : eOut(seg(t, k.t0 + d, k.t0 + d + k.ed)), v = k.keepOut[j] ? 0 : eIn(seg(t, k.t1 + d * .5, k.t1 + d * .5 + k.xd)); if (u <= 0 || v >= 1) return;
+      c.save(); c.beginPath(); c.rect(0, y - size * .62, 1080, size * 1.22); c.clip(); txt(s, 540, y + (1 - u) * size * 1.1 - v * size * 1.1, size, acc ? TURQ : WHITE); c.restore(); }); }
 }
 function endTexts(t) {
   if (t < T12) return; c.setTransform(K, 0, 0, K, 0, 0);
