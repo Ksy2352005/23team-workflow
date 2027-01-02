@@ -39,15 +39,15 @@ BRK = TL.stations.slice(1).map(s => { const i = T0(s.word, s.after || 0, true); 
 const ST = TL.stations.map(s => ({ ...s, T: T(s.word, s.after || 0, true) }));
 const N = ST.length, T12 = T('We', 100.9), DUR = +(tmap(WORDS[WORDS.length - 1][2]) + 2.6).toFixed(2); window.DUR = DUR;
 const PRE = 1.75, POST = .45; // camera travel between stations: starts PRE s before the station's word, lands POST s after
-const KW = TL.keywords.map(k => { const a = T(k.word, k.after || 0, true); return { lines: k.text.split('\n'), swap: k.in === 'swap', t0: a + (k.dt || 0) - .08, t1: T(k.until, k.after2 ?? a + .01, true) + (k.dtu || 0) - .1 }; });
-ST.slice(1).forEach(st => { const ws = st.T - PRE + .2; KW.forEach(k => { if (k.t0 < ws && k.t1 > ws) k.t1 = ws; }); });
+const KW = TL.keywords.map(k => { const a = T(k.word, k.after || 0, true); return { lines: k.text.split('\n'), swap: k.in === 'swap', t0: a + (k.dt || 0) - .08, t1: T(k.until, k.after2 ?? a + .01, true) + (k.dtu || 0) - .1, hold: k.hold || 0 }; });
+ST.slice(1).forEach(st => { const ws = st.T - PRE + .2; KW.forEach(k => { if (k.t0 < ws && k.t1 > ws + k.hold) k.t1 = ws + k.hold; }); });
 KW.sort((a, b) => a.t0 - b.t0);
 KW.forEach((k, n) => { const nx = KW[n + 1]; k.size = k.lines.length > 1 ? 104 : 118; if (n === KW.length - 1) k.t1 = Math.min(k.t1, T12 + .15);
   if (nx) { const av = nx.t0 - k.t0; k.xd = clamp(av * .22, .12, .24); k.t1 = Math.min(k.t1, nx.t0 - k.xd); } else k.xd = .24;
   k.ed = clamp((k.t1 - k.t0) * .35, .2, k.swap ? .32 : .42); });
 KW.forEach((k, n) => { const pv = KW[n - 1], nx = KW[n + 1]; const same = (a, b, j) => a && b && a.lines.length === b.lines.length && a.lines[j] === b.lines[j] && Math.abs(a.t1 + a.xd - b.t0) < .6;
   k.keepIn = k.lines.map((_, j) => same(pv, k, j)); k.keepOut = k.lines.map((_, j) => same(k, nx, j)); k.next = nx; });
-window.CUES = { whips: ST.slice(1).map(s => +(s.T - PRE).toFixed(3)), lands: ST.slice(1).map(s => +(s.T + POST).toFixed(3)), final: T12, sp: SP, gap: GAP, brk: BRK };
+window.KWT = KW.map(k => [k.lines.join(' / '), +k.t0.toFixed(2), +k.t1.toFixed(2)]); window.CUES = { whips: ST.slice(1).map(s => +(s.T - PRE).toFixed(3)), lands: ST.slice(1).map(s => +(s.T + POST).toFixed(3)), final: T12, sp: SP, gap: GAP, brk: BRK };
 
 // ——— roadmap path (Catmull-Rom through each station's line point) ———
 const LY = 520, SPS = 60;

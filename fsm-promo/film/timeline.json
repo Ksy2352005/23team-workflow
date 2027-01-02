@@ -99,18 +99,21 @@
   },
   {
    "text": "*CLEAR GOALS",
-   "word": "goals",
+   "word": "clear",
    "until": "structured"
   },
   {
    "text": "STRUCTURED\n*PLANNING",
    "word": "structured",
-   "until": "growth"
+   "until": "strategy",
+   "after2": 10
   },
   {
    "text": "FOCUSED ON\n*GROWTH",
-   "word": "growth",
-   "until": "Without"
+   "word": "strategy",
+   "until": "Without",
+   "after": 10,
+   "hold": 0.9
   },
   {
    "text": "NO PHOTOS.\n*NO VIDEOS.",
