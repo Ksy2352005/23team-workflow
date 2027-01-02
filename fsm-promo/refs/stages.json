@@ -3,16 +3,16 @@
   "0": 0.545,
   "1": 5.487,
   "2": 14.314,
-  "3": 22.462,
-  "4": 31.385,
-  "5": 44.325,
-  "6": 54.409,
-  "7": 60.153,
-  "8": 64.147,
-  "9": 73.364,
-  "10": 83.93,
-  "11": 88.105,
-  "12": 101.138
+  "3": 25.408,
+  "4": 34.906,
+  "5": 49.465,
+  "6": 62.403,
+  "7": 68.146,
+  "8": 72.141,
+  "9": 81.795,
+  "10": 93.111,
+  "11": 101.671,
+  "12": 114.604
  },
  "lines": [
   [
@@ -37,15 +37,15 @@
   ],
   [
    2,
-   "We provide two professional shooting sessions every month."
+   "We provide two professional shooting sessions every month, creating content that helps your brand reach more people."
   ],
   [
    3,
-   "The way your business looks influences how customers perceive it."
+   "The way your business looks online affects what customers think about your brand."
   ],
   [
    3,
-   "We design your posters, menus, promotions, special offers and more."
+   "We also design your posters, menus, promotions, special offers and more."
   ],
   [
    4,
@@ -53,19 +53,19 @@
   ],
   [
    4,
-   "Your potential customers are already online."
+   "Your potential customers are already online every day."
   ],
   [
    4,
-   "We find the people interested in your products or services and reach them through targeted advertising."
+   "Using market research, we’ll find the people interested in your products or services and reach them through targeted advertising."
   ],
   [
    5,
-   "Consistency is the key to social media growth."
+   "Consistency and creativity are key to social media growth."
   ],
   [
    5,
-   "From content ideas to scheduling and publishing, we manage your accounts and focus on increasing views and followers."
+   "From content ideas to scheduling and publishing, we manage your accounts and focus on increasing views, growing your audience and attracting new customers."
   ],
   [
    6,
@@ -81,11 +81,7 @@
   ],
   [
    8,
-   "Instead of worrying about content, advertising and social media, focus on the business."
-  ],
-  [
-   8,
-   "We’ll take care of your marketing."
+   "Instead of worrying about content, advertising and social media, you can focus on your business, and we’ll take care of your marketing."
   ],
   [
    9,
@@ -93,11 +89,15 @@
   ],
   [
    9,
-   "But customers will choose the brand that they see more, recognize and trust."
+   "But customers will choose the brand they see regularly online, recognize and already trust."
   ],
   [
    9,
    "That’s why marketing matters."
+  ],
+  [
+   10,
+   "The more people know your brand, the more opportunities your business has to grow."
   ],
   [
    10,
@@ -113,7 +113,7 @@
   ],
   [
    11,
-   "One dedicated team for your entire marketing."
+   "One dedicated team for your entire brand."
   ],
   [
    12,
@@ -124,5 +124,5 @@
    "Book a meeting to learn more."
   ]
  ],
- "duration": 106.683
+ "duration": 120.148
 }

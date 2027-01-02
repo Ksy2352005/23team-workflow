@@ -18,14 +18,13 @@
    "x": -11175,
    "y": -5150,
    "word": "Without",
-   "after": 14
+   "after": 14.282
   },
   {
    "name": "Design",
    "x": -8175,
    "y": -7950,
-   "word": "The",
-   "after": 22
+   "word": "The"
   },
   {
    "name": "Advertising",
@@ -50,351 +49,467 @@
    "x": 4625,
    "y": -20950,
    "word": "Every",
-   "after": 59.9
+   "after": 68.126
   },
   {
    "name": "Your time",
    "x": 7925,
    "y": -24750,
    "word": "Your",
-   "after": 63.5
+   "after": 72.119
   },
   {
    "name": "Trust",
    "x": 11125,
    "y": -28800,
    "word": "You",
-   "after": 73
+   "after": 81.771
   },
   {
    "name": "Every day",
    "x": 14275,
    "y": -33100,
-   "word": "Every",
-   "after": 83.5
+   "word": "The",
+   "after": 93.075
   },
   {
    "name": "One team",
    "x": 17575,
    "y": -37700,
    "word": "Your",
-   "after": 87.5
+   "after": 101.651
   }
  ],
  "keywords": [
   {
    "text": "NEED A\n*MARKETING TEAM?",
    "word": "Need",
-   "until": "everything"
+   "after": 0.466,
+   "until": "everything",
+   "after2": 2.681
   },
   {
    "text": "*EVERYTHING\nTO GROW",
    "word": "everything",
-   "until": "Posting"
+   "after": 2.681,
+   "until": "Posting",
+   "after2": 5.462
   },
   {
    "text": "NO STRATEGY?",
    "word": "strategy",
-   "until": "Successful"
+   "after": 6.262,
+   "until": "Successful",
+   "after2": 8.19
   },
   {
    "text": "*CLEAR GOALS",
    "word": "clear",
-   "until": "structured"
+   "after": 9.79,
+   "until": "structured",
+   "after2": 10.663
   },
   {
    "text": "STRUCTURED\n*PLANNING",
    "word": "structured",
+   "after": 10.663,
    "until": "strategy",
-   "after2": 10
+   "after2": 11.899
   },
   {
    "text": "FOCUSED ON\n*GROWTH",
    "word": "strategy",
+   "after": 11.899,
    "until": "Without",
-   "after": 10,
+   "after2": 14.282,
    "hold": 0.9
   },
   {
    "text": "NO PHOTOS.\n*NO VIDEOS.",
    "word": "photos",
-   "until": "never"
+   "after": 14.645,
+   "until": "never",
+   "after2": 17.191
   },
   {
    "text": "*NOT SEEN",
    "word": "never",
-   "until": "two"
+   "after": 17.191,
+   "until": "two",
+   "after2": 19.32
   },
   {
    "text": "*2 SHOOTS\nEVERY MONTH",
    "word": "two",
+   "after": 19.32,
+   "until": "creating",
+   "after2": 21.794
+  },
+  {
+   "text": "CONTENT THAT\n*REACHES MORE PEOPLE",
+   "word": "creating",
+   "after": 21.79,
    "until": "The",
-   "after": 19,
-   "after2": 22
+   "after2": 25.388,
+   "dt": 0.25
   },
   {
    "text": "YOUR LOOK\n*MATTERS",
    "word": "looks",
-   "until": "design"
+   "after": 26.261,
+   "until": "design",
+   "after2": 30.145
   },
   {
    "text": "WE DESIGN\n*POSTERS",
    "word": "posters",
-   "until": "menus"
+   "after": 30.617,
+   "until": "menus",
+   "after2": 31.272
   },
   {
    "text": "WE DESIGN\n*MENUS",
    "word": "menus",
+   "after": 31.272,
    "until": "promotions",
+   "after2": 31.854,
    "in": "swap"
   },
   {
    "text": "WE DESIGN\n*PROMOTIONS",
    "word": "promotions",
+   "after": 31.854,
    "until": "special",
+   "after2": 32.835,
    "in": "swap"
   },
   {
    "text": "WE DESIGN\n*OFFERS",
    "word": "special",
+   "after": 32.835,
    "until": "more",
-   "after": 29,
+   "after2": 33.745,
    "in": "swap"
   },
   {
    "text": "WE DESIGN\n*& MORE",
    "word": "more",
-   "after": 29,
+   "after": 33.745,
    "until": "Even",
-   "in": "swap"
+   "after2": 34.886,
+   "in": "swap",
+   "hold": 0.6
   },
   {
    "text": "THE RIGHT\n*PEOPLE",
    "word": "right",
-   "until": "customers"
+   "after": 37.359,
+   "until": "customers",
+   "after2": 39.742
   },
   {
    "text": "ALREADY\n*ONLINE",
    "word": "online",
-   "until": "find"
+   "after": 40.978,
+   "until": "market",
+   "after2": 42.906
+  },
+  {
+   "text": "MARKET\n*RESEARCH",
+   "word": "market",
+   "after": 42.906,
+   "until": "find",
+   "after2": 44.143
   },
   {
    "text": "WE FIND\n*THEM",
    "word": "find",
-   "until": "targeted"
+   "after": 44.143,
+   "until": "targeted",
+   "after2": 47.415
   },
   {
    "text": "*TARGETED\nADVERTISING",
    "word": "targeted",
-   "until": "Consistency"
+   "after": 47.415,
+   "until": "Consistency",
+   "after2": 49.445
   },
   {
-   "text": "*CONSISTENCY",
+   "text": "CONSISTENCY\n*& CREATIVITY",
    "word": "Consistency",
-   "until": "ideas"
+   "after": 49.445,
+   "until": "ideas",
+   "after2": 54.202
   },
   {
    "text": "*IDEAS",
    "word": "ideas",
-   "until": "scheduling"
+   "after": 54.202,
+   "until": "scheduling",
+   "after2": 54.784
   },
   {
    "text": "*SCHEDULING",
    "word": "scheduling",
+   "after": 54.784,
    "until": "publishing",
+   "after2": 55.547,
    "in": "swap"
   },
   {
    "text": "*PUBLISHING",
    "word": "publishing",
+   "after": 55.547,
    "until": "manage",
+   "after2": 56.456,
    "in": "swap"
   },
   {
    "text": "WE MANAGE\n*YOUR ACCOUNTS",
    "word": "manage",
-   "until": "views"
+   "after": 56.456,
+   "until": "views",
+   "after2": 58.711
   },
   {
-   "text": "MORE VIEWS\n*& FOLLOWERS",
+   "text": "MORE VIEWS.\n*GROWING AUDIENCE.",
    "word": "views",
-   "until": "Monthly"
+   "after": 58.711,
+   "until": "attracting",
+   "after2": 60.17
+  },
+  {
+   "text": "NEW\n*CUSTOMERS",
+   "word": "attracting",
+   "after": 60.165,
+   "until": "Monthly",
+   "after2": 62.374
   },
   {
    "text": "MONTHLY\n*MEETINGS",
    "word": "Monthly",
-   "until": "track"
+   "after": 62.374,
+   "until": "track",
+   "after2": 63.683
   },
   {
    "text": "*TRACK",
    "word": "track",
-   "until": "review"
+   "after": 63.683,
+   "until": "review",
+   "after2": 64.701
   },
   {
    "text": "*REVIEW",
    "word": "review",
+   "after": 64.701,
    "until": "plan",
+   "after2": 65.719,
    "in": "swap"
   },
   {
    "text": "*PLAN",
    "word": "plan",
-   "after": 57,
+   "after": 65.719,
    "until": "Every",
+   "after2": 68.126,
    "in": "swap"
   },
   {
    "text": "EVERY\n*DECISION",
    "word": "decision",
-   "until": "final"
+   "after": 69.072,
+   "until": "final",
+   "after2": 70.381
   },
   {
    "text": "YOUR FINAL\n*APPROVAL",
    "word": "final",
-   "until": "time"
+   "after": 70.381,
+   "until": "time",
+   "after2": 72.337
   },
   {
    "text": "YOUR TIME\n*IS VALUABLE",
    "word": "time",
-   "after": 63,
-   "until": "worrying"
+   "after": 72.337,
+   "until": "worrying",
+   "after2": 74.338
   },
   {
    "text": "CONTENT.",
    "word": "content",
-   "after": 66.5,
+   "after": 75.211,
    "until": "advertising",
-   "after2": 67
+   "after2": 75.72
   },
   {
    "text": "ADS.",
    "word": "advertising",
-   "after": 67,
+   "after": 75.72,
    "until": "social",
+   "after2": 76.593,
    "in": "swap"
   },
   {
    "text": "SOCIAL MEDIA.",
    "word": "social",
-   "after": 68,
+   "after": 76.593,
    "until": "focus",
+   "after2": 77.902,
    "in": "swap"
   },
   {
    "text": "FOCUS ON\n*YOUR BUSINESS",
    "word": "focus",
-   "until": "We'll",
-   "after": 69
+   "after": 77.902,
+   "until": "we'll",
+   "after2": 79.247
   },
   {
    "text": "*WE TAKE CARE\nOF MARKETING",
-   "word": "We'll",
-   "until": "better"
+   "word": "we'll",
+   "after": 79.247,
+   "until": "might",
+   "after2": 82.02
   },
   {
    "text": "BETTER\n*PRODUCTS?",
    "word": "better",
+   "after": 82.462,
    "until": "services",
-   "after2": 70
+   "after2": 83.225
   },
   {
    "text": "BETTER\n*SERVICES?",
    "word": "services",
+   "after": 83.225,
    "until": "customers",
-   "in": "swap",
-   "after": 70,
-   "after2": 70
+   "after2": 85.376,
+   "in": "swap"
   },
   {
    "text": "*SEEN",
    "word": "see",
-   "after": 78,
-   "until": "recognize"
+   "after": 86.831,
+   "until": "recognize",
+   "after2": 88.358
   },
   {
    "text": "*RECOGNIZED",
    "word": "recognize",
+   "after": 88.358,
    "until": "trust",
-   "after": 79,
+   "after2": 89.667,
    "in": "swap"
   },
   {
    "text": "*TRUSTED",
    "word": "trust",
-   "after": 80,
+   "after": 89.667,
    "until": "That's",
+   "after2": 90.555,
    "in": "swap"
   },
   {
    "text": "MARKETING\n*MATTERS",
    "word": "matters",
-   "dt": -0.35,
-   "until": "Every"
+   "after": 91.61,
+   "until": "The",
+   "after2": 93.075,
+   "dt": -0.35
+  },
+  {
+   "text": "THE MORE PEOPLE\n*KNOW YOUR BRAND",
+   "word": "The",
+   "after": 93.075,
+   "until": "opportunities",
+   "after2": 95.111
+  },
+  {
+   "text": "MORE\n*OPPORTUNITIES",
+   "word": "opportunities",
+   "after": 95.111,
+   "until": "Every",
+   "after2": 97.475
   },
   {
    "text": "EVERY DAY\n*YOU WAIT",
    "word": "day",
-   "after": 84,
-   "until": "opportunity"
+   "after": 97.766,
+   "until": "another",
+   "after2": 98.821
   },
   {
    "text": "OPPORTUNITY\n*FOR COMPETITORS",
    "word": "another",
+   "after": 98.821,
    "until": "photographer",
-   "after": 84
+   "after2": 101.9
   },
   {
    "text": "*PHOTOGRAPHER",
    "word": "photographer",
-   "until": "videographer"
+   "after": 101.905,
+   "until": "videographer",
+   "after2": 102.742
   },
   {
    "text": "*VIDEOGRAPHER",
    "word": "videographer",
+   "after": 102.742,
    "until": "designer",
+   "after2": 103.833,
    "in": "swap"
   },
   {
    "text": "*DESIGNER",
    "word": "designer",
+   "after": 103.833,
    "until": "social",
+   "after2": 104.596,
    "in": "swap"
   },
   {
    "text": "SOCIAL MEDIA\n*MANAGER",
    "word": "social",
-   "after": 90.5,
+   "after": 104.596,
    "until": "advertising",
-   "after2": 92,
+   "after2": 105.942,
    "in": "swap"
   },
   {
    "text": "ADVERTISING\n*SPECIALIST",
    "word": "advertising",
-   "after": 92,
+   "after": 105.942,
    "until": "All",
+   "after2": 107.714,
    "in": "swap"
   },
   {
    "text": "ALL\n*TOGETHER",
    "word": "together",
-   "dt": -0.3,
+   "after": 108.368,
    "until": "one",
-   "after2": 96
+   "after2": 109.968,
+   "dt": -0.3
   },
   {
    "text": "ONE\n*TEAM",
    "word": "one",
-   "after": 96,
+   "after": 109.968,
    "until": "dedicated",
+   "after2": 111.436,
    "dt": -0.15
   },
   {
    "text": "*ONE DEDICATED\nTEAM",
    "word": "dedicated",
+   "after": 111.436,
+   "until": "brand",
+   "after2": 113.182,
    "dt": -0.3,
-   "until": "marketing",
-   "after2": 99.5,
    "dtu": 0.55
   }
  ]

@@ -2,7 +2,7 @@
 refs/script-en.txt word for word; ElevenLabs Vera (xjlfQQ3ynqiEyRpArrT8) on eleven_v4, language en, one request per line with its neighbours as
 context; character timestamps -> refs/vo.wav + refs/words.json ([word, start, end, stage]) + refs/stages.json. SPEED: rubberband, pitch kept.
     python3 vo.py"""
-import json, os, base64, subprocess, urllib.request
+import json, os, base64, subprocess, urllib.request, hashlib
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); SR = 48000; SPEED = float(os.environ.get('SPEED', 1.10))
 VOICE, MODEL = 'xjlfQQ3ynqiEyRpArrT8', 'eleven_v4'
@@ -15,7 +15,7 @@ for l in raw:
 EXTRA = {}   # seconds of extra room after a line (animation beats), keyed by the line's first words
 os.makedirs(os.path.join(HERE, 'refs', 'vo'), exist_ok=True)
 def tts(k, text, prev, nxt):
-    p = os.path.join(HERE, 'refs', 'vo', f'p{k:02d}.json')
+    p = os.path.join(HERE, 'refs', 'vo', f't_{hashlib.sha1(text.encode()).hexdigest()[:12]}.json')   # cached by the line's text: unchanged lines keep their take
     if os.path.exists(p): return json.load(open(p))
     body = json.dumps({'text': text, 'model_id': MODEL, 'language_code': 'en', 'previous_text': prev, 'next_text': nxt,
                        'voice_settings': {'stability': .5, 'similarity_boost': .85}}).encode()

@@ -31,7 +31,9 @@ def add(name, t, g):
 for t, name, g in C['sfx']: add(name, t, g)
 fx *= vrms * .7  # effects clearly audible, a few dB under the voice
 # —— music ——
-m = load(os.path.join(HERE, 'refs', 'music-promo.mp3')); mus = np.zeros(N); mus[:min(N, len(m))] = m[:N]
+MP = os.path.join(HERE, 'refs', 'music-promo.mp3'); ML = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', MP], capture_output=True, text=True).stdout)
+m = load(MP, f'atempo={ML / (END + .3):.5f}' if ML < END + .3 else None);   # a longer film: the track is slowed a touch (pitch kept) so it still ends with the film
+mus = np.zeros(N); mus[:min(N, len(m))] = m[:N]
 mrms = np.sqrt(np.mean(mus[int(2 * SR):int(90 * SR)] ** 2))
 env = np.convolve(speech.astype(float), np.ones(int(.3 * SR)) / int(.3 * SR), 'same')
 mus *= vrms / mrms * .62 * (1 - .3 * env)  # ~-8 LU under the voice while she speaks, louder in the pauses

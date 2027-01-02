@@ -37,7 +37,7 @@ const ASSET = {}; for (const [k, f] of Object.entries(MAN)) if (typeof f === 'st
 // ——— timeline ———
 BRK = TL.stations.slice(1).map(s => { const i = T0(s.word, s.after || 0, true); return +((WORDS[i - 1][2] + WORDS[i][1]) / 2).toFixed(3); }); { const i = T0('Book', 104, true); const b = +((WORDS[i - 1][2] + WORDS[i][1]) / 2).toFixed(3); BRK.push(b, b, b); } // 3 s pause before "Book": the finished graph holds ~2.3 s before the meeting CTA
 const ST = TL.stations.map(s => ({ ...s, T: T(s.word, s.after || 0, true) }));
-const N = ST.length, T12 = T('We', 100.9), DUR = +(tmap(WORDS[WORDS.length - 1][2]) + 2.6).toFixed(2); window.DUR = DUR;
+const N = ST.length, T12 = T('We', 114.582), DUR = +(tmap(WORDS[WORDS.length - 1][2]) + 2.6).toFixed(2); window.DUR = DUR;
 const PRE = 1.75, POST = .45; // camera travel between stations: starts PRE s before the station's word, lands POST s after
 const KW = TL.keywords.map(k => { const a = T(k.word, k.after || 0, true); return { lines: k.text.split('\n'), swap: k.in === 'swap', t0: a + (k.dt || 0) - .08, t1: T(k.until, k.after2 ?? a + .01, true) + (k.dtu || 0) - .1, hold: k.hold || 0 }; });
 ST.slice(1).forEach(st => { const ws = st.T - PRE + .2; KW.forEach(k => { if (k.t0 < ws && k.t1 > ws + k.hold) k.t1 = ws + k.hold; }); });
@@ -235,7 +235,7 @@ S[0] = t => {
   const g = eOut(seg(t, tG - .1, tG + .6)); if (g > 0) { const pts = [[-160, 330], [-40, 280], [40, 300], [200, 190]]; const e = glowLine(pts, g, 10); if (e) { disc(e[0], e[1], 16 * g, WHITE); glow(e[0], e[1], 70, .5 * g); } }
 };
 S[1] = t => {
-  const t0 = ST[1].T, tS = T('Successful'), tG = T('goals'), tSt = T('structured'), tP = T('planning'), tSg = T('strategy', 11), tGr = T('growth', 12);
+  const t0 = ST[1].T, tS = T('Successful'), tG = T('goals'), tSt = T('structured'), tP = T('planning'), tSg = T('strategy', 11.899), tGr = T('growth');
   const sc = [[-310, -240, -.2], [250, -300, .15], [-330, 130, .12], [310, 90, -.18], [20, -90, .05], [-130, 310, -.1], [190, 300, .2]];
   const wa = 1 - seg(t, tS, tS + .5); const route = quad([-360, 380], [-20, -330], 420, 380, 30).concat(quad([-20, -330], [80, 40], -420, -100, 20).slice(1));
   const e = stroke(route, 'rgba(244,247,255,.55)', 7, eInOut(seg(t, t0 + .5, tS - .5)), wa, [18, 16]);
@@ -253,11 +253,14 @@ S[1] = t => {
   const g = eOut(seg(t, tGr - .25, tGr + .7)); if (g > 0) { const pts = quad([-330, 360], [380, -140], 120, 380, 30); const e2 = glowLine(pts, g, 14); if (e2) { sphere(e2[0], e2[1], 24, 'white', 0); glow(e2[0], e2[1], 110, .55); } }
 };
 S[2] = t => {
-  const tPh = T('photos'), tV = T('videos'), tC = T('customers', 16), tN = T('never', 17), tTwo = T('two', 19), tSh = T('shooting'), tM = T('month', 21);
-  const f1 = tTwo + .35, f2 = tSh + .35;
+  const tPh = T('photos'), tV = T('videos'), tC = T('customers'), tN = T('never'), tTwo = T('two'), tSh = T('shooting'), tM = T('month');
+  const f1 = tTwo + .35, f2 = tSh + .35, tCr = T('creating'), tRh = T('reach', 23.54), bo = 1 - seg(t, tCr - .25, tCr + .3), cm = eInOut(seg(t, tCr - .2, tCr + .6));   // v12 beat 3: camera + calendar clear, the phone moves centre and its content reaches a crowd
   const fill = k => eOut(seg(t, (k < 2 ? f1 : f2) + .25 + (k % 2) * .12, (k < 2 ? f1 : f2) + .75 + (k % 2) * .12));
   const pp = spring(t, ST[2].T - .2, .8);
-  phone(40, -20, 270 * pp, (sw, sh) => { fillRR(-sw / 2, -sh / 2, sw, sh * .16, 0, '#dfe6f4'); disc(-sw * .32, -sh * .42, sw * .07, fill(0) > 0 ? TURQ : '#b9c3d8'); fillRR(-sw * .2, -sh * .44, sw * .4, sw * .05, sw * .025, '#b9c3d8');
+  const PX = lerp(40, 0, cm), PY = lerp(-20, -90, cm);
+  for (let k = 0; k < 3; k++) { const a = seg(t, tRh - .1 + k * .45, tRh + 1.1 + k * .45); if (a > 0 && a < 1) ring(PX, PY, 180 + 330 * eOut(a), TURQ, 7 * (1 - a), (1 - a) * .8); }
+  glow(PX, PY, 380, .35 * cm);
+  phone(PX, PY, 270 * pp, (sw, sh) => { fillRR(-sw / 2, -sh / 2, sw, sh * .16, 0, '#dfe6f4'); disc(-sw * .32, -sh * .42, sw * .07, fill(0) > 0 ? TURQ : '#b9c3d8'); fillRR(-sw * .2, -sh * .44, sw * .4, sw * .05, sw * .025, '#b9c3d8');
     for (let k = 0; k < 4; k++) { const cx = (k % 2 ? 1 : -1) * sw * .235, cy = -sh * .2 + Math.floor(k / 2) * sh * .31, cw = sw * .43, ch = sh * .28, u = fill(k);
       fillRR(cx - cw / 2, cy - ch / 2, cw, ch, sw * .05, '#dfe6f4'); c.save(); c.globalAlpha *= 1 - u; c.strokeStyle = '#b9c3d8'; c.lineWidth = sw * .012; c.setLineDash([sw * .03, sw * .025]); rr(c, cx - cw / 2 + 4, cy - ch / 2 + 4, cw - 8, ch - 8, sw * .04); c.stroke(); c.restore();
       if (u > 0) { c.save(); c.globalAlpha *= u; picture(cx - cw / 2, cy - ch / 2, cw, ch, 'post' + (k % 3 + 1), sw * .05); if (k % 2) { disc(cx, cy, sw * .06, 'rgba(0,17,63,.5)'); c.fillStyle = WHITE; c.beginPath(); c.moveTo(cx - sw * .02, cy - sw * .03); c.lineTo(cx + sw * .035, cy); c.lineTo(cx - sw * .02, cy + sw * .03); c.fill(); } c.restore(); } } });
@@ -265,17 +268,18 @@ S[2] = t => {
   [[-300, -230, 'camera', tPh], [330, -230, 'video', tV]].forEach(([x, y, ic, tt]) => { const p = spring(t, tt - .15, .5); if (p <= 0 || na <= 0) return; tile(x, y, 120 * p, 'dim', ic, na); stroke([[x - 52, y - 52], [x + 52, y + 52]], WHITE, 10, eOut(seg(t, tt + .15, tt + .45)), na * .9); });
   const lit = eOut(seg(t, f1 + .5, f2 + .9));
   [[-330, 390, 0], [-200, 420, 1], [330, 410, 2]].forEach(([x, y, k]) => { const p = spring(t, tC - .3 + k * .12, .6); if (p <= 0) return; const away = seg(t, tN, tN + .4) * (1 - lit);
-    person(x, y + (1 - p) * 40, 92, lit > .5 && k === 1 ? 'turq' : lit > .5 ? 'white' : 'dim', lit > .5 ? 1 : 0, clamp(p * 2), lit > .5 ? (x < 0 ? 1 : -1) : (x < 0 ? -1 : 1) * away);
+    person(x, y + (1 - p) * 40 + 20 * cm, 92, lit > .5 && k === 1 ? 'turq' : lit > .5 ? 'white' : 'dim', lit > .5 ? 1 : 0, clamp(p * 2), lit > .5 ? (x < 0 ? 1 : -1) : (x < 0 ? -1 : 1) * away);
     bubble(x + 40, y - 200, 34 * spring(t, tC + .1 + k * .15, .4), '?', 1 - seg(t, tTwo - .2, tTwo + .2), 'white'); });
-  const cp = spring(t, tTwo - .45, .7); if (cp > .01) { c.save(); c.translate(-270, -180); c.scale(cp, cp); c.rotate(-.08 + .03 * sin(t * 1.5));
+  [[-90, 450], [90, 450], [-420, 300], [420, 300], [-300, 500], [300, 500], [-440, 470], [440, 470]].forEach(([x, y], k) => { const u = spring(t, tRh + .1 + k * .12, .5); if (u > 0) person(x, y + (1 - u) * 40, 86, k % 3 === 1 ? 'turq' : 'white', 1, clamp(u * 2), x < 0 ? 1 : -1); });
+  const cp = spring(t, tTwo - .45, .7) * bo; if (cp > .01) { c.save(); c.translate(-270, -180); c.scale(cp, cp); c.rotate(-.08 + .03 * sin(t * 1.5));
     gbox(0, 10, 230, 160, 36, 'navy', .08, .5); gbox(-40, -80, 90, 40, 12, 'navy', .1, 0); sphere(20, 14, 58, 'deep', 0); sphere(20, 14, 38, 'turq', 0); disc(80, -40, 10, WHITE); c.restore();
     [f1, f2].forEach(f => { const u = seg(t, f, f + .45); if (u > 0 && u < 1) glow(-250, -170, 260 + 300 * u, .9 * (1 - u), '255,255,255'); }); }
   [0, 1, 2, 3].forEach(k => { const f = k < 2 ? f1 : f2, u = eInOut(seg(t, f + .05 + (k % 2) * .12, f + .6 + (k % 2) * .12)); if (u <= 0 || u >= 1) return; const tx = 40 + (k % 2 ? 1 : -1) * 56, ty = -20 - 100 + Math.floor(k / 2) * 160;
     postCard(lerp(-250, tx, u), lerp(-170, ty, u) - sin(PI * u) * 120, lerp(60, 100, u), (1 - u) * -.4, 'post' + (k % 3 + 1), 1, { play: k % 2 }); });
-  const kp = spring(t, tM - .6, .7); if (kp > .01) { c.save(); c.translate(320, -10); c.scale(kp, kp); calendarCard(0, 0, 210, 200, 4, 3, (i, x, y, w) => { if (i === 5 || i === 10) { const u = eBack(seg(t, tM + (i === 5 ? 0 : .3), tM + .4 + (i === 5 ? 0 : .3))); if (u > 0) { disc(x, y, w * .5 * u, TURQ); if (u > .6) { c.save(); c.translate(x, y); c.scale(.32, .32); glyph(c, 'camera', 0, 0, w * .9, PAL.turq); c.restore(); } } } }); c.restore(); }
+  const kp = spring(t, tM - .6, .7) * bo; if (kp > .01) { c.save(); c.translate(320, -10); c.scale(kp, kp); calendarCard(0, 0, 210, 200, 4, 3, (i, x, y, w) => { if (i === 5 || i === 10) { const u = eBack(seg(t, tM + (i === 5 ? 0 : .3), tM + .4 + (i === 5 ? 0 : .3))); if (u > 0) { disc(x, y, w * .5 * u, TURQ); if (u > .6) { c.save(); c.translate(x, y); c.scale(.32, .32); glyph(c, 'camera', 0, 0, w * .9, PAL.turq); c.restore(); } } } }); c.restore(); }
 };
 S[3] = t => {
-  const tL = T('looks'), tPe = T('perceive'), tD = T('design', 26), tPo = T('posters'), tMe = T('menus'), tPr = T('promotions'), tSp = T('special'), tMo = T('more', 29.5);
+  const tL = T('looks'), tPe = T('think'), tD = T('design'), tPo = T('posters'), tMe = T('menus'), tPr = T('promotions'), tSp = T('special'), tMo = T('more', 33.745);
   const sp = spring(t, ST[3].T - .2, .8), du = eInOut(seg(t, tD - .25, tD + .6));
   glow(0, 160, 520, .25 * du);
   shop(0, 100 + (1 - sp) * 60, .9 * sp, du, 'you', clamp(sp * 2));
@@ -293,7 +297,7 @@ S[3] = t => {
     c.restore(); });
 };
 S[4] = t => {
-  const tE = ST[4].T, tO = T('online'), tF = T('find', 38), tI = T('interested'), tRe = T('reach', 41), tTa = T('targeted');
+  const tE = ST[4].T, tO = T('online', 40.978), tF = T('find'), tI = T('interested'), tRe = T('reach', 46.797), tTa = T('targeted');
   const pp = spring(t, tE - .15, .7); glow(0, -260, 360, .3 * pp); postCard(0, -255 + 6 * sin(t * 1.2), 190 * pp, -.03, 'post3', clamp(pp * 2), { star: true });
   const crowd = []; [[5, 110, -320], [4, 230, -255], [5, 350, -320]].forEach(([n, y, x0]) => { for (let k = 0; k < n; k++) crowd.push([x0 + k * (n === 4 ? 170 : 160), y + (k % 2) * 12]); });
   const locks = [[1, tF + .25], [7, tI - .05], [3, tI + .5], [11, tI + 1.05]];
@@ -303,12 +307,13 @@ S[4] = t => {
     if (lk) ring(x, y - 60, 70 + 40 * seg(t, lockT(i), lockT(i) + .5), TURQ, 5, 1 - seg(t, lockT(i), lockT(i) + .5)); });
   if (t > tF - .2 && t < tRe) { let px = 0, py = 120; for (let k = 0; k < locks.length; k++) { const [i, tt] = locks[k], [x, y] = crowd[i], prev = k ? crowd[locks[k - 1][0]] : [0, 200], u = eInOut(seg(t, tt - .3, tt + .05)); if (t >= tt - .3) { px = lerp(prev[0], x, u); py = lerp(prev[1] - 80, y - 80, u); } }
     crosshair(px, py, 60, spring(t, tF - .2, .4) * (1 - seg(t, tRe - .3, tRe)), t * .8); }
+  const tMr = T('market'), mu = seg(t, tMr - .2, tF + .1); if (mu > 0 && mu < 1) { const q = eInOut(mu); magnifier(lerp(-330, 330, q), 190 - 70 * sin(PI * q * 2), 88, clamp(mu * 6) * clamp((1 - mu) * 6)); }
   const pl = [['fb', -310, -370, 'navy'], ['ig', -320, -170, 'turq'], ['tt', 320, -370, 'navy'], ['yt', 320, -170, 'turq']];
   pl.forEach(([k, x, y, m], j) => { const p = spring(t, tRe - 1 + j * .16, .7); if (p <= 0) return; const e = clamp(p); brandLogo(lerp(0, x, e), lerp(-255, y, e) + 6 * sin(t * 1.3 + j), 118 * p, k, clamp(p * 2), (x < 0 ? -1 : 1) * .06); });
   locks.forEach(([i], k) => { const [x, y] = crowd[i], u = eOut(seg(t, tTa - .4 + k * .12, tTa + .3 + k * .12)); if (u <= 0) return; const pts = quad([0, -120], [x, y - 120], x * .3, -40, 20); glowLine(pts, u, 5, .9); if (u >= 1) { const d = pts[Math.floor(((t * 1.5 + k * .25) % 1) * 20)]; disc(d[0], d[1], 9, WHITE); } });
 };
 S[5] = t => {
-  const tC = ST[5].T, tGr = T('growth', 46), tId = T('ideas'), tSc = T('scheduling'), tPu = T('publishing'), tMa = T('manage'), tVi = T('views'), tFo = T('followers');
+  const tC = ST[5].T, tGr = T('growth', 52.573), tId = T('ideas'), tSc = T('scheduling'), tPu = T('publishing'), tMa = T('manage'), tVi = T('views'), tFo = T('customers', 60.893);
   const rowU = eInOut(seg(t, tMa - .25, tMa + .5)), rowY = lerp(-20, -330, rowU), rowS = lerp(1, .72, rowU);
   const cu = eInOut(seg(t, tSc - .45, tSc + .25));
   const drops = [0, 2, 4, 7, 9, 11, 14, 16, 18, 20], kp = spring(t, tC - .3, .7);
@@ -320,14 +325,17 @@ S[5] = t => {
   trio.forEach(([x, ic, tt, m], k) => { const p = k === 1 ? seg(cu, .4, 1) : spring(t, tt - .2, .6); if (p <= 0) return; if (k) stroke([[(trio[k - 1][0] + 85) * rowS, rowY], [(x - 85) * rowS, rowY]], `rgba(${TQ},.7)`, 6, eOut(seg(t, tt - .3, tt + .1)), 1, [4, 14]);
     tile(x * rowS, rowY + 5 * sin(t * 1.5 + k), 150 * rowS * (k === 1 ? 1 : p), m, ic, clamp(p * 2)); if (k === 0) glow(x * rowS, rowY, 200 * rowS, .35 * p * (1 - rowU)); });
   const pl = seg(t, tPu + .15, tPu + 1.1); if (pl > 0 && pl < 1) { c.save(); c.globalAlpha *= 1 - pl; c.translate(300 * rowS + 250 * eOut(pl), rowY - 60 - 240 * eOut(pl)); c.rotate(-.5); c.fillStyle = WHITE; c.beginPath(); c.moveTo(-40, 0); c.lineTo(40, -26); c.lineTo(8, 30); c.closePath(); c.fill(); c.fillStyle = TURQ; c.beginPath(); c.moveTo(40, -26); c.lineTo(-4, 8); c.lineTo(8, 30); c.fill(); c.restore(); }
-  const pp = spring(t, tMa - .1, .8); if (pp > .01) { c.save(); c.translate(0, 130 + (1 - pp) * 80); c.scale(pp, pp); gbox(0, 0, 540, 460, 40, 'white', .04, .5);
+  const pp = spring(t, tMa - .1, .8), uv = eInOut(seg(t, tVi - .3, tVi + .3)); if (pp > .01) { c.save(); c.translate(0, 130 + (1 - pp) * 80 - 110 * uv); c.scale(pp * (1 - .14 * uv), pp * (1 - .14 * uv)); gbox(0, 0, 540, 460, 40, 'white', .04, .5);
     sphere(-180, -150, 56, 'navy', 0); logoImg(-180, -150, 66); fillRR(-100, -176, 170, 24, 12, NAVY); fillRR(-100, -140, 110, 18, 9, '#b4bed4'); gbox(185, -156, 120, 48, 24, 'turq', .06, 0); fillRR(160, -161, 50, 10, 5, WHITE);
     for (let k = 0; k < 6; k++) { const x = -170 + (k % 3) * 170, y = -40 + Math.floor(k / 3) * 135, u = eBack(seg(t, tMa + .2 + k * .1, tMa + .6 + k * .1)); if (u > 0) { c.save(); c.translate(x, y + 55); c.scale(u, u); picture(-75, -60, 150, 120, 'post' + (k % 3 + 1), 14); c.restore(); } }
     c.restore();
-    upChip(-140, 430, 240, (x, y, s) => eyeI(x, y, s), eBack(seg(t, tVi - .15, tVi + .35))); upChip(140, 430, 240, (x, y, s) => personI(x, y, s), eBack(seg(t, tFo - .15, tFo + .35))); }
+    }
+  { const tGw = T('growing'), tAt = T('attracting'); const up = eInOut(seg(t, tVi - .3, tVi + .3));   // v12: the account card steps back, three result chips take the stage one by one
+    [[-265, tVi, (x, y, s) => eyeI(x, y, s)], [0, tGw, (x, y, s) => { [-.75, .75].forEach(d => { disc(x + d * s, y - s * .3, s * .3, '#9fb0d0'); c.fillStyle = '#9fb0d0'; c.beginPath(); c.ellipse(x + d * s, y + s * .65, s * .5, s * .45, 0, PI, 0); c.fill(); }); disc(x, y - s * .4, s * .38, WHITE); c.fillStyle = WHITE; c.beginPath(); c.ellipse(x, y + s * .75, s * .65, s * .6, 0, PI, 0); c.fill(); }], [265, tAt, (x, y, s) => personI(x, y, s)]]
+      .forEach(([x, tt, ic]) => upChip(x, 450 - 120 * up, 225, ic, eBack(seg(t, tt - .15, tt + .35)))); }
 };
 S[6] = t => {
-  const tMo = ST[6].T, tTr = T('track'), tRv = T('review', 56), tPl = T('plan', 57.5), tGo = T('goals', 58.5);
+  const tMo = ST[6].T, tTr = T('track'), tRv = T('review'), tPl = T('plan'), tGo = T('goals', 66.81);
   const lp = spring(t, tMo - .2, .8), sw = eInOut(seg(t, tTr - .35, tTr + .15));
   laptop(0, -60, 620 * lp, (w, h) => {
     c.save(); c.translate(-w * sw, 0);
@@ -354,7 +362,7 @@ S[7] = t => {
   const su = seg(t, tAp - .1, tAp + .2); if (su > 0) { const s = lerp(2.4, 1, eOut(su)); stamp(-20, -30, 110 * s, clamp(su * 3), seg(t, tAp + .1, tAp + .45)); if (su >= 1) ring(-20, -30, 120 + 180 * seg(t, tAp + .2, tAp + .8), TURQ, 8, 1 - seg(t, tAp + .2, tAp + .8)); }
 };
 S[8] = t => {
-  const tY = ST[8].T, tWo = T('worrying'), tCo = T('content', 66.5), tAd = T('advertising', 67), tSo = T('social', 68), tFo = T('focus', 69), tBu = T('business', 70), tWe = T('well', 70.5), tMk = T('marketing', 71.5);
+  const tY = ST[8].T, tWo = T('worrying'), tCo = T('content', 75.211), tAd = T('advertising', 75.72), tSo = T('social', 76.593), tFo = T('focus', 77.902), tBu = T('business', 78.484), tWe = T('well', 79.247), tMk = T('marketing', 80.011);
   const cm = eInOut(seg(t, tWo - .5, tWo + .2)), cp = spring(t, tY - .1, .8);
   clockG(lerp(0, 300, cm), lerp(-40, -300, cm), lerp(230, 90, cm) * cp, t * 2.6 + 1, clamp(cp * 2));
   const bu = spring(t, tBu - .35, .8); shop(60, 120 + (1 - bu) * 40, .7 * bu, 1, 'you', clamp(bu * 2)); glow(60, 250, 400, .22 * bu);
@@ -369,7 +377,7 @@ S[8] = t => {
     if (f >= 1 && ob <= 0) return; tile(x2, y2, s, k === 1 ? 'turq' : 'white', ic === 'post' ? (S2 => picture(-S2 * .32, -S2 * .32, S2 * .64, S2 * .64, 'post1', S2 * .1)) : ic, 1, sh * .01); });
 };
 S[9] = t => {
-  const tBe = T('better'), tCp = T('competitors', 75), tCu = T('customers', 76.5), tSe = T('see', 78), tRe = T('recognize'), tTr = T('trust', 80), tTh = T('thats'), tMa = T('matters', 82);
+  const tBe = T('better'), tCp = T('competitors'), tCu = T('customers', 85.376), tSe = T('see', 86.831), tRe = T('recognize'), tTr = T('trust'), tTh = T('thats'), tMa = T('matters');
   const yp = spring(t, ST[9].T - .2, .7), win = eInOut(seg(t, tTh - .1, tTh + .7));
   shop(-235, 20, .5 * yp, lerp(.35, 1, win), 'you', clamp(yp * 2)); glow(-235, 100, 380, .35 * win);
   const sp = spring(t, tBe - .2, .6); if (sp > 0) { sphere(-235, -140, 46 * sp, 'turq', .3); c.fillStyle = WHITE; starPath(c, -235, -138, 26 * sp); c.fill(); }
@@ -382,17 +390,22 @@ S[9] = t => {
     person(x, 420 + (k % 2) * 20 - walk, 80, back > .5 && k % 2 ? 'turq' : 'white', back > .5 ? 1 : 0, clamp(p * 2), back > .3 ? -1 : go > .1 ? 1 : 0); }
 };
 S[10] = t => {
-  const tEv = ST[10].T, tDa = T('day', 84), tOp = T('opportunity'), tCm = T('competitors', 86);
-  const cp = spring(t, tEv - .2, .7); const tears = []; let tt = tDa, gap = .55; while (tt < tCm + 1.2) { tears.push(tt); tt += gap; gap = Math.max(.14, gap * .8); }
+  const tEv = ST[10].T, tDa = T('day', 97.766), tOp = T('opportunity'), tCm = T('competitors', 100.094);
+  // v12: "The more people know your brand, the more opportunities…": a crowd gathers round your shop, opportunities pop up; then the calendar
+  const tEd = T('Every', 97.475), tKn = T('know'), tOps = T('opportunities'), fa = 1 - seg(t, tEd - .3, tEd + .2);
+  if (fa > 0) { const sh = spring(t, tEv - .15, .7); glow(0, 60, 420, .25 * sh * fa); shop(0, 60, .62 * sh, 1, 'you', clamp(sh * 2) * fa);
+    [[-300, 250], [300, 250], [-210, 330], [210, 330], [-380, 120], [380, 120], [-110, 380], [110, 380]].forEach(([x, y], k) => { const u = spring(t, tEv + .35 + k * .22, .5); if (u > 0) person(x, y + (1 - u) * 40, 110, 'white', 1, clamp(u * 2) * fa, x < 0 ? 1 : -1); });
+    [[-200, -190, 'star'], [0, -260, 'heart'], [200, -190, 'star']].forEach(([x, y, ic], k) => { const u = eBack(seg(t, tOps - .2 + k * .15, tOps + .35 + k * .15)); if (u > 0) { glow(x, y, 170 * u, .3 * fa); tile(x, y - 30 * u, 110 * u, 'turq', ic, clamp(u) * fa); } }); }
+  const cp = spring(t, tEd - .2, .7); const tears = []; let tt = tDa, gap = .55; while (tt < tCm + 1.2) { tears.push(tt); tt += gap; gap = Math.max(.14, gap * .8); }
   const n = tears.filter(x => t >= x).length;
   c.save(); c.translate(-170, -40); c.scale(cp, cp); calendarCard(0, 0, 320, 340, 1, 1, null, 1); txt(String(12 + n), 0, 40, 150, NAVY); c.restore();
   tears.forEach((x, k) => { const u = seg(t, x, x + .7); if (u <= 0 || u >= 1) return; c.save(); c.translate(-170 + 220 * u + (k % 2 ? 40 : -40) * u, -40 + 340 * eIn(u) - 80 * sin(PI * u)); c.rotate((k % 2 ? 1 : -1) * 1.4 * u); c.globalAlpha *= 1 - u; gbox(0, 30, 300, 270, 18, 'white', .02, 0); txt(String(12 + k), 0, 40, 150, '#9aa7c4'); c.restore(); });
-  const sp = spring(t, tEv + .2, .7); shop(230, 170, .42 * sp, 1, 'comp', clamp(sp * 2));
+  const sp = spring(t, tEd + .2, .7); shop(230, 170, .42 * sp, 1, 'comp', clamp(sp * 2));
   const gs = eBack(seg(t, tOp - .2, tOp + .4)); if (gs > 0) { glow(230, 40, 260 * gs, .35); tile(230, -20, 120 * gs, 'turq', 'star', clamp(gs)); }
 };
 S[11] = t => {
-  const tY = ST[11].T, roles = [[T('photographer'), 'camera'], [T('videographer'), 'video'], [T('designer'), 'palette'], [T('social', 90.8), 'phone'], [T('advertising', 92), 'megaphone']];
-  const tAll = T('All', 94), tTo = T('together'), tOne = T('one', 96), tD = T('dedicated'), tMk = T('marketing', 99.5);
+  const tY = ST[11].T, roles = [[T('photographer'), 'camera'], [T('videographer'), 'video'], [T('designer'), 'palette'], [T('social', 104.596), 'phone'], [T('advertising', 105.942), 'megaphone']];
+  const tAll = T('All'), tTo = T('together'), tOne = T('one'), tD = T('dedicated'), tMk = T('brand', 113.182);
   const gather = eInOut(seg(t, tOne - .3, tOne + .5)), k0 = lerp(1, .84, gather);
   const P = [[-300, -200], [300, -200], [380, 170], [0, 380], [-380, 170]];
   const lg = spring(t, tY - .3, .8), pulse = 1 + .05 * sin(PI * seg(t, tD - .1, tD + .5)) + .04 * sin(PI * seg(t, tMk - .1, tMk + .5));
@@ -413,27 +426,28 @@ const SUM = ['logo', 'target', 'camera', 'palette', 'megaphone', 'calendar', 'te
   // v4 (user 2027-01-01: v3 effects were "veryyy bad and wrong"): few sounds, each one on a visible action. Set: sfx/ (make_sfx.py).
   fx(.05, 'reveal-1', .6);                                                                       // logo appears
   ST.slice(1).forEach((s, k) => { fx(s.T - PRE + .4, k % 2 ? 'travel-2' : 'travel-1', 1); fx(s.T + POST - .12, 'arrive-2', .3); }); // fly along the road, soft landing
-  ['structured', 'planning'].forEach(w => fx(T(w) - .02, 'check-1', .8)); fx(T('strategy', 11) - .02, 'check-1', .8);   // three ticks
-  fx(T('two', 19) + .35, 'shutter-1', .8); fx(T('shooting') + .35, 'shutter-1', .8);                                 // two shoots
+  ['structured', 'planning'].forEach(w => fx(T(w) - .02, 'check-1', .8)); fx(T('strategy', 11.899) - .02, 'check-1', .8);   // three ticks
+  fx(T('two') + .35, 'shutter-1', .8); fx(T('shooting') + .35, 'shutter-1', .8);                                 // two shoots
   ['posters', 'menus', 'promotions', 'special', 'more'].forEach(w => fx(T(w, w === 'more' ? 29.5 : 0) - .22, 'swoosh-3', .45)); // designs fly out
-  fx(T('reach', 41) - 1.05, 'swoosh-1', .4);                                                      // platform logos
+  fx(T('reach', 46.797) - 1.05, 'swoosh-1', .4);                                                      // platform logos
   fx(T('publishing') + .1, 'swoosh-2', .5);                                                      // paper plane
   fx(T('approval') - .16, 'stamp-2', .9);                                                        // approval stamp
-  fx(T('one', 96) - .75, 'reveal-1', .5);                                                        // one team
+  fx(T('one') - .75, 'reveal-1', .5);                                                        // one team
   fx(T12, 'travel-3', .8);                               // pull back to the map, CTA
   // v7 (user 2027-01-01: "more sound effects on each section, but subtle, low volume and making sense"): quiet, one per visible action
   ['camera', 'video', 'palette', 'phone', 'megaphone'].forEach((_, k) => fx(T('everything') - .1 + k * .07 + .05, 'pop-1', .16));   // icons orbit out
   fx(T('grow') - .05, 'chime-3', .22);                                                           // the logo pulses
-  fx(T('Without', 13) + .1, 'pop-1', .2); fx(T('never', 16) + .05, 'pop-1', .16);                 // photo / no one sees
-  fx(T('find', 38) - .05, 'tick-1', .3); ['interested', 'targeted'].forEach(w => fx(T(w, 38), 'pop-1', .18));  // crosshair locks on
-  fx(T('Consistency') - .1, 'flip-1', .25); fx(T('views', 52) + .05, 'chime-3', .18); fx(T('followers', 52) + .05, 'chime-3', .18); // calendar, views, followers
+  fx(T('Without', 14.282) + .1, 'pop-1', .2); fx(T('never') + .05, 'pop-1', .16);                 // photo / no one sees
+  fx(T('find') - .05, 'tick-1', .3); ['interested', 'targeted'].forEach(w => fx(T(w, 38), 'pop-1', .18));  // crosshair locks on
+  fx(T('Consistency') - .1, 'flip-1', .25); fx(T('views') + .05, 'chime-3', .18); fx(T('customers', 60.893) + .05, 'chime-3', .18); // calendar, views, followers
   fx(T('Monthly') - .3, 'flip-2', .22); ['track', 'review', 'plan'].forEach(w => fx(T(w, 55) - .05, 'check-2', .35));    // meeting agenda ticks
-  fx(T('time', 63) - .1, 'tick-1', .35); fx(T('time', 63) + .35, 'tick-1', .28);                 // clock
+  fx(T('time') - .1, 'tick-1', .35); fx(T('time') + .35, 'tick-1', .28);                 // clock
   ['content', 'advertising', 'social'].forEach(w => fx(T(w, 66) - .1, 'pop-1', .16));            // worries
-  fx(T('see', 78) - .1, 'pop-1', .2); fx(T('recognize', 79) - .1, 'pop-1', .2); fx(T('trust', 80) - .1, 'chime-3', .2); // eye, heart, shield
-  { let tt = T('day', 84), gap = .55, n = 0; while (n < 4) { fx(tt + .02, 'flip-1', .2 - n * .03); tt += gap; gap = Math.max(.14, gap * .72); n++; } } // calendar pages
+  fx(T('see', 86.831) - .1, 'pop-1', .2); fx(T('recognize') - .1, 'pop-1', .2); fx(T('trust') - .1, 'chime-3', .2); // eye, heart, shield
+  [0, 2, 4, 6].forEach(k => fx(ST[10].T + .35 + k * .22, 'pop-2', .12)); fx(T('opportunities') - .15, 'chime-2', .2);   // v12 crowd gathers, opportunities
+  { let tt = T('day', 97.766), gap = .55, n = 0; while (n < 4) { fx(tt + .02, 'flip-1', .2 - n * .03); tt += gap; gap = Math.max(.14, gap * .72); n++; } } // calendar pages
   ['photographer', 'videographer', 'designer', 'social', 'advertising'].forEach(w => fx(T(w, 88) - .15, 'pop-1', .2));   // team joins
-  { const tb = T('Book', 104); fx(tb - .4, 'swoosh-1', .3); fx(tb + .1, 'pop-1', .2); fx(tb + .7, 'pop-1', .18); fx(tb + .75, 'check-2', .45); }  // meeting, booked day
+  { const tb = T('Book'); fx(tb - .4, 'swoosh-1', .3); fx(tb + .1, 'pop-1', .2); fx(tb + .7, 'pop-1', .18); fx(tb + .75, 'check-2', .45); }  // meeting, booked day
   KW.forEach((k, n) => { if (n && k.t0 < T12) fx(k.t0 - .06, n % 2 ? 'swoosh-3' : 'swoosh-2', .12); });   // soft air on each headline change
   ST.slice(1).forEach(s => fx(s.T - PRE * .45, 'swoosh-1', .16));                                  // the climb up to each station
   window.CUES.sfx = F.sort((a, b) => a[0] - b[0]); }
@@ -501,11 +515,11 @@ function endTexts(t) {
   if (t < T12) return; c.setTransform(K, 0, 0, K, 0, 0);
   const line = (s, y, size, col, t0, font = 'MBlack') => { const u = eOut(seg(t, t0, t0 + .6)); if (u <= 0) return; c.save(); c.beginPath(); c.rect(0, y - size * .65, 1080, size * 1.3); c.clip(); txt(s, 540, y + (1 - u) * size * 1.2, size, col, font); c.restore(); };
   line('ONE TEAM.', 250, 118, WHITE, T12 + .5); line('FULL SERVICE MARKETING.', 360, 62, TURQ, T12 + .8);
-  const tb = T('Book', 104); meeting(t, tb);
+  const tb = T('Book'); meeting(t, tb);
   const tl = T('limited'), lp = eOut(seg(t, tl - .15, tl + .45)); if (lp > 0) { c.save(); c.globalAlpha = lp; c.translate(0, (1 - lp) * 30); c.font = '700 38px Montserrat'; const w = c.measureText('LIMITED CLIENT AVAILABILITY').width + 110;
     c.strokeStyle = 'rgba(244,247,255,.55)'; c.lineWidth = 3; rr(c, 540 - w / 2, 1440, w, 76, 38); c.stroke(); glow(540 - w / 2 + 40, 1478, 30 + 10 * sin(t * 5), .6); disc(540 - w / 2 + 40, 1478, 10, TURQ); txt('LIMITED CLIENT AVAILABILITY', 540 + 18, 1480, 38, WHITE, 'Montserrat'); c.restore(); }
   const bp = spring(t, tb + .35, .7); if (bp > 0) { const pu = 1 + .035 * sin(Math.max(0, t - tb - .6) * 4); c.save(); c.translate(540, 1620); c.scale(bp * pu, bp * pu); glow(0, 0, 420, .35); gbox(0, 0, 620, 128, 64, 'turq', .07, .5); txt('BOOK A MEETING', 0, 4, 54, NAVY); c.restore(); }
-  line('23team.hu', 1760, 50, WHITE, T('meeting', 104.5) + .3, 'Montserrat');
+  line('23team.hu', 1760, 50, WHITE, T('meeting') + .3, 'Montserrat');
 }
 // ——— motion blur: average sub-frames while the camera moves fast ———
 const FPS = +(new URLSearchParams(location.search).get('fps') || 30);
